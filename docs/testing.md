@@ -1,13 +1,13 @@
 # md-hinagata Testing Policy
 
 > Target: `0.x.x` development  
-> Related documents: `docs/requirements.ja.md`, `docs/design.ja.md`, `docs/tasks.ja.md`
+> Related documents: `docs/requirements.ja.md`, `docs/design.ja.md`
 
 This document defines how tests are placed and added in md-hinagata.
 
 ## 1. Principles
 
-- Test against the documented `0.1.0` MVP acceptance criteria.
+- Test against the acceptance criteria in the relevant GitHub issue and `docs/requirements.ja.md`.
 - Add focused tests for behavior you change.
 - Colocate unit tests with the implementation they exercise.
 - Keep integration tests, snapshot tests, and fixture-driven tests in dedicated `tests/` or `examples/` locations.
