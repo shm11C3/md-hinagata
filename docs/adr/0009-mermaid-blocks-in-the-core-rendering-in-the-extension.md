@@ -141,16 +141,29 @@ can render diagrams there. Option B covers three user-facing capabilities:
 
 1. The extension transforms the document. A `mermaid` block without a
    rendered image renders through the `mermaid` template (option A output).
-2. The extension sends each diagram source that has no cached image to the
-   Preview renderer script, keyed by a hash of the source and the renderer
-   settings.
+   The `TransformResponse` gains a `diagrams` list with one entry per
+   recognized `mermaid` block in document order: `{ index, source }`, where
+   `index` is the block's zero-based position among `mermaid` blocks and
+   `source` is the unescaped fence content exactly as the core parsed it.
+   The core is the only place that decides what a `mermaid` block is. The
+   extension neither parses the Markdown itself nor reads sources back from
+   theme-rendered HTML, which a theme may omit or change.
+2. For each `diagrams` entry, the extension computes a cache key from the
+   `source`, the renderer settings (format, scale, mermaid configuration),
+   and the bundled mermaid version. The key is private to the extension; the
+   core never computes or compares it. Entries whose key has no cached image
+   go to the Preview renderer script.
 3. The extension host writes the returned image to the image directory
-   (see open questions), named by that hash, so an unchanged diagram is
-   never rendered or written twice.
-4. The extension transforms again with a new `TransformRequest` field that
-   maps each diagram hash to `{ src, width, height }`. The core renders those
-   blocks through the `mermaid_image` template with context
-   `{ code, src, alt, width, height }`.
+   (see open questions), named by that key, so an unchanged diagram is never
+   rendered or written twice.
+4. The extension transforms again with a new `TransformRequest` field,
+   `diagramImages`, a list of `{ index, source, src, width, height }`. The
+   core matches each entry to the `mermaid` block with the same `index` and
+   uses the image only when `source` equals that block's source. A missing
+   entry or a source mismatch, for example after the document changed
+   between the two transforms, keeps the `mermaid` template output for that
+   block. Matched blocks render through the `mermaid_image` template with
+   context `{ code, src, alt, width, height }`.
 5. Preview and Copy Generated HTML both use that second
    `TransformResponse.html`. The Preview resolves the relative `src` through
    a `<base href>` that points at the document directory as a webview URI,
@@ -193,8 +206,9 @@ the user to, before it renders.
 - Responsibility boundary: preserved. The extension renders, writes files,
   and passes image references through the `TransformRequest`. The core only
   chooses a template from those references and gains no DOM or file system
-  dependency. The `TransformRequest` gains a new field, and the theme schema
-  gains `mermaid` and `mermaid_image`.
+  dependency. The `TransformResponse` gains `diagrams`, the
+  `TransformRequest` gains `diagramImages`, and the theme schema gains
+  `mermaid` and `mermaid_image`.
 - Security defaults: the Preview webview changes from `enableScripts: false`
   to scripts allowed only by nonce. mermaid `securityLevel` is pinned to
   `strict` (HTML tags in labels encoded, click interactions disabled), and
@@ -247,8 +261,9 @@ conflicts with the local-only processing model.
 
 - Adopt options A and B together as the mermaid feature, implemented in two
   pull requests: first the core block, the `mermaid` and `mermaid_image`
-  template keys, and the `TransformRequest` image map (option A plus the core
-  half of option B); then the extension renderer, Preview display, image
+  template keys, the `diagrams` response list, and the `diagramImages`
+  request list (option A plus the core half of option B); then the extension
+  renderer, Preview display, image
   writing, and the export command.
 - Render in the Preview webview with a single nonce-tagged bundled script and
   mermaid `securityLevel: "strict"`.
@@ -314,7 +329,7 @@ If the proposal is approved:
   turning off mermaid HTML labels acceptable?
 - Image location and naming: next to the Markdown document, in a sibling
   directory such as `{document}.assets/`, or under `.md-hinagata/`? Files
-  named by content hash? When are stale images removed?
+  named by the extension cache key? When are stale images removed?
 - Image `src`: a relative path, or a configurable public URL prefix (per
   document or per workspace) so the author only uploads files without
   editing the HTML?
