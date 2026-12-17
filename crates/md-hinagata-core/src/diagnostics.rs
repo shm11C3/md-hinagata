@@ -7,6 +7,8 @@ pub const UNSUPPORTED_LINE_BREAK_MODE: &str = "unsupported-line-break-mode";
 pub const UNSUPPORTED_INLINE_CSS: &str = "unsupported-inline-css";
 pub const MISSING_TEMPLATE: &str = "missing-template";
 pub const TEMPLATE_RENDER_ERROR: &str = "template-render-error";
+pub const INVALID_DIAGRAM_IMAGE: &str = "invalid-diagram-image";
+pub const UNSUPPORTED_DIAGRAM_MODE: &str = "unsupported-diagram-mode";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

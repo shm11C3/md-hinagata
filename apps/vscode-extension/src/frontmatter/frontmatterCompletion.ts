@@ -38,6 +38,11 @@ const HINAGATA_CHILD_KEY_COMPLETIONS: readonly FrontmatterCompletion[] = [
     kind: "property",
     label: "lineBreakMode",
   },
+  {
+    insertText: "diagrams: source",
+    kind: "property",
+    label: "diagrams",
+  },
 ];
 const OUTPUT_VALUE_COMPLETIONS: readonly FrontmatterCompletion[] = [
   {
@@ -83,6 +88,19 @@ const LINE_BREAK_MODE_VALUE_COMPLETIONS: readonly FrontmatterCompletion[] = [
     insertText: "wbr",
     kind: "value",
     label: "wbr",
+  },
+];
+
+const DIAGRAMS_VALUE_COMPLETIONS: readonly FrontmatterCompletion[] = [
+  {
+    insertText: "source",
+    kind: "value",
+    label: "source",
+  },
+  {
+    insertText: "image",
+    kind: "value",
+    label: "image",
   },
 ];
 
@@ -259,6 +277,10 @@ function getHinagataValueCompletions(
     return [...LINE_BREAK_MODE_VALUE_COMPLETIONS];
   }
 
+  if (key === "diagrams") {
+    return [...DIAGRAMS_VALUE_COMPLETIONS];
+  }
+
   if (key === "theme") {
     return themes.map((theme) => ({
       detail: theme.source,
@@ -272,7 +294,9 @@ function getHinagataValueCompletions(
 }
 
 function readHinagataValueKey(line: string): string | undefined {
-  return line.match(/^\s+(theme|output|cssMode|lineBreakMode)\s*:/)?.[1];
+  return line.match(
+    /^\s+(theme|output|cssMode|lineBreakMode|diagrams)\s*:/,
+  )?.[1];
 }
 
 function isInsideHinagataBlock(

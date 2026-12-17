@@ -165,6 +165,7 @@ fn run_parser(markdown: &str) -> String {
         themes: Vec::new(),
         default_theme_id: None,
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
     let response = transform(request).expect("transform should succeed");
     response.html

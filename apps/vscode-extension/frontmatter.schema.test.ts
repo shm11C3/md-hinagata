@@ -56,5 +56,10 @@ describe("frontmatter schema", () => {
       enum: ["markdown", "br", "wbr"],
       type: "string",
     });
+    expect(hinagata?.properties?.diagrams).toMatchObject({
+      default: "source",
+      enum: ["source", "image"],
+      type: "string",
+    });
   });
 });
