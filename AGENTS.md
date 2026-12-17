@@ -16,7 +16,7 @@ If documents conflict, prefer the more detailed requirements/design document and
 
 ## Project Summary
 
-md-hinagata is a planned `0.x.x` VS Code extension and Rust-powered transformation engine for converting Markdown into theme-controlled HTML fragments.
+md-hinagata is a `0.x.x` VS Code extension and Rust-powered transformation engine for converting Markdown into theme-controlled HTML fragments.
 
 Core flow:
 
