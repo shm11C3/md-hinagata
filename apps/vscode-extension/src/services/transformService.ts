@@ -43,6 +43,23 @@ export interface TransformRequest {
   themes: readonly ThemePackage[];
   defaultThemeId?: string;
   options?: TransformOptions;
+  diagramImages?: readonly DiagramImage[];
+}
+
+/** A rendered image for one diagram block, matched by index and source. */
+export interface DiagramImage {
+  index: number;
+  source: string;
+  src: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+}
+
+/** A diagram block reported by the transform core, in document order. */
+export interface DiagramSource {
+  index: number;
+  source: string;
 }
 
 export interface ParsedFrontmatter {
@@ -67,6 +84,7 @@ export interface TransformResponse {
   resolvedLineBreakMode: LineBreakMode;
   frontmatter?: ParsedFrontmatter;
   diagnostics: readonly TransformDiagnostic[];
+  diagrams?: readonly DiagramSource[];
 }
 
 export interface WasmTransformModule {

@@ -684,6 +684,16 @@ type TransformRequest = {
   themes: ThemePackage[];
   defaultThemeId?: string;
   options?: TransformOptions;
+  diagramImages?: DiagramImage[];
+};
+
+type DiagramImage = {
+  index: number;
+  source: string;
+  src: string;
+  alt?: string;
+  width?: number;
+  height?: number;
 };
 
 export type TransformOptions = {
@@ -699,6 +709,12 @@ type TransformResponse = {
   resolvedLineBreakMode: "markdown" | "br" | "wbr";
   frontmatter?: ParsedFrontmatter;
   diagnostics: Diagnostic[];
+  diagrams?: DiagramSource[];
+};
+
+type DiagramSource = {
+  index: number;
+  source: string;
 };
 ```
 
@@ -710,6 +726,7 @@ pub struct TransformRequest {
     pub themes: Vec<ThemePackage>,
     pub default_theme_id: Option<String>,
     pub options: TransformOptions,
+    pub diagram_images: Vec<DiagramImage>,
 }
 
 pub struct TransformResponse {
@@ -720,6 +737,7 @@ pub struct TransformResponse {
     pub resolved_line_break_mode: LineBreakMode,
     pub frontmatter: Option<ParsedFrontmatter>,
     pub diagnostics: Vec<Diagnostic>,
+    pub diagrams: Vec<DiagramSource>,
 }
 ```
 
@@ -1028,6 +1046,14 @@ td
 
 `thead` と `tbody` は renderer が固定で出力する wrapper で、template key ではない。
 
+mermaid diagram を変換するための template key。どちらも任意で、theme になくても
+`missing-template` は出さない。
+
+```txt
+mermaid
+mermaid_image
+```
+
 ### 7.4 Template variables
 
 template file は theme 互換性のため `.hbs` 拡張子を維持するが、対応構文は
@@ -1200,6 +1226,57 @@ Template 例。
 ```
 
 cell 内の改行には `hinagata.lineBreakMode` を適用しない。
+
+#### mermaid / mermaid_image
+
+info string の最初の token がちょうど `mermaid` の fenced code block は mermaid block として扱う。
+Rust core は diagram を描画しない。判断の背景は
+`docs/adr/0009-mermaid-blocks-in-the-core-rendering-in-the-extension.md` に記録する。
+
+`TransformResponse.diagrams` は、文書中の mermaid block を入れ子の block も含めて文書順に
+`{ index, source }` で返す。`index` は mermaid block の中での 0 始まりの位置、`source` は
+escape 前の fence 内容である。mermaid block がない場合は省略する。
+
+呼び出し側が diagram を画像として描画した場合は、`TransformRequest.diagramImages` に
+`{ index, source, src, alt?, width?, height? }` を渡す。core は `index` が同じ block に対応付け、
+`source` がその block の現在の source と一致するときだけ画像を使う。一致しない entry、
+対応する block がない entry は無視する。`src` は Markdown の link / image と同じ URL scheme の
+規則で検証し、空または安全でない場合は `invalid-diagram-image` warning を出してソース表示に戻す。
+
+画像がない mermaid block の Context。`mermaid` template がない theme では、`lang` を `mermaid` とした
+`codeblock` として描画するため、既存 theme の出力は変わらない。
+
+```json
+{
+  "code": "graph TD\n  A --> B"
+}
+```
+
+Template 例。
+
+```hbs
+<pre class="mermaid">{{code}}</pre>
+```
+
+画像がある mermaid block の Context。`alt` を省略した場合は `Diagram` になる。`width` と `height` を
+省略した場合は空文字になる。`mermaid_image` template がない theme では、built-in の
+`<img src="…" alt="…" width="…" height="…" />` を出力する（省略した属性は出力しない）。
+
+```json
+{
+  "code": "graph TD\n  A --> B",
+  "src": "article.assets/mermaid-1a2b.png",
+  "alt": "Diagram",
+  "width": 640,
+  "height": 320
+}
+```
+
+Template 例。
+
+```hbs
+<figure class="ms-diagram"><img src="{{src}}" alt="{{alt}}" width="{{width}}" height="{{height}}" /></figure>
+```
 
 ### 7.5 Escape policy
 

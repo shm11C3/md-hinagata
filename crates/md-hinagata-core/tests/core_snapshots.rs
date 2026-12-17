@@ -16,6 +16,7 @@ fn transforms_basic_example_to_expected_html() {
         themes: vec![basic_example_theme()],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -66,6 +67,7 @@ fn transforms_additional_example_samples_without_diagnostics() {
             themes: vec![example_workspace_theme(theme_id)],
             default_theme_id: Some(theme_id.to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         })
         .expect("transform should succeed");
 
@@ -117,6 +119,7 @@ fn reports_unknown_theme_and_falls_back_to_default_theme() {
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -133,6 +136,7 @@ fn reports_missing_template_and_uses_builtin_fallback() {
         themes: vec![theme_package("default", [])],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -156,6 +160,7 @@ fn renders_table_with_theme_templates() {
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -194,6 +199,7 @@ fn table_sections_are_fixed_wrappers_not_theme_templates() {
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -212,6 +218,7 @@ fn renders_table_without_theme_using_builtin_fallback() {
         themes: Vec::new(),
         default_theme_id: None,
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -229,6 +236,7 @@ fn table_without_table_template_reports_only_the_table_template() {
         themes: vec![theme_package("legacy", [("p", "<p>{{{inner_html}}}</p>")])],
         default_theme_id: Some("legacy".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -246,6 +254,7 @@ fn reports_template_render_error_for_unknown_value_and_uses_element_fallback() {
         themes: vec![theme_package("default", [("h1", "<h1>{{titel}}</h1>")])],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -265,6 +274,7 @@ fn reports_template_render_error_for_disallowed_raw_value_and_uses_element_fallb
         themes: vec![theme_package("default", [("p", "<p>{{{ text }}}</p>")])],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -287,6 +297,7 @@ fn renders_compat_raw_codeblock_value_as_escaped_insertion() {
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -311,6 +322,7 @@ fn renders_scalar_list_context_values() {
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -332,6 +344,7 @@ fn reports_template_render_error_for_raw_codeblock_value_and_uses_element_fallba
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -351,6 +364,7 @@ fn reports_template_render_error_for_unclosed_interpolation() {
         themes: vec![theme_package("default", [("p", "<p>{{text</p>")])],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -373,6 +387,7 @@ fn reports_template_render_error_for_unsupported_template_construct() {
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -392,6 +407,7 @@ fn renders_literal_interpolation_delimiters() {
         themes: vec![theme_package("default", [("p", "<p>Use \\{{name}}</p>")])],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");
@@ -410,6 +426,7 @@ fn reports_invalid_frontmatter_without_silently_accepting_it() {
         )],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     };
 
     let response = transform(request).expect("transform should succeed");

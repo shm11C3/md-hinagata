@@ -262,9 +262,13 @@ table
 tr
 th
 td
+mermaid
+mermaid_image
 ```
 
 GFM tables render through the `table`, `tr`, `th`, and `td` templates; `<thead>` and `<tbody>` are fixed wrappers.
+
+Fenced code blocks with the `mermaid` language render through the optional `mermaid` template, for example `<pre class="mermaid">{{code}}</pre>` for sites that load mermaid.js. Themes without it keep rendering these blocks through `codeblock`. md-hinagata does not render diagrams itself yet.
 
 Not included:
 

@@ -3,10 +3,11 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Diagnostic, DiagnosticSource, ParsedFrontmatter, Result, ThemePackage, UNSUPPORTED_CSS_MODE,
     UNSUPPORTED_LINE_BREAK_MODE,
+    diagram::{DiagramImage, DiagramSource, collect_diagram_sources},
     frontmatter::parse_frontmatter,
     inline_css::inline_theme_css,
     markdown::{LineBreakMode, MarkdownOptions, parse_markdown_with_options},
-    renderer::render_blocks,
+    renderer::render_blocks_with_diagram_images,
     theme::resolve_theme,
 };
 
@@ -29,6 +30,9 @@ pub struct TransformRequest {
     pub default_theme_id: Option<String>,
     #[serde(default)]
     pub options: TransformOptions,
+    /// Rendered images for diagram blocks, matched by index and source.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagram_images: Vec<DiagramImage>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +47,9 @@ pub struct TransformResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<ParsedFrontmatter>,
     pub diagnostics: Vec<Diagnostic>,
+    /// Diagram blocks in document order, for callers that render them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub diagrams: Vec<DiagramSource>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -81,7 +88,13 @@ pub fn transform(request: TransformRequest) -> Result<TransformResponse> {
         },
     );
     let css = theme.and_then(|theme| theme.css.clone());
-    let rendered_html = render_blocks(&blocks, theme, &mut diagnostics);
+    let diagrams = collect_diagram_sources(&blocks);
+    let rendered_html = render_blocks_with_diagram_images(
+        &blocks,
+        theme,
+        &request.diagram_images,
+        &mut diagnostics,
+    );
     let output = compose_generated_output(
         &rendered_html,
         css.as_deref(),
@@ -97,6 +110,7 @@ pub fn transform(request: TransformRequest) -> Result<TransformResponse> {
         resolved_line_break_mode,
         frontmatter: parsed_markdown.frontmatter,
         diagnostics,
+        diagrams,
     })
 }
 
@@ -282,6 +296,7 @@ mod tests {
                 "missing-template",
                 "Template h2.hbs is missing.",
             )],
+            diagrams: Vec::new(),
         };
 
         let serialized = serde_json::to_value(&response).expect("response should serialize");
@@ -307,6 +322,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -341,6 +357,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -382,6 +399,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -415,6 +433,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -448,6 +467,7 @@ mod tests {
             )],
             default_theme_id: Some("partial".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -482,6 +502,7 @@ mod tests {
             themes: Vec::new(),
             default_theme_id: None,
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -523,6 +544,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -571,6 +593,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -629,6 +652,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -664,6 +688,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -694,6 +719,7 @@ mod tests {
                 allow_raw_html: Some(false),
                 sanitize: None,
             },
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -722,6 +748,7 @@ mod tests {
                 allow_raw_html: Some(true),
                 sanitize: None,
             },
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -746,6 +773,7 @@ mod tests {
             ],
             default_theme_id: Some("missing".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -778,6 +806,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -811,6 +840,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -843,6 +873,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -878,6 +909,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -921,6 +953,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -963,6 +996,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1000,6 +1034,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1036,6 +1071,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1072,6 +1108,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1112,6 +1149,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1156,6 +1194,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1191,6 +1230,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1229,6 +1269,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1267,6 +1308,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1301,6 +1343,7 @@ mod tests {
                 allow_raw_html: Some(true),
                 sanitize: None,
             },
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1344,6 +1387,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1379,6 +1423,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1422,6 +1467,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1460,6 +1506,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1501,6 +1548,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1543,6 +1591,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1581,6 +1630,7 @@ mod tests {
             )],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1607,6 +1657,7 @@ mod tests {
             themes: vec![theme_package("default", None, [])],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");
@@ -1622,6 +1673,7 @@ mod tests {
             themes: vec![theme_package("default", None, [])],
             default_theme_id: Some("default".to_owned()),
             options: TransformOptions::default(),
+            diagram_images: Vec::new(),
         };
 
         let response = transform(request).expect("transform should return a response");

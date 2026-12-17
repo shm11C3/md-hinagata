@@ -22,6 +22,13 @@ pub enum MarkdownBlock {
         code: String,
         lang: String,
     },
+    /// A fenced code block whose language token is `mermaid`.
+    Mermaid {
+        /// Zero-based position among the document's diagram blocks, in
+        /// document order including nested blocks.
+        index: usize,
+        code: String,
+    },
     Blockquote {
         children: Vec<MarkdownBlock>,
         fallback_html: String,
@@ -41,6 +48,9 @@ pub enum MarkdownBlock {
         html: String,
     },
 }
+
+/// Language token that marks a fenced code block as a mermaid diagram.
+pub const MERMAID_LANGUAGE: &str = "mermaid";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MarkdownTableCell {
@@ -85,7 +95,29 @@ pub fn parse_markdown_with_options(markdown: &str, options: MarkdownOptions) -> 
         .filter_map(|node| parse_block(node, options))
         .collect::<Vec<_>>();
     deduplicate_heading_ids(&mut blocks, &mut HeadingIdRegistry::default());
+    assign_diagram_indices(&mut blocks, &mut 0);
     blocks
+}
+
+/// Numbers diagram blocks in document order, including nested blocks.
+fn assign_diagram_indices(blocks: &mut [MarkdownBlock], next_index: &mut usize) {
+    for block in blocks {
+        match block {
+            MarkdownBlock::Mermaid { index, .. } => {
+                *index = *next_index;
+                *next_index += 1;
+            }
+            MarkdownBlock::Blockquote { children, .. } => {
+                assign_diagram_indices(children, next_index);
+            }
+            MarkdownBlock::List { items, .. } => {
+                for item in items {
+                    assign_diagram_indices(&mut item.children, next_index);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Tracks heading ids already used in one document.
@@ -150,15 +182,23 @@ fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<Ma
             inner_html: inline_html(node, options, options.line_break_mode),
             text: text_content(node),
         }),
-        NodeValue::CodeBlock(code_block) => Some(MarkdownBlock::CodeBlock {
-            code: trim_trailing_newline(&code_block.literal).to_owned(),
-            lang: code_block
+        NodeValue::CodeBlock(code_block) => {
+            let code = trim_trailing_newline(&code_block.literal).to_owned();
+            let lang = code_block
                 .info
                 .split_whitespace()
                 .next()
-                .unwrap_or_default()
-                .to_owned(),
-        }),
+                .unwrap_or_default();
+            if lang == MERMAID_LANGUAGE {
+                // `assign_diagram_indices` numbers diagrams after parsing.
+                Some(MarkdownBlock::Mermaid { index: 0, code })
+            } else {
+                Some(MarkdownBlock::CodeBlock {
+                    code,
+                    lang: lang.to_owned(),
+                })
+            }
+        }
         NodeValue::BlockQuote => Some(MarkdownBlock::Blockquote {
             children: parse_child_blocks(node, options),
             fallback_html: fallback_html(node, options),
@@ -405,13 +445,16 @@ fn render_inline<'a>(
 /// to an empty string. URL controls that browsers strip during scheme
 /// resolution are removed before both validation and emission.
 fn sanitized_url(url: &str) -> String {
-    let normalized_url = normalize_url_for_html_attribute(url);
+    safe_url(url)
+        .map(|url| escape_html(&url))
+        .unwrap_or_default()
+}
 
-    if is_safe_url(&normalized_url) {
-        escape_html(&normalized_url)
-    } else {
-        String::new()
-    }
+/// Returns the normalized, unescaped URL when its scheme is safe for an HTML
+/// `href` or `src`, using the same rules as Markdown links and images.
+pub(crate) fn safe_url(url: &str) -> Option<String> {
+    let normalized_url = normalize_url_for_html_attribute(url);
+    is_safe_url(&normalized_url).then_some(normalized_url)
 }
 
 fn is_safe_url(url: &str) -> bool {

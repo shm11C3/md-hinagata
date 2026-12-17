@@ -1,19 +1,53 @@
 use serde_json::json;
 
 use crate::{
-    Diagnostic, MarkdownBlock, ThemePackage,
-    markdown::{MarkdownListItem, MarkdownTableCell, escape_html},
+    Diagnostic, DiagnosticSource, INVALID_DIAGRAM_IMAGE, MarkdownBlock, ThemePackage,
+    diagram::{DEFAULT_DIAGRAM_ALT, DiagramImage, find_diagram_image},
+    markdown::{MERMAID_LANGUAGE, MarkdownListItem, MarkdownTableCell, escape_html, safe_url},
     template::render_template,
 };
+
+/// Inputs shared by every block in one render pass.
+#[derive(Clone, Copy)]
+struct RenderContext<'a> {
+    theme: Option<&'a ThemePackage>,
+    diagram_images: &'a [DiagramImage],
+}
 
 pub fn render_blocks(
     blocks: &[MarkdownBlock],
     theme: Option<&ThemePackage>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
+    render_blocks_with_diagram_images(blocks, theme, &[], diagnostics)
+}
+
+/// Renders blocks, using `diagram_images` for diagram blocks whose index and
+/// source match an image.
+pub fn render_blocks_with_diagram_images(
+    blocks: &[MarkdownBlock],
+    theme: Option<&ThemePackage>,
+    diagram_images: &[DiagramImage],
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    render_block_list(
+        blocks,
+        RenderContext {
+            theme,
+            diagram_images,
+        },
+        diagnostics,
+    )
+}
+
+fn render_block_list(
+    blocks: &[MarkdownBlock],
+    context: RenderContext<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
     blocks
         .iter()
-        .map(|block| render_block(block, theme, diagnostics))
+        .map(|block| render_block(block, context, diagnostics))
         .map(|html| html.trim_end().to_owned())
         .collect::<Vec<_>>()
         .join("\n")
@@ -21,9 +55,10 @@ pub fn render_blocks(
 
 fn render_block(
     block: &MarkdownBlock,
-    theme: Option<&ThemePackage>,
+    render_context: RenderContext<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
+    let theme = render_context.theme;
     match block {
         MarkdownBlock::Heading {
             id,
@@ -54,28 +89,16 @@ fn render_block(
             render_with_theme(theme, "p", &context, fallback, diagnostics)
         }
         MarkdownBlock::CodeBlock { code, lang } => {
-            let class_attr = if lang.is_empty() {
-                String::new()
-            } else {
-                format!(" class=\"language-{}\"", escape_html(lang))
-            };
-            let fallback = format!(
-                "<pre><code{}>{}</code></pre>",
-                class_attr,
-                escape_html(code)
-            );
-            let context = json!({
-                "code": code,
-                "lang": lang,
-                "raw": code,
-            });
-            render_with_theme(theme, "codeblock", &context, fallback, diagnostics)
+            render_code_block(code, lang, theme, diagnostics)
+        }
+        MarkdownBlock::Mermaid { index, code } => {
+            render_mermaid(*index, code, render_context, diagnostics)
         }
         MarkdownBlock::Blockquote {
             children,
             fallback_html,
         } => {
-            let inner_html = render_blocks(children, theme, diagnostics);
+            let inner_html = render_block_list(children, render_context, diagnostics);
             let context = json!({
                 "inner_html": inner_html,
             });
@@ -94,7 +117,7 @@ fn render_block(
             fallback_html,
         } => {
             let template_key = if *ordered { "ol" } else { "ul" };
-            let inner_html = render_list_items(items, theme, diagnostics);
+            let inner_html = render_list_items(items, render_context, diagnostics);
             let context = json!({
                 "inner_html": inner_html,
                 "ordered": *ordered,
@@ -208,12 +231,12 @@ fn render_table_cell(
 
 fn render_list_items(
     items: &[MarkdownListItem],
-    theme: Option<&ThemePackage>,
+    render_context: RenderContext<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
     items
         .iter()
-        .map(|item| render_list_item(item, theme, diagnostics))
+        .map(|item| render_list_item(item, render_context, diagnostics))
         .map(|html| html.trim_end().to_owned())
         .collect::<Vec<_>>()
         .join("\n")
@@ -221,19 +244,141 @@ fn render_list_items(
 
 fn render_list_item(
     item: &MarkdownListItem,
-    theme: Option<&ThemePackage>,
+    render_context: RenderContext<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
-    let inner_html = render_blocks(&item.children, theme, diagnostics);
+    let inner_html = render_block_list(&item.children, render_context, diagnostics);
     let context = json!({
         "inner_html": inner_html,
     });
     render_with_theme(
-        theme,
+        render_context.theme,
         "li",
         &context,
         item.fallback_html.clone(),
         diagnostics,
+    )
+}
+
+fn render_code_block(
+    code: &str,
+    lang: &str,
+    theme: Option<&ThemePackage>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    let context = json!({
+        "code": code,
+        "lang": lang,
+        "raw": code,
+    });
+    render_with_theme(
+        theme,
+        "codeblock",
+        &context,
+        code_block_fallback(code, lang),
+        diagnostics,
+    )
+}
+
+fn code_block_fallback(code: &str, lang: &str) -> String {
+    let class_attr = if lang.is_empty() {
+        String::new()
+    } else {
+        format!(" class=\"language-{}\"", escape_html(lang))
+    };
+    format!(
+        "<pre><code{}>{}</code></pre>",
+        class_attr,
+        escape_html(code)
+    )
+}
+
+/// Renders a mermaid block.
+///
+/// With a matching rendered image the block uses the `mermaid_image` template,
+/// or a built-in `<img>` when the theme has none. Without an image it uses the
+/// `mermaid` template, or renders as an ordinary `codeblock` when the theme has
+/// none, so existing themes keep their output and gain no warnings.
+fn render_mermaid(
+    index: usize,
+    code: &str,
+    render_context: RenderContext<'_>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    let theme = render_context.theme;
+    let image = find_diagram_image(render_context.diagram_images, index, code).and_then(|image| {
+        let src = safe_url(&image.src).filter(|src| !src.is_empty());
+        if src.is_none() {
+            diagnostics.push(
+                Diagnostic::warning(
+                    INVALID_DIAGRAM_IMAGE,
+                    format!(
+                        "Diagram image {index} has an empty or unsupported src; rendering the diagram source instead."
+                    ),
+                )
+                .with_source(DiagnosticSource::Renderer),
+            );
+        }
+        Some((image, src?))
+    });
+
+    if let Some((image, src)) = image {
+        let alt = image
+            .alt
+            .as_deref()
+            .filter(|alt| !alt.is_empty())
+            .unwrap_or(DEFAULT_DIAGRAM_ALT);
+        let fallback = diagram_image_fallback(&src, alt, image.width, image.height);
+        return match theme.filter(|theme| theme.templates.contains_key(MERMAID_IMAGE_TEMPLATE)) {
+            Some(theme) => {
+                let context = json!({
+                    "code": code,
+                    "src": src,
+                    "alt": alt,
+                    "width": image.width,
+                    "height": image.height,
+                });
+                render_template(
+                    theme,
+                    MERMAID_IMAGE_TEMPLATE,
+                    &context,
+                    fallback,
+                    diagnostics,
+                )
+            }
+            None => fallback,
+        };
+    }
+
+    match theme.filter(|theme| theme.templates.contains_key(MERMAID_TEMPLATE)) {
+        Some(theme) => {
+            let context = json!({ "code": code });
+            render_template(
+                theme,
+                MERMAID_TEMPLATE,
+                &context,
+                code_block_fallback(code, MERMAID_LANGUAGE),
+                diagnostics,
+            )
+        }
+        None => render_code_block(code, MERMAID_LANGUAGE, theme, diagnostics),
+    }
+}
+
+const MERMAID_TEMPLATE: &str = "mermaid";
+const MERMAID_IMAGE_TEMPLATE: &str = "mermaid_image";
+
+fn diagram_image_fallback(src: &str, alt: &str, width: Option<u32>, height: Option<u32>) -> String {
+    let width_attr = width
+        .map(|width| format!(" width=\"{width}\""))
+        .unwrap_or_default();
+    let height_attr = height
+        .map(|height| format!(" height=\"{height}\""))
+        .unwrap_or_default();
+    format!(
+        "<img src=\"{}\" alt=\"{}\"{width_attr}{height_attr} />",
+        escape_html(src),
+        escape_html(alt)
     )
 }
 

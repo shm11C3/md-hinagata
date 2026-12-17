@@ -612,6 +612,16 @@ type TransformRequest = {
   themes: ThemePackage[];
   defaultThemeId?: string;
   options?: TransformOptions;
+  diagramImages?: DiagramImage[];
+};
+
+type DiagramImage = {
+  index: number;
+  source: string;
+  src: string;
+  alt?: string;
+  width?: number;
+  height?: number;
 };
 
 type ThemePackage = {
@@ -642,6 +652,12 @@ type TransformResponse = {
   resolvedLineBreakMode: "markdown" | "br" | "wbr";
   frontmatter?: ParsedFrontmatter;
   diagnostics: Diagnostic[];
+  diagrams?: DiagramSource[];
+};
+
+type DiagramSource = {
+  index: number;
+  source: string;
 };
 
 type Diagnostic = {
@@ -831,6 +847,7 @@ project/
 | `template-render-error` | error | template の render に失敗。 |
 | `raw-html-disabled` | warning | raw HTML が無効化されている。 |
 | `unsupported-line-break-mode` | warning | lineBreakMode が未対応のため `markdown` に fallback した。 |
+| `invalid-diagram-image` | warning | `diagramImages` の `src` が空か安全でない scheme のため、図のソース表示に fallback した。 |
 
 ### 11.2 表示場所
 
