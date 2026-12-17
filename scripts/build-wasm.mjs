@@ -26,6 +26,7 @@ const wasmInput = path.join(
 
 run("cargo", [
   "build",
+  "--locked",
   "--release",
   "--package",
   "md-hinagata-wasm",
