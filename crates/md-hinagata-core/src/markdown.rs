@@ -263,8 +263,8 @@ fn render_inline<'a>(
             LineBreakMode::Wbr => "<wbr />".to_owned(),
         },
         NodeValue::LineBreak => "<br />\n".to_owned(),
-        NodeValue::Emph => format!("<em>{}</em>", inline_html(node, options, line_break_mode)),
-        NodeValue::Strong => format!(
+        NodeValue::Emph(_) => format!("<em>{}</em>", inline_html(node, options, line_break_mode)),
+        NodeValue::Strong(_) => format!(
             "<strong>{}</strong>",
             inline_html(node, options, line_break_mode)
         ),
