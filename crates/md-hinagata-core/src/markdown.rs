@@ -4,6 +4,7 @@ use comrak::{
     parse_document,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MarkdownBlock {
@@ -66,9 +67,41 @@ pub fn parse_markdown_with_options(markdown: &str, options: MarkdownOptions) -> 
     let parse_options = Options::default();
     let root = parse_document(&arena, markdown, &parse_options);
 
-    root.children()
+    let mut blocks = root
+        .children()
         .filter_map(|node| parse_block(node, options))
-        .collect()
+        .collect::<Vec<_>>();
+    deduplicate_heading_ids(&mut blocks, &mut HashSet::new());
+    blocks
+}
+
+/// Make heading ids unique within one document by appending `-1`, `-2`, ...
+/// to later duplicates, in document order (including nested blocks).
+fn deduplicate_heading_ids(blocks: &mut [MarkdownBlock], used_ids: &mut HashSet<String>) {
+    for block in blocks {
+        match block {
+            MarkdownBlock::Heading { id, .. } if !used_ids.insert(id.clone()) => {
+                let base = std::mem::take(id);
+                let mut suffix = 1;
+                *id = loop {
+                    let candidate = format!("{base}-{suffix}");
+                    if used_ids.insert(candidate.clone()) {
+                        break candidate;
+                    }
+                    suffix += 1;
+                };
+            }
+            MarkdownBlock::Blockquote { children, .. } => {
+                deduplicate_heading_ids(children, used_ids);
+            }
+            MarkdownBlock::List { items, .. } => {
+                for item in items {
+                    deduplicate_heading_ids(&mut item.children, used_ids);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<MarkdownBlock> {
@@ -399,7 +432,7 @@ fn slugify(value: &str) -> String {
     let mut last_was_separator = false;
 
     for character in value.chars().flat_map(char::to_lowercase) {
-        if character.is_ascii_alphanumeric() {
+        if character.is_alphanumeric() {
             slug.push(character);
             last_was_separator = false;
         } else if !last_was_separator && !slug.is_empty() {
@@ -422,6 +455,47 @@ fn slugify(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn heading_ids(blocks: &[MarkdownBlock]) -> Vec<&str> {
+        blocks
+            .iter()
+            .filter_map(|block| match block {
+                MarkdownBlock::Heading { id, .. } => Some(id.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn heading_ids_keep_non_ascii_letters() {
+        let blocks = parse_markdown("## はじめに\n\n## 選択肢1: GitHub Actionsへ移行する\n");
+
+        assert_eq!(
+            heading_ids(&blocks),
+            ["はじめに", "選択肢1-github-actionsへ移行する"]
+        );
+    }
+
+    #[test]
+    fn duplicate_heading_ids_get_numeric_suffixes() {
+        let blocks = parse_markdown("## Intro\n\n## Intro\n\n## Intro-1\n\n## Intro\n\n## !!!\n");
+
+        assert_eq!(
+            heading_ids(&blocks),
+            ["intro", "intro-1", "intro-1-1", "intro-2", "section"]
+        );
+    }
+
+    #[test]
+    fn duplicate_heading_ids_are_unique_across_nested_blocks() {
+        let blocks = parse_markdown("## Note\n\n> ## Note\n");
+        let MarkdownBlock::Blockquote { children, .. } = &blocks[1] else {
+            panic!("expected blockquote");
+        };
+
+        assert_eq!(heading_ids(&blocks), ["note"]);
+        assert_eq!(heading_ids(children), ["note-1"]);
+    }
 
     #[test]
     fn br_mode_converts_only_paragraph_soft_breaks() {
