@@ -223,6 +223,23 @@ fn renders_table_without_theme_using_builtin_fallback() {
 }
 
 #[test]
+fn table_without_table_template_reports_only_the_table_template() {
+    let request = TransformRequest {
+        markdown: "| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n".to_owned(),
+        themes: vec![theme_package("legacy", [("p", "<p>{{{inner_html}}}</p>")])],
+        default_theme_id: Some("legacy".to_owned()),
+        options: TransformOptions::default(),
+    };
+
+    let response = transform(request).expect("transform should succeed");
+
+    assert!(response.html.contains("<td>4</td>"));
+    assert_eq!(response.diagnostics.len(), 1);
+    assert_eq!(response.diagnostics[0].code, MISSING_TEMPLATE);
+    assert!(response.diagnostics[0].message.contains("'table'"));
+}
+
+#[test]
 fn reports_template_render_error_for_unknown_value_and_uses_element_fallback() {
     let request = TransformRequest {
         markdown: "# Title".to_owned(),

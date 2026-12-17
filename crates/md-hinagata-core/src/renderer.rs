@@ -113,7 +113,16 @@ fn render_block(
             rows,
             fallback_html,
         } => {
-            let inner_html = render_table_sections(header, rows, theme, diagnostics);
+            let has_table_template =
+                theme.is_some_and(|theme| theme.templates.contains_key("table"));
+            // Without a `table` template the whole table uses `fallback_html`, so
+            // rendering rows and cells would only add discarded output and extra
+            // missing-template warnings. The lookup below still reports `table`.
+            let inner_html = if has_table_template {
+                render_table_sections(header, rows, theme, diagnostics)
+            } else {
+                String::new()
+            };
             let context = json!({
                 "inner_html": inner_html,
             });
