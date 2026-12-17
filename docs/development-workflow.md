@@ -132,26 +132,3 @@ extension performance improvements.
 Use `pnpm run build:release` for VS Code Marketplace packaging checks. It
 minifies the extension bundle and omits source maps; keep `pnpm run build` for
 development and E2E builds that benefit from source maps.
-
-## 8. Agent Checklist
-
-Before changing code:
-
-- Check `git status --short --branch`.
-- Read the relevant requirement, design, issue, or PR context.
-- Decide whether the task belongs to the current branch or needs a new branch.
-- Ask the maintainer before deciding policy-level or unresolved choices.
-
-While changing code:
-
-- Keep edits scoped to the current issue or PR purpose.
-- Prefer existing modules, tests, and helper APIs over new patterns.
-- Add focused tests for behavior changes.
-- Preserve the VS Code extension and Rust core responsibility boundary.
-- Avoid unrelated tooling, dependency, or metadata changes.
-
-Before opening or updating a PR:
-
-- Run the smallest meaningful verification set first, then broaden when touching shared behavior.
-- Inspect `git diff --stat` and changed file names to ensure unrelated changes are not included.
-- Confirm the PR body lists checks and manual QA accurately.
