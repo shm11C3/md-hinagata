@@ -4,6 +4,7 @@ use comrak::{
     parse_document,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MarkdownBlock {
@@ -79,9 +80,59 @@ pub fn parse_markdown_with_options(markdown: &str, options: MarkdownOptions) -> 
     let parse_options = comrak_options();
     let root = parse_document(&arena, markdown, &parse_options);
 
-    root.children()
+    let mut blocks = root
+        .children()
         .filter_map(|node| parse_block(node, options))
-        .collect()
+        .collect::<Vec<_>>();
+    deduplicate_heading_ids(&mut blocks, &mut HeadingIdRegistry::default());
+    blocks
+}
+
+/// Tracks heading ids already used in one document.
+#[derive(Default)]
+struct HeadingIdRegistry {
+    used: HashSet<String>,
+    /// Next suffix to try for each base id, so repeated headings do not
+    /// re-scan every suffix assigned before them.
+    next_suffix: HashMap<String, usize>,
+}
+
+impl HeadingIdRegistry {
+    /// Returns `id` if it is unused, otherwise the first unused `{id}-{n}`.
+    fn claim(&mut self, id: String) -> String {
+        if self.used.insert(id.clone()) {
+            return id;
+        }
+        let suffix = self.next_suffix.entry(id.clone()).or_insert(1);
+        loop {
+            let candidate = format!("{id}-{suffix}");
+            *suffix += 1;
+            if self.used.insert(candidate.clone()) {
+                return candidate;
+            }
+        }
+    }
+}
+
+/// Make heading ids unique within one document by appending `-1`, `-2`, ...
+/// to later duplicates, in document order (including nested blocks).
+fn deduplicate_heading_ids(blocks: &mut [MarkdownBlock], registry: &mut HeadingIdRegistry) {
+    for block in blocks {
+        match block {
+            MarkdownBlock::Heading { id, .. } => {
+                *id = registry.claim(std::mem::take(id));
+            }
+            MarkdownBlock::Blockquote { children, .. } => {
+                deduplicate_heading_ids(children, registry);
+            }
+            MarkdownBlock::List { items, .. } => {
+                for item in items {
+                    deduplicate_heading_ids(&mut item.children, registry);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<MarkdownBlock> {
@@ -464,7 +515,7 @@ fn slugify(value: &str) -> String {
     let mut last_was_separator = false;
 
     for character in value.chars().flat_map(char::to_lowercase) {
-        if character.is_ascii_alphanumeric() {
+        if character.is_alphanumeric() {
             slug.push(character);
             last_was_separator = false;
         } else if !last_was_separator && !slug.is_empty() {
@@ -487,6 +538,67 @@ fn slugify(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn heading_ids(blocks: &[MarkdownBlock]) -> Vec<&str> {
+        blocks
+            .iter()
+            .filter_map(|block| match block {
+                MarkdownBlock::Heading { id, .. } => Some(id.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn heading_ids_keep_non_ascii_letters() {
+        let blocks = parse_markdown("## はじめに\n\n## 選択肢1: GitHub Actionsへ移行する\n");
+
+        assert_eq!(
+            heading_ids(&blocks),
+            ["はじめに", "選択肢1-github-actionsへ移行する"]
+        );
+    }
+
+    #[test]
+    fn duplicate_heading_ids_get_numeric_suffixes() {
+        let blocks = parse_markdown("## Intro\n\n## Intro\n\n## Intro-1\n\n## Intro\n\n## !!!\n");
+
+        assert_eq!(
+            heading_ids(&blocks),
+            ["intro", "intro-1", "intro-1-1", "intro-2", "section"]
+        );
+    }
+
+    #[test]
+    fn duplicate_heading_ids_skip_suffixes_used_by_other_headings() {
+        let blocks = parse_markdown("## A-1\n\n## A\n\n## A\n\n## A-2\n\n## A\n");
+
+        assert_eq!(heading_ids(&blocks), ["a-1", "a", "a-2", "a-2-1", "a-3"]);
+    }
+
+    #[test]
+    fn many_repeated_headings_get_sequential_suffixes() {
+        let markdown = "## Step\n\n".repeat(2_000);
+        let blocks = parse_markdown(&markdown);
+        let ids = heading_ids(&blocks);
+
+        assert_eq!(ids.len(), 2_000);
+        assert_eq!(ids[0], "step");
+        assert_eq!(ids[1], "step-1");
+        assert_eq!(ids[1_999], "step-1999");
+        assert_eq!(ids.iter().collect::<HashSet<_>>().len(), 2_000);
+    }
+
+    #[test]
+    fn duplicate_heading_ids_are_unique_across_nested_blocks() {
+        let blocks = parse_markdown("## Note\n\n> ## Note\n");
+        let MarkdownBlock::Blockquote { children, .. } = &blocks[1] else {
+            panic!("expected blockquote");
+        };
+
+        assert_eq!(heading_ids(&blocks), ["note"]);
+        assert_eq!(heading_ids(children), ["note-1"]);
+    }
 
     #[test]
     fn parses_gfm_table_with_alignment() {
