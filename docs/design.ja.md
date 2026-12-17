@@ -1017,6 +1017,17 @@ ol
 li
 ```
 
+GFM table を変換するための template key。
+
+```txt
+table
+tr
+th
+td
+```
+
+`thead` と `tbody` は renderer が固定で出力する wrapper で、template key ではない。
+
 ### 7.4 Template variables
 
 template file は theme 互換性のため `.hbs` 拡張子を維持するが、対応構文は
@@ -1051,6 +1062,11 @@ Template 例。
   {{{inner_html}}}
 </h2>
 ```
+
+`id` は見出しテキストから生成する。英字は小文字化し、Unicode の文字と数字（日本語を含む）は残し、
+それ以外の連続した文字は `-` 1 つにまとめる。文字と数字が残らない場合は `section` とする。
+同じ文書内で `id` が重複した場合は、後に出現する見出しへ `-1`、`-2` のように
+未使用の連番を付ける。
 
 #### paragraph
 
@@ -1150,6 +1166,40 @@ Template 例。
   {{{inner_html}}}
 </li>
 ```
+
+#### table
+
+GFM table は `table`、`tr`、`th`、`td` の 4 つの template で描画する。
+header 行は `<thead>` 内の `tr` と `th`、本文行は `<tbody>` 内の `tr` と `td` になる。
+`<thead>` と `<tbody>` は renderer が固定で出力し、theme から差し替えることはできない。
+theme に `thead` や `tbody` の template を定義しても使用しない。
+本文行がない場合、`<tbody>` は出力しない。
+
+`table`、`tr` の Context。
+
+```json
+{
+  "inner_html": "<tr><th>Name</th></tr>"
+}
+```
+
+`th`、`td` の Context。`align` は列の配置で、`""`、`"left"`、`"center"`、`"right"` のいずれか。
+
+```json
+{
+  "align": "center",
+  "text": "Name",
+  "inner_html": "<strong>Name</strong>"
+}
+```
+
+Template 例。
+
+```hbs
+<th class="ms-table__cell ms-align-{{align}}">{{{inner_html}}}</th>
+```
+
+cell 内の改行には `hinagata.lineBreakMode` を適用しない。
 
 ### 7.5 Escape policy
 

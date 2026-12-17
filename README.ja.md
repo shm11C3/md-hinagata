@@ -238,8 +238,10 @@ built-in の要素レンダリングに fallback します。詳細は
 サポートされるMarkdownブロック：
 
 ```txt
-h1, h2, h3, p, codeblock, blockquote, ul, ol, li
+h1, h2, h3, p, codeblock, blockquote, ul, ol, li, table, tr, th, td
 ```
+
+GFMのテーブルは `table`、`tr`、`th`、`td` のテンプレートで描画します。`<thead>` と `<tbody>` は固定で出力されます。
 
 含まれない機能：
 
@@ -247,7 +249,6 @@ h1, h2, h3, p, codeblock, blockquote, ul, ol, li
 - CLI。
 - テーマパッケージのインポート/エクスポート。
 - `.hinagata-theme` パッケージ。
-- テーブル（表）のサポート。
 - 画像およびリンクのテンプレートサポート。
 - 高度なシンタックスハイライト。
 - プレビュー要素からテンプレートへのジャンプ機能。

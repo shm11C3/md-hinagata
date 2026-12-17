@@ -14,6 +14,10 @@
     "blockquote": "templates/blockquote.hbs",
     "ul": "templates/ul.hbs",
     "ol": "templates/ol.hbs",
-    "li": "templates/li.hbs"
+    "li": "templates/li.hbs",
+    "table": "templates/table.hbs",
+    "tr": "templates/tr.hbs",
+    "th": "templates/th.hbs",
+    "td": "templates/td.hbs"
   }
 }
