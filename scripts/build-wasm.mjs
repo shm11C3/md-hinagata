@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { copyWasmToExtension } from "./copy-wasm-to-extension.mjs";
 
-const WASM_BINDGEN_VERSION = "0.2.121";
+const WASM_BINDGEN_VERSION = "0.2.130";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");

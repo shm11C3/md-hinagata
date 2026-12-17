@@ -332,7 +332,7 @@ Prerequisites:
 
 - Node.js 22 or 24 with `pnpm` 10.x.
 - Rust toolchain with Cargo.
-- `wasm-bindgen` CLI `0.2.121` for WASM bridge builds.
+- `wasm-bindgen` CLI `0.2.130` for WASM bridge builds.
 
 Install JavaScript workspace dependencies:
 
@@ -349,7 +349,7 @@ cargo check --workspace
 Install the WASM bridge CLI when building the Rust bridge for the extension:
 
 ```bash
-cargo install wasm-bindgen-cli --version 0.2.121 --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
 ```
 
 Run the current workspace checks:

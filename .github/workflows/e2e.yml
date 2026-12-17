@@ -46,7 +46,7 @@ jobs:
           version: 1.19.1
 
       - name: Install wasm-bindgen CLI
-        run: cargo binstall wasm-bindgen-cli --version 0.2.121 --no-confirm
+        run: cargo binstall wasm-bindgen-cli --version 0.2.130 --no-confirm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
