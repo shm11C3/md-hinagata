@@ -99,16 +99,15 @@ fn render_block(
             fallback_html,
         } => {
             let inner_html = render_block_list(children, render_context, diagnostics);
+            let fallback = if uses_diagram_image(children, render_context.diagram_images) {
+                format!("<blockquote>\n{inner_html}\n</blockquote>")
+            } else {
+                fallback_html.clone()
+            };
             let context = json!({
                 "inner_html": inner_html,
             });
-            render_with_theme(
-                theme,
-                "blockquote",
-                &context,
-                fallback_html.clone(),
-                diagnostics,
-            )
+            render_with_theme(theme, "blockquote", &context, fallback, diagnostics)
         }
         MarkdownBlock::List {
             ordered,
@@ -118,18 +117,25 @@ fn render_block(
         } => {
             let template_key = if *ordered { "ol" } else { "ul" };
             let inner_html = render_list_items(items, render_context, diagnostics);
+            let uses_image = items
+                .iter()
+                .any(|item| uses_diagram_image(&item.children, render_context.diagram_images));
+            let fallback = if uses_image {
+                let start_attr = if *ordered && *start != 1 {
+                    format!(" start=\"{start}\"")
+                } else {
+                    String::new()
+                };
+                format!("<{template_key}{start_attr}>\n{inner_html}\n</{template_key}>")
+            } else {
+                fallback_html.clone()
+            };
             let context = json!({
                 "inner_html": inner_html,
                 "ordered": *ordered,
                 "start": *start,
             });
-            render_with_theme(
-                theme,
-                template_key,
-                &context,
-                fallback_html.clone(),
-                diagnostics,
-            )
+            render_with_theme(theme, template_key, &context, fallback, diagnostics)
         }
         MarkdownBlock::Table {
             header,
@@ -248,16 +254,37 @@ fn render_list_item(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
     let inner_html = render_block_list(&item.children, render_context, diagnostics);
+    let fallback = if uses_diagram_image(&item.children, render_context.diagram_images) {
+        format!("<li>\n{inner_html}\n</li>")
+    } else {
+        item.fallback_html.clone()
+    };
     let context = json!({
         "inner_html": inner_html,
     });
-    render_with_theme(
-        render_context.theme,
-        "li",
-        &context,
-        item.fallback_html.clone(),
-        diagnostics,
-    )
+    render_with_theme(render_context.theme, "li", &context, fallback, diagnostics)
+}
+
+/// Whether any diagram in `blocks`, including nested blocks, has a matching
+/// image.
+///
+/// Container fallbacks normally reuse the parser's HTML, which still holds the
+/// original code block. When a nested diagram has an image, the fallback is
+/// built from the rendered children instead so the image is not discarded.
+fn uses_diagram_image(blocks: &[MarkdownBlock], diagram_images: &[DiagramImage]) -> bool {
+    if diagram_images.is_empty() {
+        return false;
+    }
+    blocks.iter().any(|block| match block {
+        MarkdownBlock::Mermaid { index, code } => {
+            find_diagram_image(diagram_images, *index, code).is_some()
+        }
+        MarkdownBlock::Blockquote { children, .. } => uses_diagram_image(children, diagram_images),
+        MarkdownBlock::List { items, .. } => items
+            .iter()
+            .any(|item| uses_diagram_image(&item.children, diagram_images)),
+        _ => false,
+    })
 }
 
 fn render_code_block(

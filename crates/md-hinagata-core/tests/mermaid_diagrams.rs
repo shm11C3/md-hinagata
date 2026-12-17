@@ -221,6 +221,62 @@ fn diagram_image_is_used_without_any_theme() {
 }
 
 #[test]
+fn nested_diagram_images_survive_container_fallbacks() {
+    let markdown = [
+        "> ```mermaid",
+        "> graph A",
+        "> ```",
+        "",
+        "3. step",
+        "",
+        "   ```mermaid",
+        "   graph B",
+        "   ```",
+        "",
+        "- note",
+    ]
+    .join("\n");
+    let images = vec![image(0, "graph A", "a.png"), image(1, "graph B", "b.png")];
+
+    // No theme: every container uses its built-in fallback.
+    let without_theme = transform(TransformRequest {
+        markdown: markdown.clone(),
+        themes: Vec::new(),
+        default_theme_id: None,
+        options: TransformOptions::default(),
+        diagram_images: images.clone(),
+    })
+    .expect("transform should succeed");
+
+    assert_eq!(
+        without_theme.html,
+        [
+            "<blockquote>",
+            "<img src=\"a.png\" alt=\"Diagram\" width=\"640\" height=\"320\" />",
+            "</blockquote>",
+            "<ol start=\"3\">",
+            "<li>",
+            "<p>step</p>",
+            "<img src=\"b.png\" alt=\"Diagram\" width=\"640\" height=\"320\" />",
+            "</li>",
+            "</ol>",
+            "<ul>",
+            "<li>note</li>",
+            "</ul>",
+        ]
+        .join("\n"),
+    );
+
+    // A theme without container templates: only the missing-template
+    // warnings change, the images still appear.
+    let with_theme = run(markdown, &[("p", "<p>{{{inner_html}}}</p>")], images);
+
+    assert!(with_theme.html.contains("<img src=\"a.png\""));
+    assert!(with_theme.html.contains("<img src=\"b.png\""));
+    assert!(!with_theme.html.contains("language-mermaid"));
+}
+
+#[test]
 fn stale_or_unmatched_diagram_images_keep_source_output() {
     let markdown = format!(
         "{}\n{}",
