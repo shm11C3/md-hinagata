@@ -192,7 +192,7 @@ fn parse_table<'a>(
     let mut rows = Vec::new();
 
     for row in node.children() {
-        let NodeValue::TableRow(is_header) = row.data().value else {
+        let NodeValue::TableRow(ref table_row) = row.data().value else {
             continue;
         };
         let cells = row
@@ -205,7 +205,7 @@ fn parse_table<'a>(
             })
             .collect::<Vec<_>>();
 
-        if is_header {
+        if table_row.header {
             header = cells;
         } else {
             rows.push(cells);
