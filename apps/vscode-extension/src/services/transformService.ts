@@ -5,6 +5,7 @@ import type * as vscode from "vscode";
 export type ThemeSource = "workspace" | "bundled";
 export type CssOutputMode = "none" | "separate" | "style-tag" | "inline";
 export type LineBreakMode = "markdown" | "br" | "wbr";
+export type DiagramMode = "source" | "image";
 export type DiagnosticSeverity = "error" | "warning" | "info";
 export type DiagnosticSource =
   | "frontmatter"
@@ -67,6 +68,7 @@ export interface ParsedFrontmatter {
   output?: string;
   cssMode?: string;
   lineBreakMode?: string;
+  diagrams?: string;
 }
 
 export interface TransformDiagnostic {
@@ -82,8 +84,11 @@ export interface TransformResponse {
   resolvedThemeId: string;
   resolvedCssMode: CssOutputMode;
   resolvedLineBreakMode: LineBreakMode;
+  /** Always set by the transform core; optional for hand-built responses. */
+  resolvedDiagramMode?: DiagramMode;
   frontmatter?: ParsedFrontmatter;
   diagnostics: readonly TransformDiagnostic[];
+  /** Diagram blocks to render; present only in `image` mode. */
   diagrams?: readonly DiagramSource[];
 }
 

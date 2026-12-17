@@ -12,9 +12,10 @@ pub mod transform;
 pub use diagnostics::{
     Diagnostic, DiagnosticRange, DiagnosticSeverity, DiagnosticSource, INVALID_DIAGRAM_IMAGE,
     INVALID_FRONTMATTER, MISSING_TEMPLATE, TEMPLATE_RENDER_ERROR, UNKNOWN_THEME,
-    UNSUPPORTED_CSS_MODE, UNSUPPORTED_INLINE_CSS, UNSUPPORTED_LINE_BREAK_MODE,
+    UNSUPPORTED_CSS_MODE, UNSUPPORTED_DIAGRAM_MODE, UNSUPPORTED_INLINE_CSS,
+    UNSUPPORTED_LINE_BREAK_MODE,
 };
-pub use diagram::{DiagramImage, DiagramSource};
+pub use diagram::{DiagramImage, DiagramMode, DiagramSource};
 pub use error::{CoreError, Result};
 pub use frontmatter::{ParsedFrontmatter, ParsedMarkdown, parse_frontmatter};
 pub use markdown::{LineBreakMode, MarkdownBlock, MarkdownListItem, MarkdownTableCell};

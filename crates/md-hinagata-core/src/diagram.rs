@@ -11,6 +11,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::MarkdownBlock;
 
+/// How diagram blocks appear in Generated HTML, set by `hinagata.diagrams`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DiagramMode {
+    /// Diagram source through the `mermaid` template (or `codeblock`). The
+    /// core reports no diagrams and ignores supplied images.
+    #[default]
+    Source,
+    /// Rendered images where the caller supplies them, source output
+    /// elsewhere. The core reports diagram sources for the caller to render.
+    Image,
+}
+
 /// A recognized diagram block, in document order.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

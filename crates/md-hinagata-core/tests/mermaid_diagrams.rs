@@ -1,6 +1,7 @@
 use md_hinagata_core::{
-    DiagramImage, DiagramSource, INVALID_DIAGRAM_IMAGE, MISSING_TEMPLATE, TEMPLATE_RENDER_ERROR,
-    ThemePackage, ThemeSource, TransformOptions, TransformRequest, TransformResponse, transform,
+    DiagramImage, DiagramMode, DiagramSource, INVALID_DIAGRAM_IMAGE, MISSING_TEMPLATE,
+    TEMPLATE_RENDER_ERROR, ThemePackage, ThemeSource, TransformOptions, TransformRequest,
+    TransformResponse, UNSUPPORTED_DIAGRAM_MODE, transform,
 };
 
 const CODEBLOCK_TEMPLATE: &str =
@@ -8,6 +9,9 @@ const CODEBLOCK_TEMPLATE: &str =
 const MERMAID_TEMPLATE: &str = "<pre class=\"mermaid\">{{code}}</pre>";
 const MERMAID_IMAGE_TEMPLATE: &str = "<figure><img src=\"{{src}}\" alt=\"{{alt}}\" width=\"{{width}}\" height=\"{{height}}\" /></figure>";
 const DIAGRAM: &str = "graph TD\n  A[\"<Start>\"] --> B";
+
+/// Frontmatter that opts a document into diagram images.
+const IMAGE_MODE: &str = "---\nhinagata:\n  diagrams: image\n---\n";
 
 fn mermaid_markdown(source: &str) -> String {
     format!("```mermaid\n{source}\n```\n")
@@ -19,7 +23,7 @@ fn run(
     diagram_images: Vec<DiagramImage>,
 ) -> TransformResponse {
     transform(TransformRequest {
-        markdown,
+        markdown: format!("{IMAGE_MODE}{markdown}"),
         themes: vec![theme_package(templates)],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
@@ -206,7 +210,7 @@ fn matching_diagram_image_without_mermaid_image_template_uses_builtin_img_withou
 #[test]
 fn diagram_image_is_used_without_any_theme() {
     let response = transform(TransformRequest {
-        markdown: mermaid_markdown("graph TD"),
+        markdown: format!("{IMAGE_MODE}{}", mermaid_markdown("graph TD")),
         themes: Vec::new(),
         default_theme_id: None,
         options: TransformOptions::default(),
@@ -240,7 +244,7 @@ fn nested_diagram_images_survive_container_fallbacks() {
 
     // No theme: every container uses its built-in fallback.
     let without_theme = transform(TransformRequest {
-        markdown: markdown.clone(),
+        markdown: format!("{IMAGE_MODE}{markdown}"),
         themes: Vec::new(),
         default_theme_id: None,
         options: TransformOptions::default(),
@@ -341,7 +345,7 @@ fn unsafe_diagram_image_src_is_rejected_with_a_warning() {
 #[test]
 fn diagram_fields_use_camel_case_json_and_are_omitted_when_empty() {
     let request: TransformRequest = serde_json::from_value(serde_json::json!({
-        "markdown": mermaid_markdown("graph TD"),
+        "markdown": format!("{IMAGE_MODE}{}", mermaid_markdown("graph TD")),
         "diagramImages": [
             { "index": 0, "source": "graph TD", "src": "a.png", "width": 10 }
         ],
@@ -360,6 +364,67 @@ fn diagram_fields_use_camel_case_json_and_are_omitted_when_empty() {
     let without_diagrams = run("# Title".to_owned(), &[], Vec::new());
     let serialized = serde_json::to_value(&without_diagrams).expect("response should serialize");
     assert!(serialized.get("diagrams").is_none());
+}
+
+#[test]
+fn source_mode_is_the_default_and_ignores_diagram_images() {
+    for frontmatter in ["", "---\nhinagata:\n  diagrams: source\n---\n"] {
+        let response = transform(TransformRequest {
+            markdown: format!("{frontmatter}{}", mermaid_markdown("graph TD")),
+            themes: vec![theme_package(&[
+                ("mermaid", MERMAID_TEMPLATE),
+                ("mermaid_image", MERMAID_IMAGE_TEMPLATE),
+            ])],
+            default_theme_id: Some("default".to_owned()),
+            options: TransformOptions::default(),
+            diagram_images: vec![image(0, "graph TD", "a.png")],
+        })
+        .expect("transform should succeed");
+
+        assert_eq!(response.resolved_diagram_mode, DiagramMode::Source);
+        assert_eq!(response.html, "<pre class=\"mermaid\">graph TD</pre>");
+        assert!(response.diagrams.is_empty());
+        assert!(response.diagnostics.is_empty());
+    }
+}
+
+#[test]
+fn image_mode_is_reported_as_resolved() {
+    let response = run(mermaid_markdown("graph TD"), &[], Vec::new());
+
+    assert_eq!(response.resolved_diagram_mode, DiagramMode::Image);
+    assert_eq!(
+        response
+            .frontmatter
+            .as_ref()
+            .and_then(|frontmatter| frontmatter.diagrams.as_deref()),
+        Some("image"),
+    );
+}
+
+#[test]
+fn unsupported_diagram_mode_falls_back_to_source_with_a_warning() {
+    let response = transform(TransformRequest {
+        markdown: format!(
+            "---\nhinagata:\n  diagrams: svg\n---\n{}",
+            mermaid_markdown("graph TD")
+        ),
+        themes: vec![theme_package(&[("mermaid", MERMAID_TEMPLATE)])],
+        default_theme_id: Some("default".to_owned()),
+        options: TransformOptions::default(),
+        diagram_images: vec![image(0, "graph TD", "a.png")],
+    })
+    .expect("transform should succeed");
+
+    assert_eq!(response.resolved_diagram_mode, DiagramMode::Source);
+    assert_eq!(response.html, "<pre class=\"mermaid\">graph TD</pre>");
+    assert!(response.diagrams.is_empty());
+    assert_eq!(response.diagnostics.len(), 1);
+    assert_eq!(response.diagnostics[0].code, UNSUPPORTED_DIAGRAM_MODE);
+    assert_eq!(
+        response.diagnostics[0].message,
+        "Unsupported hinagata.diagrams 'svg'; falling back to 'source'.",
+    );
 }
 
 fn theme_package(templates: &[(&str, &str)]) -> ThemePackage {

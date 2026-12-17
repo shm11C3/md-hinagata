@@ -268,7 +268,7 @@ mermaid_image
 
 GFM tables render through the `table`, `tr`, `th`, and `td` templates; `<thead>` and `<tbody>` are fixed wrappers.
 
-Fenced code blocks with the `mermaid` language render through the optional `mermaid` template, for example `<pre class="mermaid">{{code}}</pre>` for sites that load mermaid.js. Themes without it keep rendering these blocks through `codeblock`. md-hinagata does not render diagrams itself yet.
+Fenced code blocks with the `mermaid` language render through the optional `mermaid` template, for example `<pre class="mermaid">{{code}}</pre>` for sites that load mermaid.js. Themes without it keep rendering these blocks through `codeblock`. Documents can opt in to diagram images with `hinagata.diagrams: image` (the default is `source`); the transform core then reports diagram sources and uses rendered images through the optional `mermaid_image` template. The VS Code extension does not render diagrams yet.
 
 Not included:
 

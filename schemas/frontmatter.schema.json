@@ -34,6 +34,12 @@
           "description": "How ordinary Markdown line endings inside paragraphs are represented in Generated HTML.",
           "default": "markdown",
           "enum": ["markdown", "br", "wbr"]
+        },
+        "diagrams": {
+          "type": "string",
+          "description": "How mermaid diagram blocks appear in Generated HTML. `image` lets the VS Code extension render them and write image files next to the document.",
+          "default": "source",
+          "enum": ["source", "image"]
         }
       }
     }

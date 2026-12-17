@@ -262,6 +262,7 @@ Body text.
 | `hinagata.output` | string | `fragment` | no | 出力形式。`0.1.0` では実質 `fragment` のみ。 |
 | `hinagata.cssMode` | string | `style-tag` | no | CSS output mode。`0.2.0` では `none`、`separate`、`style-tag`、`inline` を扱う。 |
 | `hinagata.lineBreakMode` | string | `markdown` | no | 段落内の通常改行を `markdown`、`br`、`wbr` のどの形式で生成 HTML に表すか。 |
+| `hinagata.diagrams` | string | `source` | no | mermaid diagram block を `source`（ソース表示）と `image`（VS Code 拡張が画像を描画し、文書の隣に書き出す）のどちらで生成 HTML に表すか。 |
 
 frontmatter YAML の中身に対するドラフト schema は `schemas/frontmatter.schema.json` で管理する。Markdown 本文や `---` delimiter は schema の対象外とする。
 
@@ -272,6 +273,11 @@ VS Code 拡張は Markdown 先頭の frontmatter 内だけで `hinagata` key と
 
 `hinagata.lineBreakMode` も document frontmatter を source of truth とする。
 未対応または不正な値は warning diagnostic を返し、`markdown` として扱う。
+
+`hinagata.diagrams` も document frontmatter を source of truth とする。
+未対応または不正な値は `unsupported-diagram-mode` warning を返し、`source` として扱う。
+`source` では Rust core は `diagrams` を返さず、`diagramImages` を無視するため、生成 HTML は従来と同じになる。
+workspace へ画像ファイルを書き出すのは `image` を指定した文書だけとする。
 
 ```txt
 markdown
@@ -642,6 +648,7 @@ type ParsedFrontmatter = {
   output?: string;
   cssMode?: string;
   lineBreakMode?: string;
+  diagrams?: string;
 };
 
 type TransformResponse = {
@@ -650,6 +657,7 @@ type TransformResponse = {
   resolvedThemeId: string;
   resolvedCssMode: "none" | "separate" | "style-tag" | "inline";
   resolvedLineBreakMode: "markdown" | "br" | "wbr";
+  resolvedDiagramMode: "source" | "image";
   frontmatter?: ParsedFrontmatter;
   diagnostics: Diagnostic[];
   diagrams?: DiagramSource[];
@@ -847,6 +855,7 @@ project/
 | `template-render-error` | error | template の render に失敗。 |
 | `raw-html-disabled` | warning | raw HTML が無効化されている。 |
 | `unsupported-line-break-mode` | warning | lineBreakMode が未対応のため `markdown` に fallback した。 |
+| `unsupported-diagram-mode` | warning | `hinagata.diagrams` が未対応のため `source` に fallback した。 |
 | `invalid-diagram-image` | warning | `diagramImages` の `src` が空か安全でない scheme のため、図のソース表示に fallback した。 |
 
 ### 11.2 表示場所

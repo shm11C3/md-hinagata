@@ -707,6 +707,7 @@ type TransformResponse = {
   resolvedThemeId: string;
   resolvedCssMode: "none" | "separate" | "style-tag" | "inline";
   resolvedLineBreakMode: "markdown" | "br" | "wbr";
+  resolvedDiagramMode: "source" | "image";
   frontmatter?: ParsedFrontmatter;
   diagnostics: Diagnostic[];
   diagrams?: DiagramSource[];
@@ -735,6 +736,7 @@ pub struct TransformResponse {
     pub resolved_theme_id: String,
     pub resolved_css_mode: CssOutputMode,
     pub resolved_line_break_mode: LineBreakMode,
+    pub resolved_diagram_mode: DiagramMode,
     pub frontmatter: Option<ParsedFrontmatter>,
     pub diagnostics: Vec<Diagnostic>,
     pub diagrams: Vec<DiagramSource>,
@@ -812,6 +814,7 @@ return response
 - `hinagata.output` を読む。
 - `hinagata.cssMode` を読む。
 - `hinagata.lineBreakMode` を読む。
+- `hinagata.diagrams` を読む。
 - frontmatter を除いた Markdown body を返す。
 
 #### `markdown.rs`
@@ -878,6 +881,7 @@ hinagata:
   output: fragment
   cssMode: style-tag | inline | separate | none
   lineBreakMode: markdown | br | wbr
+  diagrams: source | image
 ```
 
 frontmatter schema は `schemas/frontmatter.schema.json` に置く。この schema は frontmatter YAML の中身だけを表し、Markdown 本文や `---` delimiter は含めない。
@@ -890,6 +894,7 @@ Rust core の frontmatter parser は `hinagata` namespace の block mapping と�
 
 VS Code 拡張は Markdown 先頭の frontmatter 内だけで補完を出す。`hinagata:` は `theme` と `output` を含む snippet として挿入し、既存 `hinagata` block がある場合は重複させない。`hinagata.theme` の値候補は `ThemeResolver.listSelectableThemes()` から取得し、trusted workspace の境界は既存の theme 解決と同じにする。
 `hinagata.lineBreakMode` の値候補は `markdown`、`br`、`wbr` とする。
+`hinagata.diagrams` の値候補は `source`、`image` とする。
 
 ### 6.3 theme 解決
 
@@ -1233,7 +1238,12 @@ info string の最初の token がちょうど `mermaid` の fenced code block �
 Rust core は diagram を描画しない。判断の背景は
 `docs/adr/0009-mermaid-blocks-in-the-core-rendering-in-the-extension.md` に記録する。
 
-`TransformResponse.diagrams` は、文書中の mermaid block を入れ子の block も含めて文書順に
+画像を使うのは、document frontmatter で `hinagata.diagrams: image` を指定した文書だけである。
+既定の `source` では、core は `diagrams` を返さず `diagramImages` を無視するため、出力は従来と同じになる。
+未対応の値は `unsupported-diagram-mode` warning を出して `source` として扱う。
+解決した値は `TransformResponse.resolvedDiagramMode` で返す。
+
+`image` のとき、`TransformResponse.diagrams` は、文書中の mermaid block を入れ子の block も含めて文書順に
 `{ index, source }` で返す。`index` は mermaid block の中での 0 始まりの位置、`source` は
 escape 前の fence 内容である。mermaid block がない場合は省略する。
 

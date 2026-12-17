@@ -13,6 +13,8 @@ pub struct ParsedFrontmatter {
     pub css_mode: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_break_mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diagrams: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -127,7 +129,10 @@ fn parse_hinagata_frontmatter(
             return Err("hinagata child keys must use consistent indentation".to_owned());
         }
 
-        if matches!(key, "theme" | "output" | "cssMode" | "lineBreakMode") {
+        if matches!(
+            key,
+            "theme" | "output" | "cssMode" | "lineBreakMode" | "diagrams"
+        ) {
             if value.is_empty() {
                 return Err(format!("hinagata.{key} must be a string scalar"));
             }
@@ -150,6 +155,7 @@ fn parse_hinagata_frontmatter(
                     value,
                     "hinagata.lineBreakMode",
                 )?,
+                "diagrams" => set_once(&mut frontmatter.diagrams, value, "hinagata.diagrams")?,
                 _ => unreachable!("supported key should be matched"),
             }
         }
