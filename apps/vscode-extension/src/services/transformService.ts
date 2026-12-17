@@ -7,7 +7,12 @@ export type CssOutputMode = "none" | "separate" | "style-tag" | "inline";
 export type LineBreakMode = "markdown" | "br" | "wbr";
 export type DiagnosticSeverity = "error" | "warning" | "info";
 export type DiagnosticSource =
-  "frontmatter" | "theme" | "template" | "markdown" | "renderer" | "transform";
+  | "frontmatter"
+  | "theme"
+  | "template"
+  | "markdown"
+  | "renderer"
+  | "transform";
 
 export interface ThemeManifest {
   schemaVersion?: string;
