@@ -4,7 +4,7 @@ use comrak::{
     parse_document,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MarkdownBlock {
@@ -71,32 +71,50 @@ pub fn parse_markdown_with_options(markdown: &str, options: MarkdownOptions) -> 
         .children()
         .filter_map(|node| parse_block(node, options))
         .collect::<Vec<_>>();
-    deduplicate_heading_ids(&mut blocks, &mut HashSet::new());
+    deduplicate_heading_ids(&mut blocks, &mut HeadingIdRegistry::default());
     blocks
+}
+
+/// Tracks heading ids already used in one document.
+#[derive(Default)]
+struct HeadingIdRegistry {
+    used: HashSet<String>,
+    /// Next suffix to try for each base id, so repeated headings do not
+    /// re-scan every suffix assigned before them.
+    next_suffix: HashMap<String, usize>,
+}
+
+impl HeadingIdRegistry {
+    /// Returns `id` if it is unused, otherwise the first unused `{id}-{n}`.
+    fn claim(&mut self, id: String) -> String {
+        if self.used.insert(id.clone()) {
+            return id;
+        }
+        let suffix = self.next_suffix.entry(id.clone()).or_insert(1);
+        loop {
+            let candidate = format!("{id}-{suffix}");
+            *suffix += 1;
+            if self.used.insert(candidate.clone()) {
+                return candidate;
+            }
+        }
+    }
 }
 
 /// Make heading ids unique within one document by appending `-1`, `-2`, ...
 /// to later duplicates, in document order (including nested blocks).
-fn deduplicate_heading_ids(blocks: &mut [MarkdownBlock], used_ids: &mut HashSet<String>) {
+fn deduplicate_heading_ids(blocks: &mut [MarkdownBlock], registry: &mut HeadingIdRegistry) {
     for block in blocks {
         match block {
-            MarkdownBlock::Heading { id, .. } if !used_ids.insert(id.clone()) => {
-                let base = std::mem::take(id);
-                let mut suffix = 1;
-                *id = loop {
-                    let candidate = format!("{base}-{suffix}");
-                    if used_ids.insert(candidate.clone()) {
-                        break candidate;
-                    }
-                    suffix += 1;
-                };
+            MarkdownBlock::Heading { id, .. } => {
+                *id = registry.claim(std::mem::take(id));
             }
             MarkdownBlock::Blockquote { children, .. } => {
-                deduplicate_heading_ids(children, used_ids);
+                deduplicate_heading_ids(children, registry);
             }
             MarkdownBlock::List { items, .. } => {
                 for item in items {
-                    deduplicate_heading_ids(&mut item.children, used_ids);
+                    deduplicate_heading_ids(&mut item.children, registry);
                 }
             }
             _ => {}
@@ -484,6 +502,26 @@ mod tests {
             heading_ids(&blocks),
             ["intro", "intro-1", "intro-1-1", "intro-2", "section"]
         );
+    }
+
+    #[test]
+    fn duplicate_heading_ids_skip_suffixes_used_by_other_headings() {
+        let blocks = parse_markdown("## A-1\n\n## A\n\n## A\n\n## A-2\n\n## A\n");
+
+        assert_eq!(heading_ids(&blocks), ["a-1", "a", "a-2", "a-2-1", "a-3"]);
+    }
+
+    #[test]
+    fn many_repeated_headings_get_sequential_suffixes() {
+        let markdown = "## Step\n\n".repeat(2_000);
+        let blocks = parse_markdown(&markdown);
+        let ids = heading_ids(&blocks);
+
+        assert_eq!(ids.len(), 2_000);
+        assert_eq!(ids[0], "step");
+        assert_eq!(ids[1], "step-1");
+        assert_eq!(ids[1_999], "step-1999");
+        assert_eq!(ids.iter().collect::<HashSet<_>>().len(), 2_000);
     }
 
     #[test]
