@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { copyWasmToExtension } from "./copy-wasm-to-extension.mjs";
 
-const WASM_BINDGEN_VERSION = "0.2.121";
+const WASM_BINDGEN_VERSION = "0.2.130";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
@@ -62,10 +62,17 @@ function optimizeWasm(wasmFile) {
   run(wasmOpt, [
     "-Oz",
     // The Rust wasm target emits bulk-memory / sign-ext / etc. ops that
-    // wasm-opt rejects unless the matching features are enabled. Allow all of
-    // them so validation passes; the runtime (recent VS Code/Electron) supports
-    // every stable wasm feature.
-    "--all-features",
+    // wasm-opt rejects unless the matching features are enabled. Enable only
+    // the features the Rust wasm32 target emits by default. `--all-features`
+    // also enables unstandardized proposals, which newer binaryen releases
+    // encode in ways Node.js / Electron cannot compile.
+    "--enable-bulk-memory",
+    "--enable-bulk-memory-opt",
+    "--enable-mutable-globals",
+    "--enable-multivalue",
+    "--enable-nontrapping-float-to-int",
+    "--enable-reference-types",
+    "--enable-sign-ext",
     "--strip-debug",
     "--strip-producers",
     wasmFile,

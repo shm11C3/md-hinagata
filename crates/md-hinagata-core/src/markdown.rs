@@ -192,7 +192,7 @@ fn parse_table<'a>(
     let mut rows = Vec::new();
 
     for row in node.children() {
-        let NodeValue::TableRow(is_header) = row.data().value else {
+        let NodeValue::TableRow(ref table_row) = row.data().value else {
             continue;
         };
         let cells = row
@@ -205,7 +205,7 @@ fn parse_table<'a>(
             })
             .collect::<Vec<_>>();
 
-        if is_header {
+        if table_row.header {
             header = cells;
         } else {
             rows.push(cells);
@@ -379,8 +379,8 @@ fn render_inline<'a>(
             LineBreakMode::Wbr => "<wbr />".to_owned(),
         },
         NodeValue::LineBreak => "<br />\n".to_owned(),
-        NodeValue::Emph => format!("<em>{}</em>", inline_html(node, options, line_break_mode)),
-        NodeValue::Strong => format!(
+        NodeValue::Emph(_) => format!("<em>{}</em>", inline_html(node, options, line_break_mode)),
+        NodeValue::Strong(_) => format!(
             "<strong>{}</strong>",
             inline_html(node, options, line_break_mode)
         ),

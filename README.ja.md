@@ -307,7 +307,7 @@ md-hinagata/
 
 - Node.js 22 または 24（`pnpm` 10.x を使用）。
 - Cargoを含むRustツールチェーン。
-- WASMブリッジビルド用の `wasm-bindgen` CLI `0.2.121`。
+- WASMブリッジビルド用の `wasm-bindgen` CLI `0.2.130`。
 
 JavaScriptワークスペースの依存関係をインストール：
 
@@ -324,7 +324,7 @@ cargo check --workspace
 拡張機能用のRustブリッジをビルドする際、WASMブリッジCLIをインストール：
 
 ```bash
-cargo install wasm-bindgen-cli --version 0.2.121 --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
 ```
 
 現在のワークスペースのチェックを実行：
