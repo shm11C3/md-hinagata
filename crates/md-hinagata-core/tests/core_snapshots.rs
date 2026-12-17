@@ -142,6 +142,87 @@ fn reports_missing_template_and_uses_builtin_fallback() {
 }
 
 #[test]
+fn renders_table_with_theme_templates() {
+    let request = TransformRequest {
+        markdown: "| A | B |\n| :-- | --: |\n| `x` | 2 |\n".to_owned(),
+        themes: vec![theme_package(
+            "default",
+            [
+                ("table", "<table class=\"t\">{{{inner_html}}}</table>"),
+                ("tr", "<tr>{{{inner_html}}}</tr>"),
+                ("th", "<th data-align=\"{{align}}\">{{{inner_html}}}</th>"),
+                ("td", "<td data-align=\"{{align}}\">{{{inner_html}}}</td>"),
+            ],
+        )],
+        default_theme_id: Some("default".to_owned()),
+        options: TransformOptions::default(),
+    };
+
+    let response = transform(request).expect("transform should succeed");
+
+    assert_eq!(
+        response.html,
+        [
+            "<table class=\"t\"><thead>",
+            "<tr><th data-align=\"left\">A</th>",
+            "<th data-align=\"right\">B</th></tr>",
+            "</thead>",
+            "<tbody>",
+            "<tr><td data-align=\"left\"><code>x</code></td>",
+            "<td data-align=\"right\">2</td></tr>",
+            "</tbody></table>",
+        ]
+        .join("\n"),
+    );
+    assert!(response.diagnostics.is_empty());
+}
+
+#[test]
+fn table_sections_are_fixed_wrappers_not_theme_templates() {
+    let request = TransformRequest {
+        markdown: "| A |\n| --- |\n| 1 |\n".to_owned(),
+        themes: vec![theme_package(
+            "default",
+            [
+                ("table", "<table>{{{inner_html}}}</table>"),
+                ("thead", "<x-head>{{{inner_html}}}</x-head>"),
+                ("tbody", "<x-body>{{{inner_html}}}</x-body>"),
+                ("tr", "<tr>{{{inner_html}}}</tr>"),
+                ("th", "<th>{{{inner_html}}}</th>"),
+                ("td", "<td>{{{inner_html}}}</td>"),
+            ],
+        )],
+        default_theme_id: Some("default".to_owned()),
+        options: TransformOptions::default(),
+    };
+
+    let response = transform(request).expect("transform should succeed");
+
+    assert_eq!(
+        response.html,
+        "<table><thead>\n<tr><th>A</th></tr>\n</thead>\n<tbody>\n<tr><td>1</td></tr>\n</tbody></table>",
+    );
+    assert!(response.diagnostics.is_empty());
+}
+
+#[test]
+fn renders_table_without_theme_using_builtin_fallback() {
+    let request = TransformRequest {
+        markdown: "| A | B |\n| --- | :-: |\n| 1 | 2 |\n".to_owned(),
+        themes: Vec::new(),
+        default_theme_id: None,
+        options: TransformOptions::default(),
+    };
+
+    let response = transform(request).expect("transform should succeed");
+
+    assert!(response.html.contains("<table>"));
+    assert!(response.html.contains("<th align=\"center\">B</th>"));
+    assert!(response.html.contains("<td>1</td>"));
+    assert!(!response.html.contains("| --- |"));
+}
+
+#[test]
 fn reports_template_render_error_for_unknown_value_and_uses_element_fallback() {
     let request = TransformRequest {
         markdown: "# Title".to_owned(),

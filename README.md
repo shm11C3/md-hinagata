@@ -258,7 +258,13 @@ blockquote
 ul
 ol
 li
+table
+tr
+th
+td
 ```
+
+GFM tables render through the `table`, `tr`, `th`, and `td` templates; `<thead>` and `<tbody>` are fixed wrappers.
 
 Not included:
 
@@ -266,7 +272,6 @@ Not included:
 - CLI.
 - Theme package import/export.
 - `.hinagata-theme` packages.
-- Table support.
 - Image and link template support.
 - Advanced syntax highlighting.
 - Preview element to template jump.

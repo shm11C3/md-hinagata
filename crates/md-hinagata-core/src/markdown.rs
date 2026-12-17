@@ -1,6 +1,6 @@
 use comrak::{
     Arena, Options, format_html,
-    nodes::{AstNode, ListType, NodeValue},
+    nodes::{AstNode, ListType, NodeValue, TableAlignment},
     parse_document,
 };
 use serde::{Deserialize, Serialize};
@@ -31,9 +31,22 @@ pub enum MarkdownBlock {
         items: Vec<MarkdownListItem>,
         fallback_html: String,
     },
+    Table {
+        header: Vec<MarkdownTableCell>,
+        rows: Vec<Vec<MarkdownTableCell>>,
+        fallback_html: String,
+    },
     Html {
         html: String,
     },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MarkdownTableCell {
+    pub inner_html: String,
+    pub text: String,
+    /// Column alignment: `""`, `"left"`, `"center"`, or `"right"`.
+    pub align: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,7 +76,7 @@ pub fn parse_markdown(markdown: &str) -> Vec<MarkdownBlock> {
 
 pub fn parse_markdown_with_options(markdown: &str, options: MarkdownOptions) -> Vec<MarkdownBlock> {
     let arena = Arena::new();
-    let parse_options = Options::default();
+    let parse_options = comrak_options();
     let root = parse_document(&arena, markdown, &parse_options);
 
     root.children()
@@ -108,6 +121,7 @@ fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<Ma
                 .collect(),
             fallback_html: fallback_html(node, options),
         }),
+        NodeValue::Table(table) => Some(parse_table(node, &table.alignments, options)),
         NodeValue::HtmlBlock(html_block) => Some(MarkdownBlock::Html {
             html: raw_or_escaped_html(&html_block.literal, options),
         }),
@@ -116,6 +130,57 @@ fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<Ma
             (!html.trim().is_empty()).then_some(MarkdownBlock::Html { html })
         }
     }
+}
+
+fn parse_table<'a>(
+    node: &'a AstNode<'a>,
+    alignments: &[TableAlignment],
+    options: MarkdownOptions,
+) -> MarkdownBlock {
+    let mut header = Vec::new();
+    let mut rows = Vec::new();
+
+    for row in node.children() {
+        let NodeValue::TableRow(is_header) = row.data().value else {
+            continue;
+        };
+        let cells = row
+            .children()
+            .enumerate()
+            .map(|(column, cell)| MarkdownTableCell {
+                inner_html: inline_html(cell, options, LineBreakMode::Markdown),
+                text: text_content(cell),
+                align: table_alignment_name(alignments.get(column)).to_owned(),
+            })
+            .collect::<Vec<_>>();
+
+        if is_header {
+            header = cells;
+        } else {
+            rows.push(cells);
+        }
+    }
+
+    MarkdownBlock::Table {
+        header,
+        rows,
+        fallback_html: fallback_html(node, options),
+    }
+}
+
+fn table_alignment_name(alignment: Option<&TableAlignment>) -> &'static str {
+    match alignment {
+        Some(TableAlignment::Left) => "left",
+        Some(TableAlignment::Center) => "center",
+        Some(TableAlignment::Right) => "right",
+        Some(TableAlignment::None) | None => "",
+    }
+}
+
+fn comrak_options() -> Options<'static> {
+    let mut options = Options::default();
+    options.extension.table = true;
+    options
 }
 
 fn parse_child_blocks<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Vec<MarkdownBlock> {
@@ -156,7 +221,7 @@ fn fallback_html<'a>(node: &'a AstNode<'a>, markdown_options: MarkdownOptions) -
     let rewritten_soft_breaks =
         apply_line_break_mode_to_fallback(node, markdown_options.line_break_mode);
 
-    let mut options = Options::default();
+    let mut options = comrak_options();
     options.render.escape = !markdown_options.allow_raw_html;
 
     let mut html = String::new();
@@ -422,6 +487,27 @@ fn slugify(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_gfm_table_with_alignment() {
+        let blocks = parse_markdown(
+            "| Name | Size | Note |\n| :--- | :---: | ---: |\n| **a** | 1 | <b> |\n",
+        );
+        let [MarkdownBlock::Table { header, rows, .. }] = blocks.as_slice() else {
+            panic!("expected one table, got {blocks:?}");
+        };
+
+        let aligns = header
+            .iter()
+            .map(|cell| cell.align.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(aligns, ["left", "center", "right"]);
+        assert_eq!(header[0].inner_html, "Name");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0][0].inner_html, "<strong>a</strong>");
+        assert_eq!(rows[0][0].text, "a");
+        assert_eq!(rows[0][2].inner_html, "&lt;b&gt;");
+    }
 
     #[test]
     fn br_mode_converts_only_paragraph_soft_breaks() {

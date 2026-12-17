@@ -65,3 +65,29 @@
 .mh-list-item {
   margin: 0.25em 0;
 }
+
+.mh-table {
+  border-collapse: collapse;
+  margin: 0 0 1em;
+  width: 100%;
+}
+
+.mh-table__cell {
+  border: 1px solid #d1d5db;
+  padding: 0.5em 0.75em;
+  text-align: left;
+  vertical-align: top;
+}
+
+.mh-table__cell--head {
+  background: #f3f4f6;
+  font-weight: 700;
+}
+
+.mh-align-center {
+  text-align: center;
+}
+
+.mh-align-right {
+  text-align: right;
+}
