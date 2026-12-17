@@ -1,26 +1,22 @@
 # Mermaid blocks belong to the transform core, diagram rendering to the extension
 
-Proposed, awaiting maintainer approval: this ADR records options and a
-recommendation. It does not decide product scope, architecture boundaries,
-security defaults, or template contracts. Those choices stay open until the
-maintainer approves them, and the open questions below must be settled
-before implementation starts.
+Accepted: md-hinagata supports mermaid diagrams in two layers that ship as
+one feature. The Rust transform core recognizes fenced code blocks whose
+language token is `mermaid` and renders them through two new optional theme
+template keys, `mermaid` and `mermaid_image`. For documents that opt in with
+`hinagata.diagrams: image`, the VS Code extension renders the diagrams with a
+bundled mermaid.js in the Preview webview, writes them as image files next to
+the document, and feeds the image references back into the same transform.
+Preview and Copy Generated HTML keep sharing one `TransformResponse.html`.
+An external renderer such as `@mermaid-js/mermaid-cli` is not bundled or
+invoked.
 
-Recommendation: support mermaid diagrams in two layers that ship as one
-feature.
-
-- The Rust transform core recognizes fenced code blocks whose language token
-  is `mermaid` as their own block. It renders them through a new optional
-  theme template key, `mermaid`, when no rendered image is available, and
-  through a second key, `mermaid_image`, when the extension supplies one
-  (option A).
-- The VS Code extension renders diagrams with a bundled mermaid.js inside the
-  Preview webview, shows them in Preview, and exports them as PNG or SVG
-  image files that the Generated HTML references with `<img>` (option B).
-  The rendered image references go back into the same transform, so Preview
-  and Copy Generated HTML keep sharing one `TransformResponse.html`.
-- An external renderer such as `@mermaid-js/mermaid-cli` is not bundled or
-  invoked (option C).
+The maintainer approved the new public surface (the `mermaid` and
+`mermaid_image` template keys and the `hinagata.diagrams` frontmatter key),
+the Preview security change (one bundled, nonce-tagged mermaid.js script with
+`securityLevel: "strict"`), and workspace file writes limited to documents
+that opt in. The remaining choices below were delegated as implementation
+details and are recorded with their rationale.
 
 ## Context
 
@@ -125,7 +121,7 @@ can render diagrams there. Option B covers three user-facing capabilities:
   hidden webview; a separate visible panel only for rendering would be poor
   UX.
 - The Preview webview, with scripts enabled only for one nonce-tagged,
-  bundled renderer script. Proposed. The CSP keeps `script-src` limited to
+  bundled renderer script. Chosen. The CSP keeps `script-src` limited to
   that nonce, so any script-like content in Generated HTML still cannot run,
   and raw HTML stays off. The renderer script receives diagram source through
   `postMessage`, not by reading the displayed HTML. It renders off-screen
@@ -153,11 +149,11 @@ can render diagrams there. Option B covers three user-facing capabilities:
    and the bundled mermaid version. The key is private to the extension; the
    core never computes or compares it. Entries whose key has no cached image
    go to the Preview renderer script.
-3. The extension host writes the returned image to the image directory
-   (see open questions), named by that key, so an unchanged diagram is never
-   rendered or written twice.
+3. The extension host writes the returned image to the document's
+   `{document}.assets/` directory, named by that key, so an unchanged diagram
+   is never rendered or written twice.
 4. The extension transforms again with a new `TransformRequest` field,
-   `diagramImages`, a list of `{ index, source, src, width, height }`. The
+   `diagramImages`, a list of `{ index, source, src, alt, width, height }`. The
    core matches each entry to the `mermaid` block with the same `index` and
    uses the image only when `source` equals that block's source. A missing
    entry or a source mismatch, for example after the document changed
@@ -168,8 +164,8 @@ can render diagrams there. Option B covers three user-facing capabilities:
    `TransformResponse.html`. The Preview resolves the relative `src` through
    a `<base href>` that points at the document directory as a webview URI,
    with `localResourceRoots` widened to the image directory only. Copy keeps
-   the same relative `src`, or a configured URL prefix, so the copied HTML is
-   byte-for-byte what Preview shows.
+   the same relative `src`, so the copied HTML is byte-for-byte what Preview
+   shows.
 
 A second template key is needed because Template Interpolation has no
 conditionals. A theme that lacks `mermaid_image` falls back to a built-in
@@ -192,12 +188,12 @@ the user to, before it renders.
   conversion needs `blob:` or `data:` in the Preview `img-src`.
 - SVG file. Smaller and sharp at any size, and useful for sites that accept
   SVG, but WordPress rejects SVG uploads by default.
-- Inline SVG in Generated HTML. Not proposed. It needs a new Raw Template
+- Inline SVG in Generated HTML. Rejected. It needs a new Raw Template
   Value with a sanitization boundary like `highlighted_html` in ADR 0003.
   mermaid SVG contains `<style>` elements and possibly `<foreignObject>`
   content, so the allowlist would be broad, and WordPress commonly strips
   inline SVG anyway.
-- A `data:` URI inside `<img src>`. Not proposed as a default. It avoids file
+- A `data:` URI inside `<img src>`. Rejected. It avoids file
   writes, but enlarges the HTML and may be removed by CMS HTML filtering such
   as WordPress kses for users without `unfiltered_html`.
 
@@ -232,8 +228,8 @@ the user to, before it renders.
 - CMS that only accepts `<img>`: PNG plus `<img>` matches what WordPress
   accepts, and the manual mermaid-cli step goes away. md-hinagata still does
   not upload images because CMS posting is a non-goal, so the author uploads
-  the files and either edits `src` or relies on a configured URL prefix that
-  matches where the files will live.
+  the files and edits `src`, or uploads them to a path that matches the
+  relative `src`.
 
 ### Option C: external renderer (`@mermaid-js/mermaid-cli`)
 
@@ -257,87 +253,85 @@ A hosted renderer such as a public mermaid rendering service was not
 considered further, because sending document content to a third party
 conflicts with the local-only processing model.
 
-## Proposed Decision
+## Decision
 
-- Adopt options A and B together as the mermaid feature, implemented in two
-  pull requests: first the core block, the `mermaid` and `mermaid_image`
-  template keys, the `diagrams` response list, and the `diagramImages`
-  request list (option A plus the core half of option B); then the extension
-  renderer, Preview display, image
-  writing, and the export command.
-- Render in the Preview webview with a single nonce-tagged bundled script and
-  mermaid `securityLevel: "strict"`.
-- Export PNG files by default for CMS compatibility, with SVG as an option,
-  and reference them from the Generated HTML with `<img>`.
-- Keep Preview and Copy Generated HTML on one `TransformResponse.html` by
-  feeding rendered image references into the transform, not by Preview-only
-  rendering or Copy-only post-processing.
-- Reject option C. Authors who prefer mermaid-cli output can keep rendering
-  images themselves and reference them from Markdown.
+- Options A and B ship together as the mermaid feature, in two pull
+  requests: first the core (the `mermaid` block, the `mermaid` and
+  `mermaid_image` template keys, the `diagrams` response list, the
+  `diagramImages` request list, and `hinagata.diagrams` parsing), then the
+  extension (renderer, Preview display, image writing, and the export
+  command). Option C is rejected; authors who prefer mermaid-cli output can
+  keep rendering images themselves and reference them from Markdown.
+- Opt-in per document: `hinagata.diagrams` accepts `source` and `image`, and
+  defaults to `source`, which is today's output. `image` turns on rendering,
+  Preview display, and export. An unsupported value falls back to `source`
+  with a warning, like `hinagata.lineBreakMode`. Rationale: rendering writes
+  files into the workspace, so only documents that ask for it may do so.
+- Where images go: opt-in documents write images straight into a sibling
+  `{document}.assets/` directory, not into extension storage first, with
+  content-hash file names derived from the extension cache key. Each export
+  removes images in that directory that no current diagram references.
+  Rationale: Preview and Copy then use the same relative `src`, which keeps
+  ADR 0002 intact; content hashes make unchanged diagrams free and make
+  stale files easy to identify.
+- Preview runs exactly one bundled, nonce-tagged script that loads mermaid.js
+  with `securityLevel: "strict"`; documents cannot override it. Scripts
+  embedded in Generated HTML must still never run, and tests must guarantee
+  this. File writes are disabled in untrusted workspaces. Rationale: VS Code
+  has no hidden webview, so the Preview is the only in-editor place with a
+  browser engine; the nonce keeps the change limited to one known script.
+- `mermaid` missing-template fallback: a theme without `mermaid` renders the
+  block through its `codeblock` template with `lang: "mermaid"`, with no
+  warning. Rationale: existing themes produce the same output as today.
+- `mermaid_image` missing-template fallback: a built-in
+  `<img src="…" alt="…" width="…" height="…" />`, with no warning; attributes
+  without a value are omitted. Rationale: an image is the only sensible
+  output once a diagram is rendered, and existing themes should not gain
+  warnings.
+- Template contexts: `mermaid` gets `{ code }`. `mermaid_image` gets
+  `{ code, src, alt, width, height }`. The extension takes `alt` from the
+  diagram's mermaid `accTitle` when it renders it and passes it in
+  `diagramImages`; the core falls back to the fixed default `Diagram`.
+  Rationale: `accTitle` is the author's own accessible title, and the core
+  stays free of mermaid syntax.
+- Output format: PNG by default at 2x scale, with SVG as an option. PNG
+  rendering turns off mermaid HTML labels. Rationale: PNG is what a CMS that
+  only accepts `<img>` takes, 2x matches the manual workflow, and HTML labels
+  would taint the canvas.
+- Copy while the Preview is closed: diagrams without a current image fall
+  back to source output, and the transform reports an info diagnostic with
+  the number of unrendered diagrams. Rationale: Copy must not block on a
+  renderer the user has not opened.
+- Mermaid theme: fixed to mermaid's `default` theme for the first release.
+  Rationale: theme selection adds public configuration that no current use
+  needs.
+- Inline SVG is not an allowed output. Rationale: it would need a new Raw
+  Template Value and a broad sanitizer allowlist, and WordPress commonly
+  strips it.
 
 ## Consequences
 
-If the proposal is approved:
-
 - Two optional template keys, `mermaid` with `{ code }` and `mermaid_image`
-  with `{ code, src, alt, width, height }`, become public theme surface.
-- Documents without `mermaid` fences produce identical output, and the
-  Preview keeps behaving as today for them apart from the CSP change.
-- Existing themes need a fallback rule for the new keys. The current
-  `render_template` path emits `missing-template` whenever a theme lacks a
-  key, so the core needs either a fallback that does not warn or an accepted
-  new warning for existing themes.
-- The bundled `default` theme gains `mermaid` and `mermaid_image` templates,
-  or deliberately relies on the fallbacks.
-- The Preview webview runs one bundled script. Security tests must cover that
-  scripts embedded in Generated HTML still do not run and that mermaid
+  with `{ code, src, alt, width, height }`, and the frontmatter key
+  `hinagata.diagrams` become public surface.
+- Documents without `mermaid` fences, and documents that do not opt in,
+  produce identical output.
+- The bundled `default` theme relies on the fallbacks until a theme design
+  for diagrams is chosen.
+- The Preview webview runs one bundled script. Security tests must cover
+  that scripts embedded in Generated HTML still do not run and that mermaid
   security settings cannot be overridden by a document.
-- The extension writes files into the user's workspace for the first time.
-  Naming, cleanup of stale images, and behavior in untrusted workspaces must
-  be specified and tested.
+- The extension writes files into the user's workspace for the first time,
+  only for opt-in documents in trusted workspaces. Naming and stale-image
+  cleanup must be tested.
 - The extension package grows by the size of mermaid.js. Release notes should
   call that out.
 - The core stays free of mermaid.js, DOM, and file system dependencies, and
   the WASM bundle size does not change.
 
-## Open Questions
+## Future Work
 
-- Opt-in or default: should rendering and file export run for every `mermaid`
-  fence, or only when the document opts in, for example
-  `hinagata.diagrams: image`, with source output (`hinagata.diagrams: source`)
-  as the default? Because rendering writes files, this proposal leans toward
-  opt-in per document, while Preview display without writing could be on by
-  default if the images are kept in extension storage until export.
-- Preview without writing: should Preview display use images kept in
-  extension storage, and write next to the document only on Copy or the
-  export command? That avoids writing files while editing, but the Preview
-  `src` would then differ from the copied `src`, which conflicts with
-  ADR 0002 unless the difference is limited to a URL base.
-- Missing-template fallback for `mermaid`: render through the theme's
-  `codeblock` template with `lang: "mermaid"` and no warning, preserving
-  today's output for every existing theme, or use a built-in
-  `<pre class="mermaid">…</pre>` with a `missing-template` warning? This
-  proposal leans toward the `codeblock` fallback.
-- Missing-template fallback for `mermaid_image`: built-in `<img>` with or
-  without a warning, or the inline `img` template from ADR 0004 once it
-  exists?
-- Template context: is `{ code }` enough for `mermaid`, or should it also
-  carry `lang` and `raw` for symmetry with `codeblock`? Is `alt` taken from
-  mermaid `accTitle`, from a fence attribute, or a fixed default such as
-  "Diagram"?
-- Output format default: PNG only, SVG only, or both? Which PNG scale, and is
-  turning off mermaid HTML labels acceptable?
-- Image location and naming: next to the Markdown document, in a sibling
-  directory such as `{document}.assets/`, or under `.md-hinagata/`? Files
-  named by the extension cache key? When are stale images removed?
-- Image `src`: a relative path, or a configurable public URL prefix (per
-  document or per workspace) so the author only uploads files without
-  editing the HTML?
-- Copy while Preview is closed: copy with source output for unrendered
-  diagrams and an info diagnostic, open the Preview and wait for rendering,
-  or refuse?
-- Mermaid theme: should the theme manifest select a mermaid theme (`default`,
-  `neutral`, `dark`) or theme variables, or is the mermaid default fixed for
-  the first release?
-- Inline SVG: should inline SVG ever be an allowed output, given that it
-  needs a new Raw Template Value and a sanitizer allowlist?
+- A per-document public URL prefix for image `src`, as a new frontmatter key,
+  so authors only upload files without editing the HTML. Deferred; not part
+  of the first release.
+- Mermaid theme selection from the theme manifest.
