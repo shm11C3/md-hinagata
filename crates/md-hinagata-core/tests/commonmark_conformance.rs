@@ -2,10 +2,10 @@
 //!
 //! The fixture under `tests/fixtures/commonmark/mvp-block-elements.json`
 //! is a curated subset of the official CommonMark 0.31.2 spec examples,
-//! restricted to the documented `0.1.0` MVP block elements:
+//! restricted to these block elements:
 //!
 //! ```txt
-//! h1, h2, h3, p, codeblock, blockquote, ul, ol, li
+//! h1-h6, hr, p, codeblock, blockquote, ul, ol, li
 //! ```
 //!
 //! md-hinagata transforms Markdown into theme-controlled HTML rather than
@@ -53,11 +53,11 @@ struct Example {
 const KNOWN_DIFFERENT: &[(u32, &str)] = &[
     (
         96,
-        "Thematic break (`---`) is outside the 0.1.0 MVP block element set; comrak emits an empty block which md-hinagata drops.",
+        "A leading `---` line opens a frontmatter block, so it is not a thematic break.",
     ),
     (
         98,
-        "Thematic break (`---`) is outside the 0.1.0 MVP block element set; comrak emits an empty block which md-hinagata drops.",
+        "A leading `---` line opens a frontmatter block, so it is not a thematic break.",
     ),
     (
         308,
@@ -143,6 +143,7 @@ fn commonmark_mvp_block_elements_match_spec() {
 fn commonmark_fixture_covers_each_mvp_block_section() {
     let fixture = load_fixture();
     let required = [
+        "Thematic breaks",
         "ATX headings",
         "Setext headings",
         "Paragraphs",
@@ -192,11 +193,11 @@ fn normalize_expected(html: &str) -> String {
 }
 
 fn strip_heading_id(html: &str) -> String {
-    // md-hinagata injects an `id="..."` slug attribute on h1-h3 headings.
+    // md-hinagata injects an `id="..."` slug attribute on headings.
     // The CommonMark spec output has no id attribute, so strip it from the
     // actual side before comparison.
     let pattern =
-        regex::Regex::new(r#"<(h[1-3])([^>]*) id="[^"]*"([^>]*)>"#).expect("static regex compiles");
+        regex::Regex::new(r#"<(h[1-6])([^>]*) id="[^"]*"([^>]*)>"#).expect("static regex compiles");
     pattern.replace_all(html, "<$1$2$3>").into_owned()
 }
 

@@ -102,14 +102,14 @@ Use this harness when:
 
 - Changing the Rust parser path (`markdown.rs`, `transform.rs`, `renderer.rs`).
 - Upgrading `comrak`.
-- Adjusting fallback HTML behavior for MVP block elements (`h1`-`h3`, `p`, codeblock, blockquote, `ul`, `ol`, `li`).
+- Adjusting fallback HTML behavior for block elements (`h1`-`h6`, `hr`, `p`, codeblock, blockquote, `ul`, `ol`, `li`).
 
 The harness runs each example through `transform` with no theme so the renderer uses its built-in HTML, then normalizes two intentional differences before comparing to the spec:
 
 - md-hinagata strips the trailing newline inside code blocks.
-- md-hinagata adds an `id` slug attribute to `h1`-`h3` headings.
+- md-hinagata adds an `id` slug attribute to headings.
 
-Examples that intentionally diverge from the spec (thematic breaks, raw HTML escaping by default) are listed in the `KNOWN_DIFFERENT` constant in `commonmark_conformance.rs` with a searchable reason. Adding to that list is a deliberate decision: prefer fixing the underlying parser behavior when the difference is unintentional.
+Examples that intentionally diverge from the spec (a leading `---` that opens frontmatter, raw HTML escaping by default) are listed in the `KNOWN_DIFFERENT` constant in `commonmark_conformance.rs` with a searchable reason. Adding to that list is a deliberate decision: prefer fixing the underlying parser behavior when the difference is unintentional.
 
 Refresh the fixture from the upstream CommonMark spec with:
 

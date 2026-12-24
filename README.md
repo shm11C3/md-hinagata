@@ -254,7 +254,11 @@ Markdown block support:
 h1
 h2
 h3
+h4
+h5
+h6
 p
+hr
 codeblock
 blockquote
 ul
@@ -267,6 +271,8 @@ td
 mermaid
 mermaid_image
 ```
+
+The `h4`, `h5`, `h6`, and `hr` templates are optional. Themes without them use built-in HTML and get no warning.
 
 GFM tables render through the `table`, `tr`, `th`, and `td` templates; `<thead>` and `<tbody>` are fixed wrappers.
 

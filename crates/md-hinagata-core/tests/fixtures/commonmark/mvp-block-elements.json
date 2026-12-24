@@ -2,8 +2,9 @@
   "commonmarkVersion": "0.31.2",
   "source": "https://spec.commonmark.org/0.31.2/",
   "specSource": "https://raw.githubusercontent.com/commonmark/commonmark-spec/0.31.2/spec.txt",
-  "description": "Curated subset of CommonMark 0.31.2 examples covering the documented 0.1.0 MVP block elements (h1-h3, p, codeblock, blockquote, ul, ol, li). Refresh with scripts/refresh-commonmark-fixture.mjs.",
+  "description": "Curated subset of CommonMark 0.31.2 examples covering block elements with theme templates (h1-h6, hr, p, codeblock, blockquote, ul, ol, li). Refresh with scripts/refresh-commonmark-fixture.mjs.",
   "sections": [
+    "Thematic breaks",
     "ATX headings",
     "Setext headings",
     "Paragraphs",
@@ -14,6 +15,120 @@
     "Lists"
   ],
   "examples": [
+    {
+      "example": 43,
+      "section": "Thematic breaks",
+      "markdown": "***\n---\n___",
+      "expectedHtml": "<hr />\n<hr />\n<hr />"
+    },
+    {
+      "example": 44,
+      "section": "Thematic breaks",
+      "markdown": "+++",
+      "expectedHtml": "<p>+++</p>"
+    },
+    {
+      "example": 45,
+      "section": "Thematic breaks",
+      "markdown": "===",
+      "expectedHtml": "<p>===</p>"
+    },
+    {
+      "example": 46,
+      "section": "Thematic breaks",
+      "markdown": "--\n**\n__",
+      "expectedHtml": "<p>--\n**\n__</p>"
+    },
+    {
+      "example": 47,
+      "section": "Thematic breaks",
+      "markdown": " ***\n  ***\n   ***",
+      "expectedHtml": "<hr />\n<hr />\n<hr />"
+    },
+    {
+      "example": 48,
+      "section": "Thematic breaks",
+      "markdown": "    ***",
+      "expectedHtml": "<pre><code>***\n</code></pre>"
+    },
+    {
+      "example": 49,
+      "section": "Thematic breaks",
+      "markdown": "Foo\n    ***",
+      "expectedHtml": "<p>Foo\n***</p>"
+    },
+    {
+      "example": 50,
+      "section": "Thematic breaks",
+      "markdown": "_____________________________________",
+      "expectedHtml": "<hr />"
+    },
+    {
+      "example": 51,
+      "section": "Thematic breaks",
+      "markdown": " - - -",
+      "expectedHtml": "<hr />"
+    },
+    {
+      "example": 52,
+      "section": "Thematic breaks",
+      "markdown": " **  * ** * ** * **",
+      "expectedHtml": "<hr />"
+    },
+    {
+      "example": 53,
+      "section": "Thematic breaks",
+      "markdown": "-     -      -      -",
+      "expectedHtml": "<hr />"
+    },
+    {
+      "example": 54,
+      "section": "Thematic breaks",
+      "markdown": "- - - -    ",
+      "expectedHtml": "<hr />"
+    },
+    {
+      "example": 55,
+      "section": "Thematic breaks",
+      "markdown": "_ _ _ _ a\n\na------\n\n---a---",
+      "expectedHtml": "<p>_ _ _ _ a</p>\n<p>a------</p>\n<p>---a---</p>"
+    },
+    {
+      "example": 56,
+      "section": "Thematic breaks",
+      "markdown": " *-*",
+      "expectedHtml": "<p><em>-</em></p>"
+    },
+    {
+      "example": 57,
+      "section": "Thematic breaks",
+      "markdown": "- foo\n***\n- bar",
+      "expectedHtml": "<ul>\n<li>foo</li>\n</ul>\n<hr />\n<ul>\n<li>bar</li>\n</ul>"
+    },
+    {
+      "example": 58,
+      "section": "Thematic breaks",
+      "markdown": "Foo\n***\nbar",
+      "expectedHtml": "<p>Foo</p>\n<hr />\n<p>bar</p>"
+    },
+    {
+      "example": 59,
+      "section": "Thematic breaks",
+      "markdown": "Foo\n---\nbar",
+      "expectedHtml": "<h2>Foo</h2>\n<p>bar</p>"
+    },
+    {
+      "example": 60,
+      "section": "Thematic breaks",
+      "markdown": "* Foo\n* * *\n* Bar",
+      "expectedHtml": "<ul>\n<li>Foo</li>\n</ul>\n<hr />\n<ul>\n<li>Bar</li>\n</ul>"
+    },
+    {
+      "example": 61,
+      "section": "Thematic breaks",
+      "markdown": "- Foo\n- * * *",
+      "expectedHtml": "<ul>\n<li>Foo</li>\n<li>\n<hr />\n</li>\n</ul>"
+    },
     {
       "example": 62,
       "section": "ATX headings",
