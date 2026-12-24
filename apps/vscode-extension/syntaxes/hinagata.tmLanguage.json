@@ -2,13 +2,23 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "md-hinagata Template",
   "scopeName": "text.html.hinagata",
-  "patterns": [{ "include": "text.html.basic" }],
+  "patterns": [
+    {
+      "include": "text.html.basic"
+    }
+  ],
   "injections": {
     "L:text.html.hinagata - meta.interpolation.hinagata": {
       "patterns": [
-        { "include": "#literal-delimiter" },
-        { "include": "#raw-insertion" },
-        { "include": "#escaped-insertion" }
+        {
+          "include": "#literal-delimiter"
+        },
+        {
+          "include": "#raw-insertion"
+        },
+        {
+          "include": "#escaped-insertion"
+        }
       ]
     }
   },
@@ -31,7 +41,11 @@
           "name": "punctuation.definition.interpolation.raw.end.hinagata keyword.control.raw.hinagata"
         }
       },
-      "patterns": [{ "include": "#value-name" }]
+      "patterns": [
+        {
+          "include": "#value-name"
+        }
+      ]
     },
     "escaped-insertion": {
       "name": "meta.interpolation.hinagata meta.interpolation.escaped.hinagata",
@@ -47,17 +61,44 @@
           "name": "punctuation.definition.interpolation.escaped.end.hinagata punctuation.section.embedded.hinagata"
         }
       },
-      "patterns": [{ "include": "#value-name" }]
+      "patterns": [
+        {
+          "include": "#value-name"
+        }
+      ]
     },
     "value-name": {
       "patterns": [
         {
-          "name": "variable.other.hinagata",
-          "match": "(?<![^\\s{])[A-Za-z_][A-Za-z0-9_]*(?=\\s*(?:\\}\\}|$))"
+          "comment": "One identifier; anything after it, also on later lines, is invalid.",
+          "begin": "[A-Za-z_][A-Za-z0-9_]*(?=\\s|\\}\\}|$)",
+          "beginCaptures": {
+            "0": {
+              "name": "variable.other.hinagata"
+            }
+          },
+          "end": "(?=\\}\\})",
+          "patterns": [
+            {
+              "name": "invalid.illegal.unsupported-syntax.hinagata",
+              "match": "[^\\s}]+"
+            }
+          ]
         },
         {
-          "name": "invalid.illegal.unsupported-syntax.hinagata",
-          "match": "[^\\s}]+"
+          "begin": "[^\\s}]+",
+          "beginCaptures": {
+            "0": {
+              "name": "invalid.illegal.unsupported-syntax.hinagata"
+            }
+          },
+          "end": "(?=\\}\\})",
+          "patterns": [
+            {
+              "name": "invalid.illegal.unsupported-syntax.hinagata",
+              "match": "[^\\s}]+"
+            }
+          ]
         }
       ]
     }

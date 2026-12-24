@@ -53,10 +53,11 @@ async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
       '<h2 id="{{id}}" class="日本 {{ level }}">',
       "  {{{inner_html}}} \\{{literal}} \\{{{literal}}}",
       "</h2>",
-      "{{#if text}}",
+      "{{#if condition}}",
       "<!-- {{text}} -->",
       "{{",
       "  lang",
+      "  extra",
       "}}",
       "<p>after</p>",
     ].join("\n"),
@@ -99,8 +100,10 @@ async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
   assertToken("\\{{", ["constant.character.escape.hinagata"], [escaped]);
   assertToken("\\{{{", ["constant.character.escape.hinagata"], [raw]);
   assertToken("#if", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  assertToken("condition", ["invalid.illegal.unsupported-syntax.hinagata"]);
   assertToken("text", ["variable.other.hinagata", "comment.block"]);
   assertToken("lang", ["variable.other.hinagata", escaped]);
+  assertToken("extra", ["invalid.illegal.unsupported-syntax.hinagata"]);
   assertToken("after", ["text.html.hinagata"], ["meta.interpolation"]);
 }
 
