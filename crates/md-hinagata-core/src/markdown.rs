@@ -55,7 +55,6 @@ pub enum MarkdownBlock {
 /// the renderer escapes them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MarkdownInline {
-    /// Plain text, including raw inline HTML when raw HTML is not allowed.
     Text(String),
     Code(String),
     Emphasis(Vec<MarkdownInline>),
@@ -80,6 +79,27 @@ pub enum MarkdownInline {
     WordBreak,
     /// Raw inline HTML, emitted as is. Only produced when raw HTML is allowed.
     Html(String),
+    /// Raw inline HTML when raw HTML is not allowed. It is shown as escaped
+    /// source, and like `Html` it is not part of the plain text.
+    EscapedHtml(String),
+}
+
+/// Plain text of inline content, as used for the `text` template value.
+pub(crate) fn plain_text(inlines: &[MarkdownInline]) -> String {
+    inlines
+        .iter()
+        .map(|inline| match inline {
+            MarkdownInline::Text(text) | MarkdownInline::Code(text) => text.clone(),
+            MarkdownInline::Emphasis(children)
+            | MarkdownInline::Strong(children)
+            | MarkdownInline::Link { children, .. } => plain_text(children),
+            MarkdownInline::Image { alt, .. } => alt.clone(),
+            MarkdownInline::SoftBreak | MarkdownInline::LineBreak | MarkdownInline::WordBreak => {
+                " ".to_owned()
+            }
+            MarkdownInline::Html(_) | MarkdownInline::EscapedHtml(_) => String::new(),
+        })
+        .collect()
 }
 
 /// Language token that marks a fenced code block as a mermaid diagram.
@@ -370,7 +390,7 @@ fn parse_inlines<'a>(
             NodeValue::HtmlInline(html) if options.allow_raw_html => {
                 MarkdownInline::Html(html.clone())
             }
-            NodeValue::HtmlInline(html) => MarkdownInline::Text(html.clone()),
+            NodeValue::HtmlInline(html) => MarkdownInline::EscapedHtml(html.clone()),
             NodeValue::Link(link) => MarkdownInline::Link {
                 href: safe_url(&link.url).unwrap_or_default(),
                 title: link.title.clone(),
@@ -607,7 +627,10 @@ mod tests {
             [MarkdownInline::Strong(vec![text("a")])]
         );
         assert_eq!(rows[0][0].text, "a");
-        assert_eq!(rows[0][2].content, [text("<b>")]);
+        assert_eq!(
+            rows[0][2].content,
+            [MarkdownInline::EscapedHtml("<b>".to_owned())]
+        );
     }
 
     #[test]
@@ -692,7 +715,27 @@ mod tests {
     }
 
     #[test]
-    fn raw_inline_html_is_text_unless_allowed() {
+    fn plain_text_of_inlines_matches_the_block_text() {
+        let markdown = "a *b **c*** [d `e`](u) ![f *g*](i.png) <b>h</b>\ni  \nj\n";
+        for line_break_mode in [LineBreakMode::Markdown, LineBreakMode::Wbr] {
+            let blocks = parse_markdown_with_options(
+                markdown,
+                MarkdownOptions {
+                    line_break_mode,
+                    ..MarkdownOptions::default()
+                },
+            );
+            let [MarkdownBlock::Paragraph { content, text }] = blocks.as_slice() else {
+                panic!("expected one paragraph, got {blocks:?}");
+            };
+
+            assert_eq!(text, "a b c d e f g h i j");
+            assert_eq!(&plain_text(content), text);
+        }
+    }
+
+    #[test]
+    fn raw_inline_html_is_escaped_unless_allowed() {
         let content = |allow_raw_html| {
             let mut blocks = parse_markdown_with_options(
                 "a <b>\n",
@@ -707,7 +750,10 @@ mod tests {
             }
         };
 
-        assert_eq!(content(false), [text("a "), text("<b>")]);
+        assert_eq!(
+            content(false),
+            [text("a "), MarkdownInline::EscapedHtml("<b>".to_owned())]
+        );
         assert_eq!(
             content(true),
             [text("a "), MarkdownInline::Html("<b>".to_owned())]
