@@ -95,6 +95,11 @@ fn template_file_newline_does_not_add_a_space_to_the_text() {
         let template = format!("<i>{{{{{{inner_html}}}}}}</i>{newline}");
         let response = render("a*b*c", &[PARAGRAPH, ("em", template.as_str())]);
         assert_eq!(response.html, "<p>a<i>b</i>c</p>");
+
+        // A line break that belongs to the content is kept.
+        let bare = format!("{{{{{{inner_html}}}}}}{newline}");
+        let response = render("[a\n](u)b", &[PARAGRAPH, ("a", bare.as_str())]);
+        assert_eq!(response.html, "<p>a\nb</p>");
     }
 }
 

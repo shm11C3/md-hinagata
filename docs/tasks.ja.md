@@ -19,8 +19,6 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 | テーマ | Issue |
 |---|---|
 | `.hinagata` template file format への移行 | #164, #165, #166, #167 |
-| inline elements (`a`, `img`, `strong`, `em`, `code`) の template 化 | #135 |
-| `hr` template と `h4`〜`h6` | #137 |
 | code block highlighting | #103, #104, #105, #106, #107 |
 
 ---
