@@ -39,7 +39,7 @@ jobs:
           tool: cargo-llvm-cov
 
       - name: Run Rust tests with coverage
-        run: cargo llvm-cov --workspace --no-report
+        run: cargo llvm-cov --locked --workspace --no-report
 
       - name: Generate Rust coverage report
         id: coverage-report
