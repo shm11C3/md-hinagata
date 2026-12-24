@@ -3,7 +3,10 @@ use serde_json::json;
 use crate::{
     Diagnostic, DiagnosticSource, INVALID_DIAGRAM_IMAGE, MarkdownBlock, ThemePackage,
     diagram::{DEFAULT_DIAGRAM_ALT, DiagramImage, find_diagram_image},
-    markdown::{MERMAID_LANGUAGE, MarkdownListItem, MarkdownTableCell, escape_html, safe_url},
+    markdown::{
+        MERMAID_LANGUAGE, MarkdownInline, MarkdownListItem, MarkdownTableCell, escape_html,
+        safe_url,
+    },
     template::render_template,
 };
 
@@ -62,10 +65,11 @@ fn render_block(
     match block {
         MarkdownBlock::Heading {
             id,
-            inner_html,
+            content,
             level,
             text,
         } => {
+            let inner_html = render_inlines(content);
             let key = format!("h{level}");
             let fallback = format!(
                 "<h{level} id=\"{}\">{}</h{level}>",
@@ -80,7 +84,8 @@ fn render_block(
             });
             render_with_theme(theme, &key, &context, fallback, diagnostics)
         }
-        MarkdownBlock::Paragraph { inner_html, text } => {
+        MarkdownBlock::Paragraph { content, text } => {
+            let inner_html = render_inlines(content);
             let fallback = format!("<p>{inner_html}</p>");
             let context = json!({
                 "inner_html": inner_html,
@@ -134,7 +139,7 @@ fn render_block(
             });
             render_with_theme(theme, "table", &context, fallback, diagnostics)
         }
-        MarkdownBlock::TightText { inner_html } => inner_html.clone(),
+        MarkdownBlock::TightText { content } => render_inlines(content),
         MarkdownBlock::Html { html } => html.clone(),
     }
 }
@@ -143,6 +148,49 @@ fn render_block(
 ///
 /// `thead` and `tbody` are fixed renderer wrappers, not theme templates:
 /// themes control table structure through `table`, `tr`, `th`, and `td`.
+fn render_inlines(inlines: &[MarkdownInline]) -> String {
+    inlines.iter().map(render_inline).collect()
+}
+
+fn render_inline(inline: &MarkdownInline) -> String {
+    match inline {
+        MarkdownInline::Text(text) => escape_html(text),
+        MarkdownInline::Code(code) => format!("<code>{}</code>", escape_html(code)),
+        MarkdownInline::Emphasis(children) => format!("<em>{}</em>", render_inlines(children)),
+        MarkdownInline::Strong(children) => {
+            format!("<strong>{}</strong>", render_inlines(children))
+        }
+        MarkdownInline::Link {
+            href,
+            title,
+            children,
+        } => format!(
+            "<a href=\"{}\"{}>{}</a>",
+            escape_html(href),
+            title_attr(title),
+            render_inlines(children)
+        ),
+        MarkdownInline::Image { src, alt, title } => format!(
+            "<img src=\"{}\" alt=\"{}\"{} />",
+            escape_html(src),
+            escape_html(alt),
+            title_attr(title)
+        ),
+        MarkdownInline::SoftBreak => "\n".to_owned(),
+        MarkdownInline::LineBreak => "<br />\n".to_owned(),
+        MarkdownInline::WordBreak => "<wbr />".to_owned(),
+        MarkdownInline::Html(html) => html.clone(),
+    }
+}
+
+fn title_attr(title: &str) -> String {
+    if title.is_empty() {
+        String::new()
+    } else {
+        format!(" title=\"{}\"", escape_html(title))
+    }
+}
+
 fn render_table_sections(
     header: &[MarkdownTableCell],
     rows: &[Vec<MarkdownTableCell>],
@@ -203,13 +251,11 @@ fn render_table_cell(
     } else {
         format!(" align=\"{}\"", escape_html(&cell.align))
     };
-    let fallback = format!(
-        "<{template_key}{align_attr}>{}</{template_key}>",
-        cell.inner_html
-    );
+    let inner_html = render_inlines(&cell.content);
+    let fallback = format!("<{template_key}{align_attr}>{inner_html}</{template_key}>");
     let context = json!({
         "align": cell.align,
-        "inner_html": cell.inner_html,
+        "inner_html": inner_html,
         "text": cell.text,
     });
     render_with_theme(theme, template_key, &context, fallback, diagnostics)

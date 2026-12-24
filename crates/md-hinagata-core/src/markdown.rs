@@ -10,12 +10,12 @@ use std::collections::{HashMap, HashSet};
 pub enum MarkdownBlock {
     Heading {
         id: String,
-        inner_html: String,
+        content: Vec<MarkdownInline>,
         level: u8,
         text: String,
     },
     Paragraph {
-        inner_html: String,
+        content: Vec<MarkdownInline>,
         text: String,
     },
     CodeBlock {
@@ -43,11 +43,42 @@ pub enum MarkdownBlock {
     },
     /// Text of a tight list item. It has no `<p>` wrapper and no template.
     TightText {
-        inner_html: String,
+        content: Vec<MarkdownInline>,
     },
     Html {
         html: String,
     },
+}
+
+/// Inline content of a block. Strings are unescaped unless noted otherwise;
+/// the renderer escapes them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MarkdownInline {
+    /// Plain text, including raw inline HTML when raw HTML is not allowed.
+    Text(String),
+    Code(String),
+    Emphasis(Vec<MarkdownInline>),
+    Strong(Vec<MarkdownInline>),
+    Link {
+        /// Normalized URL, or empty when the scheme is not allowed.
+        href: String,
+        title: String,
+        children: Vec<MarkdownInline>,
+    },
+    Image {
+        /// Normalized URL, or empty when the scheme is not allowed.
+        src: String,
+        alt: String,
+        title: String,
+    },
+    /// A source newline kept as whitespace.
+    SoftBreak,
+    /// `<br />`
+    LineBreak,
+    /// `<wbr />`
+    WordBreak,
+    /// Raw inline HTML, emitted as is. Only produced when raw HTML is allowed.
+    Html(String),
 }
 
 /// Language token that marks a fenced code block as a mermaid diagram.
@@ -55,7 +86,7 @@ pub const MERMAID_LANGUAGE: &str = "mermaid";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MarkdownTableCell {
-    pub inner_html: String,
+    pub content: Vec<MarkdownInline>,
     pub text: String,
     /// Column alignment: `""`, `"left"`, `"center"`, or `"right"`.
     pub align: String,
@@ -173,13 +204,13 @@ fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<Ma
             let text = text_content(node);
             Some(MarkdownBlock::Heading {
                 id: slugify(&text),
-                inner_html: inline_html(node, options, LineBreakMode::Markdown),
+                content: parse_inlines(node, options, LineBreakMode::Markdown),
                 level: heading.level,
                 text,
             })
         }
         NodeValue::Paragraph => Some(MarkdownBlock::Paragraph {
-            inner_html: inline_html(node, options, options.line_break_mode),
+            content: parse_inlines(node, options, options.line_break_mode),
             text: text_content(node),
         }),
         NodeValue::CodeBlock(code_block) => {
@@ -237,7 +268,7 @@ fn parse_table<'a>(
             .children()
             .enumerate()
             .map(|(column, cell)| MarkdownTableCell {
-                inner_html: inline_html(cell, options, LineBreakMode::Markdown),
+                content: parse_inlines(cell, options, LineBreakMode::Markdown),
                 text: text_content(cell),
                 align: table_alignment_name(alignments.get(column)).to_owned(),
             })
@@ -294,7 +325,7 @@ fn parse_list_item_child<'a>(
 ) -> Option<MarkdownBlock> {
     if tight && matches!(node.data().value, NodeValue::Paragraph) {
         return Some(MarkdownBlock::TightText {
-            inner_html: inline_html(node, options, LineBreakMode::Markdown),
+            content: parse_inlines(node, options, LineBreakMode::Markdown),
         });
     }
 
@@ -315,59 +346,46 @@ fn comrak_html<'a>(node: &'a AstNode<'a>, markdown_options: MarkdownOptions) -> 
     html.trim_end().to_owned()
 }
 
-fn inline_html<'a>(
+fn parse_inlines<'a>(
     node: &'a AstNode<'a>,
     options: MarkdownOptions,
     line_break_mode: LineBreakMode,
-) -> String {
-    node.children()
-        .map(|child| render_inline(child, options, line_break_mode))
-        .collect()
-}
-
-fn render_inline<'a>(
-    node: &'a AstNode<'a>,
-    options: MarkdownOptions,
-    line_break_mode: LineBreakMode,
-) -> String {
-    match &node.data().value {
-        NodeValue::Text(text) => escape_html(text),
-        NodeValue::Code(code) => format!("<code>{}</code>", escape_html(&code.literal)),
-        NodeValue::SoftBreak => match line_break_mode {
-            LineBreakMode::Markdown => "\n".to_owned(),
-            LineBreakMode::Br => "<br />\n".to_owned(),
-            LineBreakMode::Wbr => "<wbr />".to_owned(),
-        },
-        NodeValue::LineBreak => "<br />\n".to_owned(),
-        NodeValue::Emph(_) => format!("<em>{}</em>", inline_html(node, options, line_break_mode)),
-        NodeValue::Strong(_) => format!(
-            "<strong>{}</strong>",
-            inline_html(node, options, line_break_mode)
-        ),
-        NodeValue::HtmlInline(html) => raw_or_escaped_html(html, options),
-        NodeValue::Link(link) => format!(
-            "<a href=\"{}\"{}>{}</a>",
-            sanitized_url(&link.url),
-            title_attr(&link.title),
-            inline_html(node, options, line_break_mode)
-        ),
-        NodeValue::Image(image) => format!(
-            "<img src=\"{}\" alt=\"{}\"{} />",
-            sanitized_url(&image.url),
-            escape_html(&text_content(node)),
-            title_attr(&image.title)
-        ),
-        _ => inline_html(node, options, line_break_mode),
+) -> Vec<MarkdownInline> {
+    let mut inlines = Vec::new();
+    for child in node.children() {
+        let children = || parse_inlines(child, options, line_break_mode);
+        inlines.push(match &child.data().value {
+            NodeValue::Text(text) => MarkdownInline::Text(text.to_string()),
+            NodeValue::Code(code) => MarkdownInline::Code(code.literal.clone()),
+            NodeValue::SoftBreak => match line_break_mode {
+                LineBreakMode::Markdown => MarkdownInline::SoftBreak,
+                LineBreakMode::Br => MarkdownInline::LineBreak,
+                LineBreakMode::Wbr => MarkdownInline::WordBreak,
+            },
+            NodeValue::LineBreak => MarkdownInline::LineBreak,
+            NodeValue::Emph(_) => MarkdownInline::Emphasis(children()),
+            NodeValue::Strong(_) => MarkdownInline::Strong(children()),
+            NodeValue::HtmlInline(html) if options.allow_raw_html => {
+                MarkdownInline::Html(html.clone())
+            }
+            NodeValue::HtmlInline(html) => MarkdownInline::Text(html.clone()),
+            NodeValue::Link(link) => MarkdownInline::Link {
+                href: safe_url(&link.url).unwrap_or_default(),
+                title: link.title.clone(),
+                children: children(),
+            },
+            NodeValue::Image(image) => MarkdownInline::Image {
+                src: safe_url(&image.url).unwrap_or_default(),
+                alt: text_content(child),
+                title: image.title.clone(),
+            },
+            _ => {
+                inlines.extend(children());
+                continue;
+            }
+        });
     }
-}
-
-/// Escape a link/image URL for an HTML attribute, neutralizing unsafe schemes
-/// to an empty string. URL controls that browsers strip during scheme
-/// resolution are removed before both validation and emission.
-fn sanitized_url(url: &str) -> String {
-    safe_url(url)
-        .map(|url| escape_html(&url))
-        .unwrap_or_default()
+    inlines
 }
 
 /// Returns the normalized, unescaped URL when its scheme is safe for an HTML
@@ -425,14 +443,6 @@ fn scheme(url: &str) -> Option<&str> {
         Some(before_scheme_end)
     } else {
         None
-    }
-}
-
-fn title_attr(title: &str) -> String {
-    if title.is_empty() {
-        String::new()
-    } else {
-        format!(" title=\"{}\"", escape_html(title))
     }
 }
 
@@ -501,6 +511,10 @@ fn slugify(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn text(value: &str) -> MarkdownInline {
+        MarkdownInline::Text(value.to_owned())
+    }
 
     fn heading_ids(blocks: &[MarkdownBlock]) -> Vec<&str> {
         blocks
@@ -577,11 +591,14 @@ mod tests {
             .map(|cell| cell.align.as_str())
             .collect::<Vec<_>>();
         assert_eq!(aligns, ["left", "center", "right"]);
-        assert_eq!(header[0].inner_html, "Name");
+        assert_eq!(header[0].content, [text("Name")]);
         assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0][0].inner_html, "<strong>a</strong>");
+        assert_eq!(
+            rows[0][0].content,
+            [MarkdownInline::Strong(vec![text("a")])]
+        );
         assert_eq!(rows[0][0].text, "a");
-        assert_eq!(rows[0][2].inner_html, "&lt;b&gt;");
+        assert_eq!(rows[0][2].content, [text("<b>")]);
     }
 
     #[test]
@@ -598,16 +615,17 @@ mod tests {
 
         assert!(matches!(
             &blocks[0],
-            MarkdownBlock::Paragraph { inner_html, .. }
-                if inner_html == "First<br />\nsecond"
+            MarkdownBlock::Paragraph { content, .. }
+                if *content == [text("First"), MarkdownInline::LineBreak, text("second")]
         ));
         assert!(matches!(
             &blocks[1],
             MarkdownBlock::List { items, .. }
                 if matches!(
                     &items[0].children[0],
-                    MarkdownBlock::TightText { inner_html }
-                        if inner_html == "item\ncontinuation"
+                    MarkdownBlock::TightText { content }
+                        if *content
+                            == [text("item"), MarkdownInline::SoftBreak, text("continuation")]
                 )
         ));
     }
@@ -624,8 +642,66 @@ mod tests {
 
         assert!(matches!(
             &blocks[0],
-            MarkdownBlock::Paragraph { inner_html, .. }
-                if inner_html == "First<br />\nsecond<wbr />third"
+            MarkdownBlock::Paragraph { content, .. }
+                if *content == [
+                    text("First"),
+                    MarkdownInline::LineBreak,
+                    text("second"),
+                    MarkdownInline::WordBreak,
+                    text("third"),
+                ]
         ));
+    }
+
+    #[test]
+    fn inline_urls_are_checked_before_they_reach_the_renderer() {
+        let blocks = parse_markdown("[**a** `b`](javascript:x) ![*c*](i.png?x=1&y=2 \"t\")\n");
+
+        assert_eq!(
+            blocks,
+            [MarkdownBlock::Paragraph {
+                content: vec![
+                    MarkdownInline::Link {
+                        href: String::new(),
+                        title: String::new(),
+                        children: vec![
+                            MarkdownInline::Strong(vec![text("a")]),
+                            text(" "),
+                            MarkdownInline::Code("b".to_owned()),
+                        ],
+                    },
+                    text(" "),
+                    MarkdownInline::Image {
+                        src: "i.png?x=1&y=2".to_owned(),
+                        alt: "c".to_owned(),
+                        title: "t".to_owned(),
+                    },
+                ],
+                text: "a b c".to_owned(),
+            }]
+        );
+    }
+
+    #[test]
+    fn raw_inline_html_is_text_unless_allowed() {
+        let content = |allow_raw_html| {
+            let mut blocks = parse_markdown_with_options(
+                "a <b>\n",
+                MarkdownOptions {
+                    allow_raw_html,
+                    ..MarkdownOptions::default()
+                },
+            );
+            match blocks.remove(0) {
+                MarkdownBlock::Paragraph { content, .. } => content,
+                block => panic!("expected a paragraph, got {block:?}"),
+            }
+        };
+
+        assert_eq!(content(false), [text("a "), text("<b>")]);
+        assert_eq!(
+            content(true),
+            [text("a "), MarkdownInline::Html("<b>".to_owned())]
+        );
     }
 }

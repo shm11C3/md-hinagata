@@ -18,7 +18,9 @@ pub use diagnostics::{
 pub use diagram::{DiagramImage, DiagramMode, DiagramSource};
 pub use error::{CoreError, Result};
 pub use frontmatter::{ParsedFrontmatter, ParsedMarkdown, parse_frontmatter};
-pub use markdown::{LineBreakMode, MarkdownBlock, MarkdownListItem, MarkdownTableCell};
+pub use markdown::{
+    LineBreakMode, MarkdownBlock, MarkdownInline, MarkdownListItem, MarkdownTableCell,
+};
 pub use theme::{ThemeManifest, ThemePackage, ThemeSource};
 pub use transform::{
     CssOutputMode, TransformOptions, TransformRequest, TransformResponse, transform,
