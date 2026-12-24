@@ -31,18 +31,19 @@ pub enum MarkdownBlock {
     },
     Blockquote {
         children: Vec<MarkdownBlock>,
-        fallback_html: String,
     },
     List {
         ordered: bool,
         start: usize,
         items: Vec<MarkdownListItem>,
-        fallback_html: String,
     },
     Table {
         header: Vec<MarkdownTableCell>,
         rows: Vec<Vec<MarkdownTableCell>>,
-        fallback_html: String,
+    },
+    /// Text of a tight list item. It has no `<p>` wrapper and no template.
+    TightText {
+        inner_html: String,
     },
     Html {
         html: String,
@@ -63,7 +64,6 @@ pub struct MarkdownTableCell {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MarkdownListItem {
     pub children: Vec<MarkdownBlock>,
-    pub fallback_html: String,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -201,7 +201,6 @@ fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<Ma
         }
         NodeValue::BlockQuote => Some(MarkdownBlock::Blockquote {
             children: parse_child_blocks(node, options),
-            fallback_html: fallback_html(node, options),
         }),
         NodeValue::List(list) => Some(MarkdownBlock::List {
             ordered: list.list_type == ListType::Ordered,
@@ -210,14 +209,13 @@ fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<Ma
                 .children()
                 .filter_map(|child| parse_list_item(child, options, list.tight))
                 .collect(),
-            fallback_html: fallback_html(node, options),
         }),
         NodeValue::Table(table) => Some(parse_table(node, &table.alignments, options)),
         NodeValue::HtmlBlock(html_block) => Some(MarkdownBlock::Html {
             html: raw_or_escaped_html(&html_block.literal, options),
         }),
         _ => {
-            let html = fallback_html(node, options);
+            let html = comrak_html(node, options);
             (!html.trim().is_empty()).then_some(MarkdownBlock::Html { html })
         }
     }
@@ -252,11 +250,7 @@ fn parse_table<'a>(
         }
     }
 
-    MarkdownBlock::Table {
-        header,
-        rows,
-        fallback_html: fallback_html(node, options),
-    }
+    MarkdownBlock::Table { header, rows }
 }
 
 fn table_alignment_name(alignment: Option<&TableAlignment>) -> &'static str {
@@ -290,7 +284,6 @@ fn parse_list_item<'a>(
             .children()
             .filter_map(|child| parse_list_item_child(child, options, tight))
             .collect(),
-        fallback_html: fallback_html(node, options),
     })
 }
 
@@ -300,99 +293,26 @@ fn parse_list_item_child<'a>(
     tight: bool,
 ) -> Option<MarkdownBlock> {
     if tight && matches!(node.data().value, NodeValue::Paragraph) {
-        return Some(MarkdownBlock::Html {
-            html: inline_html(node, options, LineBreakMode::Markdown),
+        return Some(MarkdownBlock::TightText {
+            inner_html: inline_html(node, options, LineBreakMode::Markdown),
         });
     }
 
     parse_block(node, options)
 }
 
-fn fallback_html<'a>(node: &'a AstNode<'a>, markdown_options: MarkdownOptions) -> String {
-    let rewritten_soft_breaks =
-        apply_line_break_mode_to_fallback(node, markdown_options.line_break_mode);
-
+/// Renders a block that has no `MarkdownBlock` variant of its own, such as a
+/// thematic break or an `h4`-`h6` heading, with comrak's formatter.
+fn comrak_html<'a>(node: &'a AstNode<'a>, markdown_options: MarkdownOptions) -> String {
     let mut options = comrak_options();
     options.render.escape = !markdown_options.allow_raw_html;
 
     let mut html = String::new();
-    let format_result = format_html(node, &options, &mut html);
-    restore_fallback_soft_breaks(rewritten_soft_breaks);
-
-    if format_result.is_err() {
+    if format_html(node, &options, &mut html).is_err() {
         return String::new();
     }
 
     html.trim_end().to_owned()
-}
-
-fn apply_line_break_mode_to_fallback<'a>(
-    node: &'a AstNode<'a>,
-    mode: LineBreakMode,
-) -> Vec<&'a AstNode<'a>> {
-    if mode == LineBreakMode::Markdown {
-        return Vec::new();
-    }
-
-    let mut rewritten_soft_breaks = Vec::new();
-    rewrite_fallback_paragraph_soft_breaks(node, mode, &mut rewritten_soft_breaks);
-    rewritten_soft_breaks
-}
-
-fn rewrite_fallback_paragraph_soft_breaks<'a>(
-    node: &'a AstNode<'a>,
-    mode: LineBreakMode,
-    rewritten_soft_breaks: &mut Vec<&'a AstNode<'a>>,
-) {
-    if matches!(node.data().value, NodeValue::Paragraph) {
-        if !is_tight_list_item_paragraph(node) {
-            replace_paragraph_soft_breaks(node, mode, rewritten_soft_breaks);
-        }
-        return;
-    }
-
-    for child in node.children() {
-        rewrite_fallback_paragraph_soft_breaks(child, mode, rewritten_soft_breaks);
-    }
-}
-
-fn replace_paragraph_soft_breaks<'a>(
-    node: &'a AstNode<'a>,
-    mode: LineBreakMode,
-    rewritten_soft_breaks: &mut Vec<&'a AstNode<'a>>,
-) {
-    for child in node.children() {
-        if matches!(child.data().value, NodeValue::SoftBreak) {
-            child.data.borrow_mut().value = match mode {
-                LineBreakMode::Markdown => NodeValue::SoftBreak,
-                LineBreakMode::Br => NodeValue::LineBreak,
-                LineBreakMode::Wbr => NodeValue::Raw("<wbr />".to_owned()),
-            };
-            rewritten_soft_breaks.push(child);
-        } else {
-            replace_paragraph_soft_breaks(child, mode, rewritten_soft_breaks);
-        }
-    }
-}
-
-fn restore_fallback_soft_breaks(rewritten_soft_breaks: Vec<&AstNode<'_>>) {
-    for soft_break in rewritten_soft_breaks {
-        soft_break.data.borrow_mut().value = NodeValue::SoftBreak;
-    }
-}
-
-fn is_tight_list_item_paragraph<'a>(node: &'a AstNode<'a>) -> bool {
-    let Some(item) = node.parent() else {
-        return false;
-    };
-    if !matches!(item.data().value, NodeValue::Item(_)) {
-        return false;
-    }
-
-    let Some(list) = item.parent() else {
-        return false;
-    };
-    matches!(&list.data().value, NodeValue::List(list) if list.tight)
 }
 
 fn inline_html<'a>(
@@ -683,16 +603,12 @@ mod tests {
         ));
         assert!(matches!(
             &blocks[1],
-            MarkdownBlock::List {
-                items,
-                fallback_html,
-                ..
-            }
+            MarkdownBlock::List { items, .. }
                 if matches!(
                     &items[0].children[0],
-                    MarkdownBlock::Html { html } if html == "item\ncontinuation"
+                    MarkdownBlock::TightText { inner_html }
+                        if inner_html == "item\ncontinuation"
                 )
-                && fallback_html == "<ul>\n<li>item\ncontinuation</li>\n</ul>"
         ));
     }
 

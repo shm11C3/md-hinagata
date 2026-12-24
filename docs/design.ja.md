@@ -1364,6 +1364,14 @@ theme に blockquote template がない
 
 `0.1.0` では fallback を入れる。テンプレート不足で完全に変換不能にしない。
 
+`blockquote`、`ul`、`ol`、`li` の fallback は、描画済みの子要素を built-in tag で囲んで作る。
+子要素は container に template があるかどうかに関係なく、同じ経路で一度だけ描画する。
+そのため heading `id`、escape、`lineBreakMode`、子要素の template は container の
+fallback 内でも同じように適用される。
+
+`table` template がない場合は、`tr`、`th`、`td` の template も使わず table 全体を
+built-in HTML で出力する。
+
 ### 8.3 unsupported Markdown elements
 
 未対応要素は、次のいずれかで処理する。
