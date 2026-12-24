@@ -291,7 +291,6 @@ Not included:
 - CLI.
 - Theme package import/export.
 - `.hinagata-theme` packages.
-- Image and link template support.
 - Advanced syntax highlighting.
 - Preview element to template jump.
 - Left-sidebar code editor.
@@ -491,7 +490,6 @@ Tooling and export.
 - Theme package import/export.
 - `.hinagata-theme` package format.
 - Syntax highlighting.
-- Link, image support.
 - Preview element to template jump.
 - Desktop app.
 
