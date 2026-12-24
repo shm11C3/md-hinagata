@@ -104,7 +104,7 @@ Use this harness when:
 - Upgrading `comrak`.
 - Adjusting fallback HTML behavior for MVP block elements (`h1`-`h3`, `p`, codeblock, blockquote, `ul`, `ol`, `li`).
 
-The harness runs each example through `transform` with no theme so the renderer falls back to parser-level HTML, then normalizes two intentional differences before comparing to the spec:
+The harness runs each example through `transform` with no theme so the renderer uses its built-in HTML, then normalizes two intentional differences before comparing to the spec:
 
 - md-hinagata strips the trailing newline inside code blocks.
 - md-hinagata adds an `id` slug attribute to `h1`-`h3` headings.

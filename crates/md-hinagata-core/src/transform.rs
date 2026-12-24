@@ -516,7 +516,7 @@ mod tests {
 
         assert_eq!(
             response.html,
-            "<blockquote>\n<p>First line<br />\nsecond line</p>\n</blockquote>"
+            "<blockquote>\n<p class=\"themed\">First line<br />\nsecond line</p>\n</blockquote>"
         );
         assert!(
             response
@@ -1738,6 +1738,94 @@ mod tests {
                     && diagnostic.message == format!("Template '{template_key}' is missing.")
             })
         }));
+    }
+
+    #[test]
+    fn container_fallbacks_render_children_like_top_level_blocks() {
+        let html = |markdown: &str| {
+            transform(TransformRequest {
+                markdown: markdown.to_owned(),
+                themes: Vec::new(),
+                default_theme_id: None,
+                options: TransformOptions::default(),
+                diagram_images: Vec::new(),
+            })
+            .expect("transform should return a response")
+            .html
+        };
+
+        assert_eq!(
+            html("## Note\n\n> ## Note\n>\n> it's\n"),
+            [
+                "<h2 id=\"note\">Note</h2>",
+                "<blockquote>",
+                "<h2 id=\"note-1\">Note</h2>",
+                "<p>it&#39;s</p>",
+                "</blockquote>",
+            ]
+            .join("\n")
+        );
+        assert_eq!(
+            html("- ```ts\n  let a = 1;\n  ```\n"),
+            "<ul>\n<li>\n<pre><code class=\"language-ts\">let a = 1;</code></pre>\n</li>\n</ul>"
+        );
+    }
+
+    #[test]
+    fn list_fallback_keeps_tight_text_against_the_item_tags() {
+        let request = TransformRequest {
+            markdown: "3. a\n   - b\n4.\n5. # c\n   d\n".to_owned(),
+            themes: Vec::new(),
+            default_theme_id: None,
+            options: TransformOptions::default(),
+            diagram_images: Vec::new(),
+        };
+
+        let response = transform(request).expect("transform should return a response");
+
+        assert_eq!(
+            response.html,
+            [
+                "<ol start=\"3\">",
+                "<li>a",
+                "<ul>",
+                "<li>b</li>",
+                "</ul>",
+                "</li>",
+                "<li></li>",
+                "<li>",
+                "<h1 id=\"c\">c</h1>",
+                "d</li>",
+                "</ol>",
+            ]
+            .join("\n")
+        );
+    }
+
+    #[test]
+    fn container_template_render_error_keeps_themed_children() {
+        let request = TransformRequest {
+            markdown: "> Quoted".to_owned(),
+            themes: vec![theme_package(
+                "default",
+                None,
+                [
+                    ("blockquote", "<aside>{{unknown}}</aside>"),
+                    ("p", "<p class=\"themed\">{{{inner_html}}}</p>"),
+                ],
+            )],
+            default_theme_id: Some("default".to_owned()),
+            options: TransformOptions::default(),
+            diagram_images: Vec::new(),
+        };
+
+        let response = transform(request).expect("transform should return a response");
+
+        assert_eq!(
+            response.html,
+            "<blockquote>\n<p class=\"themed\">Quoted</p>\n</blockquote>"
+        );
+        assert_eq!(response.diagnostics.len(), 1);
     }
 
     fn theme_package<const N: usize>(

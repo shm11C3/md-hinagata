@@ -10,7 +10,7 @@
 //!
 //! md-hinagata transforms Markdown into theme-controlled HTML rather than
 //! acting as a generic CommonMark renderer, so the harness runs the
-//! transform with no theme (which falls back to comrak-rendered HTML),
+//! transform with no theme (which uses the renderer's built-in HTML),
 //! normalizes both sides for the two documented intentional differences,
 //! and compares. Examples that are out of MVP scope are listed in
 //! [`KNOWN_DIFFERENT`] with the reason searchable in this file.
@@ -85,8 +85,8 @@ fn commonmark_mvp_block_elements_match_spec() {
 
     for example in &fixture.examples {
         let actual = run_parser(&example.markdown);
-        let actual_n = normalize(&actual);
-        let expected_n = normalize(&example.expected_html);
+        let actual_n = normalize_actual(&actual);
+        let expected_n = normalize_expected(&example.expected_html);
         let matches = actual_n == expected_n;
         let known_reason = known.get(&example.example).copied();
 
@@ -158,8 +158,8 @@ fn commonmark_fixture_covers_each_mvp_block_section() {
 }
 
 fn run_parser(markdown: &str) -> String {
-    // No themes means render_blocks falls back to comrak-rendered HTML,
-    // which gives parser-level output suitable for spec comparison.
+    // No themes means every block uses the renderer's built-in HTML, which
+    // is suitable for spec comparison.
     let request = TransformRequest {
         markdown: markdown.to_owned(),
         themes: Vec::new(),
@@ -171,14 +171,18 @@ fn run_parser(markdown: &str) -> String {
     response.html
 }
 
-fn normalize(html: &str) -> String {
-    let stripped = strip_heading_id(html);
-    // md-hinagata intentionally trims the trailing newline inside code blocks;
-    // the CommonMark spec keeps it. Normalize the spec side so the harness
+fn normalize_actual(html: &str) -> String {
+    strip_heading_id(html).trim_end().replace("\r\n", "\n")
+}
+
+fn normalize_expected(html: &str) -> String {
+    // md-hinagata intentionally trims one trailing newline inside code blocks;
+    // the CommonMark spec keeps it. Normalize only the spec side so the harness
     // focuses on structural conformance instead of this single documented
     // formatting difference.
-    let stripped = stripped.replace("\n</code></pre>", "</code></pre>");
-    stripped.trim_end().replace("\r\n", "\n")
+    html.replace("\n</code></pre>", "</code></pre>")
+        .trim_end()
+        .replace("\r\n", "\n")
 }
 
 fn strip_heading_id(html: &str) -> String {
