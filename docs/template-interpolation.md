@@ -1,8 +1,8 @@
 # Template Interpolation Specification
 
-md-hinagata **Template Interpolation** is the minimal syntax used to insert Markdown-derived values into theme template files. Template files keep the `.hbs` extension for theme compatibility, but md-hinagata does not support full Handlebars syntax.
+md-hinagata **Template Interpolation** is the minimal syntax used to insert Markdown-derived values into theme template files. Template files use the `.hinagata` extension. md-hinagata also reads `.hbs` template files as a compatibility input, but does not support full Handlebars syntax in either.
 
-This specification follows ADR-0005. md-hinagata's goal is not template programming; it is to let a theme control the final HTML structure for each Markdown element.
+This specification follows ADR-0005 and ADR-0006. md-hinagata's goal is not template programming; it is to let a theme control the final HTML structure for each Markdown element.
 
 ## Migration Note
 
@@ -12,7 +12,7 @@ Existing custom `.hbs` themes that relied on Handlebars leniency can change outp
 
 ### Escaped Insertion
 
-```hbs
+```html
 {{name}}
 {{ name }}
 ```
@@ -21,7 +21,7 @@ If `name` exists in the template context, md-hinagata inserts its scalar value a
 
 ### Raw Insertion
 
-```hbs
+```html
 {{{name}}}
 {{{ name }}}
 ```
@@ -30,7 +30,7 @@ If `name` is an allowlisted raw template value, md-hinagata inserts it as HTML w
 
 ### Literal Interpolation Delimiter
 
-```hbs
+```html
 \{{name}}
 \{{{name}}}
 ```
@@ -116,7 +116,7 @@ Failed to render template 'p': unsupported template syntax '#if text'.
 
 ### Heading
 
-```hbs
+```html
 <h2 id="{{ id }}" class="article-heading">
   {{{ inner_html }}}
 </h2>
@@ -124,13 +124,13 @@ Failed to render template 'p': unsupported template syntax '#if text'.
 
 ### Code Block
 
-```hbs
+```html
 <pre class="code-block"><code class="language-{{ lang }}">{{ code }}</code></pre>
 ```
 
 ### Literal Downstream Template Marker
 
-```hbs
+```html
 <p>Use \{{name}} in downstream templates.</p>
 ```
 

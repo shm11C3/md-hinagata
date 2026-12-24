@@ -35,7 +35,7 @@ test("syncs Marketplace licenses and bundled themes into the extension package",
       '{"id":"default"}\n',
     );
     writeFileSync(
-      path.join(temporaryRoot, "themes", "default", "templates", "p.hbs"),
+      path.join(temporaryRoot, "themes", "default", "templates", "p.hinagata"),
       "<p>{{text}}</p>\n",
     );
     writeFileSync(
@@ -65,7 +65,7 @@ test("syncs Marketplace licenses and bundled themes into the extension package",
     );
     assert.equal(
       readFileSync(
-        path.join(extensionDir, "themes", "default", "templates", "p.hbs"),
+        path.join(extensionDir, "themes", "default", "templates", "p.hinagata"),
         "utf8",
       ),
       "<p>{{text}}</p>\n",

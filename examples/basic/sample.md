@@ -10,7 +10,7 @@ Write **Markdown**, choose a theme, and copy `controlled HTML`.
 
 ## Inline **Markdown** in templates
 
-This paragraph keeps **strong text** and `inline code` because `p.hbs` uses `inner_html`.
+This paragraph keeps **strong text** and `inline code` because `p.hinagata` uses `inner_html`.
 
 ## Code example
 

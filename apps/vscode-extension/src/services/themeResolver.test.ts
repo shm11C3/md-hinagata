@@ -56,8 +56,8 @@ describe("ThemeResolver", () => {
     expect(result.theme?.files.map((file) => file.label)).toEqual([
       "theme.json",
       "styles.css",
-      "h1.hbs",
-      "p.hbs",
+      "h1.hinagata",
+      "p.hinagata",
     ]);
   });
 
@@ -84,6 +84,51 @@ describe("ThemeResolver", () => {
     expect(result.theme?.source).toBe("bundled");
     expect(result.theme?.themePackage.id).toBe("default");
     expect(result.theme?.themePackage.templates.h1).toContain("<h1");
+    expect(
+      result.theme?.files
+        .filter((file) => file.kind === "template")
+        .map((file) => path.extname(file.path)),
+    ).toEqual(
+      Object.keys(result.theme?.themePackage.templates ?? {}).map(
+        () => ".hinagata",
+      ),
+    );
+  });
+
+  it("loads workspace themes that still reference .hbs templates without diagnostics", async () => {
+    const templates = {
+      h1: "<h1>{{text}}</h1>",
+      p: "<p>{{{inner_html}}}</p>",
+    };
+    const themesRoot = path.join(workspaceRoot, ".md-hinagata", "themes");
+    await writeTheme(path.join(themesRoot, "legacy"), {
+      id: "legacy",
+      templateExtension: ".hbs",
+      templates,
+    });
+    await writeTheme(path.join(themesRoot, "current"), {
+      id: "current",
+      templates,
+    });
+    const resolver = new ThemeResolver({ fsPath: extensionRoot });
+    const context = {
+      isWorkspaceTrusted: true,
+      workspaceFolders: [{ uri: { fsPath: workspaceRoot } }],
+    };
+
+    const legacy = await resolver.resolveTheme("legacy", context);
+    const current = await resolver.resolveTheme("current", context);
+
+    expect(legacy.diagnostics).toEqual([]);
+    expect(legacy.theme?.source).toBe("workspace");
+    expect(legacy.theme?.files.map((file) => file.label)).toEqual([
+      "theme.json",
+      "styles.css",
+      "h1.hbs",
+      "p.hbs",
+    ]);
+    expect(legacy.theme?.themePackage.templates).toEqual(templates);
+    expect(current.theme?.themePackage.templates).toEqual(templates);
   });
 
   it("rejects path-like theme ids before reading theme files", async () => {
@@ -116,7 +161,7 @@ describe("ThemeResolver", () => {
     await mkdir(path.join(themeRoot, "templates"), { recursive: true });
     await writeFile(path.join(themeRoot, "styles.css"), ".default {}", "utf8");
     await writeFile(
-      path.join(themeRoot, "templates", "h1.hbs"),
+      path.join(themeRoot, "templates", "h1.hinagata"),
       "<h1>{{text}}</h1>",
       "utf8",
     );
@@ -127,8 +172,8 @@ describe("ThemeResolver", () => {
         id: "default",
         name: "Default",
         templates: {
-          h1: "templates/h1.hbs",
-          p: "templates/p.hbs",
+          h1: "templates/h1.hinagata",
+          p: "templates/p.hinagata",
         },
         version: "0.1.0",
       })}\n`,
@@ -146,7 +191,7 @@ describe("ThemeResolver", () => {
     expect(result.diagnostics).toEqual([
       {
         message:
-          "Bundled theme 'default' is missing template 'templates/p.hbs'.",
+          "Bundled theme 'default' is missing template 'templates/p.hinagata'.",
         source: "theme",
       },
     ]);
@@ -544,13 +589,14 @@ async function writeTheme(
     css?: string;
     id?: string;
     name?: string;
+    templateExtension?: ".hbs" | ".hinagata";
     templates: Record<string, string>;
   },
 ) {
   await mkdir(path.join(themeRoot, "templates"), { recursive: true });
   const templates: Record<string, string> = {};
   for (const [key, template] of Object.entries(options.templates)) {
-    const templatePath = `templates/${key}.hbs`;
+    const templatePath = `templates/${key}${options.templateExtension ?? ".hinagata"}`;
     templates[key] = templatePath;
     await writeFile(path.join(themeRoot, templatePath), template, "utf8");
   }

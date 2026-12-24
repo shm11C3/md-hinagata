@@ -6,14 +6,14 @@
   "version": "0.1.0",
   "entryCss": "styles.css",
   "templates": {
-    "h1": "templates/h1.hbs",
-    "h2": "templates/h2.hbs",
-    "h3": "templates/h3.hbs",
-    "p": "templates/p.hbs",
-    "codeblock": "templates/codeblock.hbs",
-    "blockquote": "templates/blockquote.hbs",
-    "ul": "templates/ul.hbs",
-    "ol": "templates/ol.hbs",
-    "li": "templates/li.hbs"
+    "h1": "templates/h1.hinagata",
+    "h2": "templates/h2.hinagata",
+    "h3": "templates/h3.hinagata",
+    "p": "templates/p.hinagata",
+    "codeblock": "templates/codeblock.hinagata",
+    "blockquote": "templates/blockquote.hinagata",
+    "ul": "templates/ul.hinagata",
+    "ol": "templates/ol.hinagata",
+    "li": "templates/li.hinagata"
   }
 }

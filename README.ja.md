@@ -140,15 +140,15 @@ hinagata:
       theme.json
       styles.css
       templates/
-        h1.hbs
-        h2.hbs
-        h3.hbs
-        p.hbs
-        codeblock.hbs
-        blockquote.hbs
-        ul.hbs
-        ol.hbs
-        li.hbs
+        h1.hinagata
+        h2.hinagata
+        h3.hinagata
+        p.hinagata
+        codeblock.hinagata
+        blockquote.hinagata
+        ul.hinagata
+        ol.hinagata
+        li.hinagata
 ```
 
 `theme.json` ファイルでテーマの定義を行います。
@@ -162,15 +162,15 @@ hinagata:
   "version": "1.0.0",
   "entryCss": "styles.css",
   "templates": {
-    "h1": "templates/h1.hbs",
-    "h2": "templates/h2.hbs",
-    "h3": "templates/h3.hbs",
-    "p": "templates/p.hbs",
-    "codeblock": "templates/codeblock.hbs",
-    "blockquote": "templates/blockquote.hbs",
-    "ul": "templates/ul.hbs",
-    "ol": "templates/ol.hbs",
-    "li": "templates/li.hbs"
+    "h1": "templates/h1.hinagata",
+    "h2": "templates/h2.hinagata",
+    "h3": "templates/h3.hinagata",
+    "p": "templates/p.hinagata",
+    "codeblock": "templates/codeblock.hinagata",
+    "blockquote": "templates/blockquote.hinagata",
+    "ul": "templates/ul.hinagata",
+    "ol": "templates/ol.hinagata",
+    "li": "templates/li.hinagata"
   }
 }
 ```
@@ -179,27 +179,30 @@ hinagata:
 
 ### テンプレートには Template Interpolation を使用
 
-テンプレートは theme 互換性のため `.hbs` 拡張子を維持しますが、対応構文は
-full Handlebars ではなく md-hinagata の Template Interpolation です。
+テンプレートファイルの拡張子は `.hinagata` です。中身は md-hinagata の
+Template Interpolation を使った HTML で、full Handlebars ではありません。
 `{{name}}` は既知の値をエスケープして挿入し、`{{{name}}}` は `inner_html`
 など許可された生成済み HTML だけを挿入します。helper、partial、条件分岐、
 loop、未知の変数、許可されていない raw 挿入は template render error になり、
 built-in の要素レンダリングに fallback します。詳細は
 [`docs/template-interpolation.md`](docs/template-interpolation.md) に記載します。
-既存の custom `.hbs` theme が Handlebars の lenient な挙動に依存していた場合、
-それらの非対応構文は対象要素全体の fallback になるため更新が必要です。
 
-例： `templates/h2.hbs`
+`theme.json` が `.hbs` ファイルを参照する既存 theme は、変更なしでそのまま使えます。
+`.hbs` は互換入力としてのみ対応し、構文は同じ Template Interpolation です。
+Handlebars の lenient な挙動に依存していた場合、それらの非対応構文は対象要素全体の
+fallback になるため更新が必要です。
 
-```hbs
+例： `templates/h2.hinagata`
+
+```html
 <h2 id="{{id}}" class="article-heading article-heading--level2">
   {{{inner_html}}}
 </h2>
 ```
 
-例： `templates/codeblock.hbs`
+例： `templates/codeblock.hinagata`
 
-```hbs
+```html
 <pre class="code-block"><code class="language-{{lang}}">{{code}}</code></pre>
 ```
 
@@ -224,7 +227,7 @@ built-in の要素レンダリングに fallback します。詳細は
 - 左サイドバーのテーママネージャー。
 - 右サイドのテーマ適用済みプレビュー（Webview）。
 - WASMにコンパイルされたRust製変換コア。
-- Template Interpolation を使う編集可能な `.hbs` テーマテンプレート。
+- Template Interpolation を使う編集可能な `.hinagata` テーマテンプレート。
 - 同梱の `default` テーマ。
 - `.md-hinagata/themes/{themeId}` 下のワークスペーステーマ。
 - `Create Theme from Default` コマンド。

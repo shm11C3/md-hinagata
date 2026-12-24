@@ -79,8 +79,8 @@ describe("ThemeEditorViewProvider", () => {
           },
           {
             kind: "template",
-            label: "h1.hbs",
-            path: "/themes/default/templates/h1.hbs",
+            label: "h1.hinagata",
+            path: "/themes/default/templates/h1.hinagata",
             templateKey: "h1",
           },
         ],
@@ -114,7 +114,7 @@ describe("ThemeEditorViewProvider", () => {
     expect(view.webview.html).toContain("theme.json");
     expect(view.webview.html).toContain("styles.css");
     expect(view.webview.html).toContain("Templates");
-    expect(view.webview.html).toContain("h1: h1.hbs");
+    expect(view.webview.html).toContain("h1: h1.hinagata");
     expect(view.webview.html).toContain(
       "command:md-hinagata.openThemeFile?%5B%22%2Fthemes%2Fdefault%2Ftheme.json%22%5D",
     );

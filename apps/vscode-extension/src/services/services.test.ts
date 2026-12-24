@@ -216,8 +216,8 @@ describe("extension services", () => {
         themeFiles: [
           {
             kind: "template",
-            label: "h1.hbs",
-            path: "/theme/templates/h1.hbs",
+            label: "h1.hinagata",
+            path: "/theme/templates/h1.hinagata",
             templateKey: "h1",
           },
         ],
@@ -254,8 +254,8 @@ describe("extension services", () => {
     expect(state.currentThemeFiles).toEqual([
       {
         kind: "template",
-        label: "h1.hbs",
-        path: "/theme/templates/h1.hbs",
+        label: "h1.hinagata",
+        path: "/theme/templates/h1.hinagata",
         templateKey: "h1",
       },
     ]);

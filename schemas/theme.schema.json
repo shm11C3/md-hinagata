@@ -31,6 +31,13 @@
       "minLength": 1
     },
     "templates": {
+      "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes.",
+      "examples": [
+        {
+          "h2": "templates/h2.hinagata",
+          "p": "templates/p.hinagata"
+        }
+      ],
       "type": "object",
       "minProperties": 1,
       "propertyNames": {
