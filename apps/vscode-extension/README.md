@@ -165,10 +165,9 @@ Workspace themes are loaded only in trusted workspaces. In untrusted workspaces,
 
 ## Current Scope
 
-md-hinagata is in early `0.x.x` development. The current pre-release line
+md-hinagata is in early `0.x.x` development. The current release line
 focuses on Markdown headings, paragraphs, code blocks, blockquotes, lists,
 themed preview, CSS output modes, workspace themes, and copying HTML fragments.
-The next release target is `0.2.0`, the first stable Marketplace release.
 
 The current extension is not a CMS publisher, static site generator, WYSIWYG editor, or full Markdown preview replacement.
 

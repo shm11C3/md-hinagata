@@ -88,8 +88,7 @@ jobs:
               ;;
           esac
 
-      - name: Validate version and release channel
-        id: version
+      - name: Validate version
         run: |
           export PACKAGE_JSON="./${EXTENSION_DIR}/package.json"
           PACKAGE_VERSION="$(node -p "require(process.env.PACKAGE_JSON).version")"
@@ -112,24 +111,11 @@ jobs:
           MINOR="$(node -p "require(process.env.PACKAGE_JSON).version.split('.')[1]")"
 
           if [ "$MAJOR" -eq 0 ] && [ "$MINOR" -eq 0 ]; then
-            echo "0.0.x is not published to Marketplace. Use 0.1.0 or later for pre-release and 0.2.0 or later for stable."
+            echo "0.0.x is not published to Marketplace. Use 0.1.0 or later."
             exit 1
           fi
 
-          # VS Code Marketplace pre-release versions must still be major.minor.patch.
-          # This repository uses even minor versions for stable releases (0.2.x, 0.4.x)
-          # and odd minor versions for Marketplace pre-release/test builds (0.1.x, 0.3.x, 0.5.x).
-          if [ $((10#$MINOR % 2)) -eq 1 ]; then
-            CHANNEL="pre-release"
-            echo "channel=pre-release" >> "$GITHUB_OUTPUT"
-            echo "vsce_args=--pre-release" >> "$GITHUB_OUTPUT"
-          else
-            CHANNEL="stable"
-            echo "channel=stable" >> "$GITHUB_OUTPUT"
-            echo "vsce_args=" >> "$GITHUB_OUTPUT"
-          fi
-
-          echo "Validated $PACKAGE_VERSION for $CHANNEL publishing."
+          echo "Validated $PACKAGE_VERSION for publishing."
 
       - name: Validate extension manifest
         run: |
@@ -223,13 +209,5 @@ jobs:
         working-directory: ${{ env.EXTENSION_DIR }}
         env:
           NPM_CONFIG_YES: "true"
-          VSCE_ARGS: ${{ steps.version.outputs.vsce_args }}
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: |
-          VSCE_PUBLISH_ARGS=(--no-dependencies)
-
-          if [ -n "$VSCE_ARGS" ]; then
-            VSCE_PUBLISH_ARGS+=("$VSCE_ARGS")
-          fi
-
-          npx @vscode/vsce publish "${VSCE_PUBLISH_ARGS[@]}"
+        run: npx @vscode/vsce publish --no-dependencies
