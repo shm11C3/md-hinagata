@@ -1039,6 +1039,16 @@ ol
 li
 ```
 
+`0.3.0` で追加した template key。どれも任意で、theme になくても
+`missing-template` は出さない。
+
+```txt
+h4
+h5
+h6
+hr
+```
+
 GFM table を変換するための template key。
 
 ```txt
@@ -1073,6 +1083,9 @@ full Handlebars ではなく md-hinagata の Template Interpolation に限定す
 h1
 h2
 h3
+h4
+h5
+h6
 ```
 
 Context。
@@ -1097,7 +1110,17 @@ Template 例。
 `id` は見出しテキストから生成する。英字は小文字化し、Unicode の文字と数字（日本語を含む）は残し、
 それ以外の連続した文字は `-` 1 つにまとめる。文字と数字が残らない場合は `section` とする。
 同じ文書内で `id` が重複した場合は、後に出現する見出しへ `-1`、`-2` のように
-未使用の連番を付ける。
+未使用の連番を付ける。連番は level に関係なく、文書に出現する順に割り当てる。
+
+#### hr
+
+Context は空。template では値を挿入できない。
+
+Template 例。
+
+```html
+<hr class="ms-thematic-break" />
+```
 
 #### paragraph
 

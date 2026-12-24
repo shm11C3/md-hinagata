@@ -82,7 +82,13 @@ fn render_block(
                 "level": level,
                 "text": text,
             });
-            render_with_theme(theme, &key, &context, fallback, diagnostics)
+            // `h4`-`h6` templates were added after `h1`-`h3`, so themes without
+            // them use the built-in HTML and gain no warnings.
+            if *level <= 3 {
+                render_with_theme(theme, &key, &context, fallback, diagnostics)
+            } else {
+                render_with_optional_template(theme, &key, &context, fallback, diagnostics)
+            }
         }
         MarkdownBlock::Paragraph { content, text } => {
             let inner_html = render_inlines(content);
@@ -138,6 +144,9 @@ fn render_block(
                 "inner_html": inner_html,
             });
             render_with_theme(theme, "table", &context, fallback, diagnostics)
+        }
+        MarkdownBlock::ThematicBreak => {
+            render_with_optional_template(theme, "hr", &json!({}), "<hr />".to_owned(), diagnostics)
         }
         MarkdownBlock::TightText { content } => render_inlines(content),
         MarkdownBlock::Html { html } => html.clone(),
@@ -372,25 +381,20 @@ fn render_mermaid(
             .filter(|alt| !alt.is_empty())
             .unwrap_or(DEFAULT_DIAGRAM_ALT);
         let fallback = diagram_image_fallback(&src, alt, image.width, image.height);
-        return match theme.filter(|theme| theme.templates.contains_key(MERMAID_IMAGE_TEMPLATE)) {
-            Some(theme) => {
-                let context = json!({
-                    "code": code,
-                    "src": src,
-                    "alt": alt,
-                    "width": image.width,
-                    "height": image.height,
-                });
-                render_template(
-                    theme,
-                    MERMAID_IMAGE_TEMPLATE,
-                    &context,
-                    fallback,
-                    diagnostics,
-                )
-            }
-            None => fallback,
-        };
+        let context = json!({
+            "code": code,
+            "src": src,
+            "alt": alt,
+            "width": image.width,
+            "height": image.height,
+        });
+        return render_with_optional_template(
+            theme,
+            MERMAID_IMAGE_TEMPLATE,
+            &context,
+            fallback,
+            diagnostics,
+        );
     }
 
     match theme.filter(|theme| theme.templates.contains_key(MERMAID_TEMPLATE)) {
@@ -423,6 +427,19 @@ fn diagram_image_fallback(src: &str, alt: &str, width: Option<u32>, height: Opti
         escape_html(src),
         escape_html(alt)
     )
+}
+
+/// Like [`render_with_theme`], but a theme without the template uses the
+/// fallback without a missing-template warning.
+fn render_with_optional_template(
+    theme: Option<&ThemePackage>,
+    template_key: &str,
+    context: &serde_json::Value,
+    fallback_html: String,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    let theme = theme.filter(|theme| theme.templates.contains_key(template_key));
+    render_with_theme(theme, template_key, context, fallback_html, diagnostics)
 }
 
 fn render_with_theme(

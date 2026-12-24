@@ -151,6 +151,69 @@ fn reports_missing_template_and_uses_builtin_fallback() {
 }
 
 #[test]
+fn renders_deep_headings_and_thematic_breaks_with_theme_templates() {
+    let request = TransformRequest {
+        markdown: "#### Four *em*\n\n##### Five\n\n###### Six\n\n---\n\n> ***\n".to_owned(),
+        themes: vec![theme_package(
+            "default",
+            [
+                (
+                    "h4",
+                    "<h4 id=\"{{id}}\" class=\"l{{level}}\">{{{inner_html}}}</h4>",
+                ),
+                ("h5", "<h5>{{text}}</h5>"),
+                ("h6", "<p class=\"h6\">{{text}}</p>"),
+                ("hr", "<div class=\"rule\"></div>"),
+                ("blockquote", "<blockquote>{{{inner_html}}}</blockquote>"),
+            ],
+        )],
+        default_theme_id: Some("default".to_owned()),
+        options: TransformOptions::default(),
+        diagram_images: Vec::new(),
+    };
+
+    let response = transform(request).expect("transform should succeed");
+
+    assert_eq!(
+        response.html,
+        [
+            "<h4 id=\"four-em\" class=\"l4\">Four <em>em</em></h4>",
+            "<h5>Five</h5>",
+            "<p class=\"h6\">Six</p>",
+            "<div class=\"rule\"></div>",
+            "<blockquote><div class=\"rule\"></div></blockquote>",
+        ]
+        .join("\n"),
+    );
+    assert!(response.diagnostics.is_empty());
+}
+
+#[test]
+fn missing_deep_heading_and_thematic_break_templates_use_builtin_html_without_warnings() {
+    let request = TransformRequest {
+        markdown: "#### Four\n\n##### Five\n\n###### Six\n\n---\n".to_owned(),
+        themes: vec![theme_package("default", [])],
+        default_theme_id: Some("default".to_owned()),
+        options: TransformOptions::default(),
+        diagram_images: Vec::new(),
+    };
+
+    let response = transform(request).expect("transform should succeed");
+
+    assert_eq!(
+        response.html,
+        [
+            "<h4 id=\"four\">Four</h4>",
+            "<h5 id=\"five\">Five</h5>",
+            "<h6 id=\"six\">Six</h6>",
+            "<hr />",
+        ]
+        .join("\n"),
+    );
+    assert!(response.diagnostics.is_empty());
+}
+
+#[test]
 fn renders_table_with_theme_templates() {
     let request = TransformRequest {
         markdown: "| A | B |\n| :-- | --: |\n| `x` | 2 |\n".to_owned(),

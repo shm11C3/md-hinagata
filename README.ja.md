@@ -241,8 +241,10 @@ fallback になるため更新が必要です。
 サポートされるMarkdownブロック：
 
 ```txt
-h1, h2, h3, p, codeblock, blockquote, ul, ol, li, table, tr, th, td, mermaid, mermaid_image
+h1, h2, h3, h4, h5, h6, p, hr, codeblock, blockquote, ul, ol, li, table, tr, th, td, mermaid, mermaid_image
 ```
+
+`h4`、`h5`、`h6`、`hr` のテンプレートは任意です。テーマにない場合は標準のHTMLで出力し、警告は出しません。
 
 GFMのテーブルは `table`、`tr`、`th`、`td` のテンプレートで描画します。`<thead>` と `<tbody>` は固定で出力されます。
 

@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 const COMMONMARK_VERSION = "0.31.2";
 const SPEC_URL = `https://raw.githubusercontent.com/commonmark/commonmark-spec/${COMMONMARK_VERSION}/spec.txt`;
 const MVP_SECTIONS = [
+  "Thematic breaks",
   "ATX headings",
   "Setext headings",
   "Paragraphs",
@@ -54,7 +55,7 @@ const fixture = {
   source: `https://spec.commonmark.org/${COMMONMARK_VERSION}/`,
   specSource: SPEC_URL,
   description:
-    "Curated subset of CommonMark 0.31.2 examples covering the documented 0.1.0 MVP block elements (h1-h3, p, codeblock, blockquote, ul, ol, li). Refresh with scripts/refresh-commonmark-fixture.mjs.",
+    "Curated subset of CommonMark 0.31.2 examples covering block elements with theme templates (h1-h6, hr, p, codeblock, blockquote, ul, ol, li). Refresh with scripts/refresh-commonmark-fixture.mjs.",
   sections: MVP_SECTIONS,
   examples: filtered,
 };

@@ -41,6 +41,7 @@ pub enum MarkdownBlock {
         header: Vec<MarkdownTableCell>,
         rows: Vec<Vec<MarkdownTableCell>>,
     },
+    ThematicBreak,
     /// Text of a tight list item. It has no `<p>` wrapper and no template.
     TightText {
         content: Vec<MarkdownInline>,
@@ -200,7 +201,7 @@ fn deduplicate_heading_ids(blocks: &mut [MarkdownBlock], registry: &mut HeadingI
 
 fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<MarkdownBlock> {
     match &node.data().value {
-        NodeValue::Heading(heading) if (1..=3).contains(&heading.level) => {
+        NodeValue::Heading(heading) => {
             let text = text_content(node);
             Some(MarkdownBlock::Heading {
                 id: slugify(&text),
@@ -241,6 +242,7 @@ fn parse_block<'a>(node: &'a AstNode<'a>, options: MarkdownOptions) -> Option<Ma
                 .filter_map(|child| parse_list_item(child, options, list.tight))
                 .collect(),
         }),
+        NodeValue::ThematicBreak(_) => Some(MarkdownBlock::ThematicBreak),
         NodeValue::Table(table) => Some(parse_table(node, &table.alignments, options)),
         NodeValue::HtmlBlock(html_block) => Some(MarkdownBlock::Html {
             html: raw_or_escaped_html(&html_block.literal, options),
@@ -332,8 +334,8 @@ fn parse_list_item_child<'a>(
     parse_block(node, options)
 }
 
-/// Renders a block that has no `MarkdownBlock` variant of its own, such as a
-/// thematic break or an `h4`-`h6` heading, with comrak's formatter.
+/// Renders a block that has no `MarkdownBlock` variant of its own with comrak's
+/// formatter.
 fn comrak_html<'a>(node: &'a AstNode<'a>, markdown_options: MarkdownOptions) -> String {
     let mut options = comrak_options();
     options.render.escape = !markdown_options.allow_raw_html;
@@ -575,6 +577,13 @@ mod tests {
 
         assert_eq!(heading_ids(&blocks), ["note"]);
         assert_eq!(heading_ids(children), ["note-1"]);
+    }
+
+    #[test]
+    fn heading_ids_are_unique_across_all_levels_in_document_order() {
+        let blocks = parse_markdown("#### Note\n\n## Note\n\n###### Note\n\n### Note\n");
+
+        assert_eq!(heading_ids(&blocks), ["note", "note-1", "note-2", "note-3"]);
     }
 
     #[test]
