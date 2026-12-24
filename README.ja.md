@@ -228,6 +228,7 @@ fallback になるため更新が必要です。
 - 右サイドのテーマ適用済みプレビュー（Webview）。
 - WASMにコンパイルされたRust製変換コア。
 - Template Interpolation を使う編集可能な `.hinagata` テーマテンプレート。
+- `.hinagata` テンプレートファイルのシンタックスハイライト。
 - 同梱の `default` テーマ。
 - `.md-hinagata/themes/{themeId}` 下のワークスペーステーマ。
 - `Create Theme from Default` コマンド。

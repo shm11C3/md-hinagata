@@ -1,0 +1,65 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "md-hinagata Template",
+  "scopeName": "text.html.hinagata",
+  "patterns": [{ "include": "text.html.basic" }],
+  "injections": {
+    "L:text.html.hinagata - meta.interpolation.hinagata": {
+      "patterns": [
+        { "include": "#literal-delimiter" },
+        { "include": "#raw-insertion" },
+        { "include": "#escaped-insertion" }
+      ]
+    }
+  },
+  "repository": {
+    "literal-delimiter": {
+      "name": "constant.character.escape.hinagata",
+      "match": "\\\\\\{\\{\\{?"
+    },
+    "raw-insertion": {
+      "name": "meta.interpolation.hinagata meta.interpolation.raw.hinagata",
+      "begin": "\\{\\{\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.interpolation.raw.begin.hinagata keyword.control.raw.hinagata"
+        }
+      },
+      "end": "\\}\\}\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.interpolation.raw.end.hinagata keyword.control.raw.hinagata"
+        }
+      },
+      "patterns": [{ "include": "#value-name" }]
+    },
+    "escaped-insertion": {
+      "name": "meta.interpolation.hinagata meta.interpolation.escaped.hinagata",
+      "begin": "\\{\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.interpolation.escaped.begin.hinagata punctuation.section.embedded.hinagata"
+        }
+      },
+      "end": "\\}\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.interpolation.escaped.end.hinagata punctuation.section.embedded.hinagata"
+        }
+      },
+      "patterns": [{ "include": "#value-name" }]
+    },
+    "value-name": {
+      "patterns": [
+        {
+          "name": "variable.other.hinagata",
+          "match": "(?<![^\\s{])[A-Za-z_][A-Za-z0-9_]*(?=\\s*(?:\\}\\}|$))"
+        },
+        {
+          "name": "invalid.illegal.unsupported-syntax.hinagata",
+          "match": "[^\\s}]+"
+        }
+      ]
+    }
+  }
+}
