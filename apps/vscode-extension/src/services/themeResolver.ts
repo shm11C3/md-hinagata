@@ -2,6 +2,11 @@ import type { Dirent } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
+import {
+  getErrorMessage,
+  isMissingFileError,
+  isRecord,
+} from "../utils/errors.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
 import type {
   ThemeManifest,
@@ -79,7 +84,6 @@ interface ThemeFileReadResult {
 
 export class ThemeResolver {
   readonly #bundledThemeRoots: readonly string[];
-  readonly #extensionRootPath: string;
   readonly #readTextFile: (filePath: string) => Promise<string>;
   readonly #workspaceFolders:
     | readonly ThemeResolverWorkspaceFolder[]
@@ -90,17 +94,10 @@ export class ThemeResolver {
     extensionUri: ThemeResolverUri,
     options: ThemeResolverOptions = {},
   ) {
-    this.#extensionRootPath = extensionUri.fsPath;
     this.#bundledThemeRoots =
       options.bundledThemeRoots ?? getDefaultBundledThemeRoots(extensionUri);
     this.#readTextFile = options.readTextFile ?? readTextUtf8;
     this.#workspaceFolders = options.workspaceFolders;
-  }
-
-  public getBundledThemeRoot(): string {
-    return (
-      this.#bundledThemeRoots[0] ?? path.join(this.#extensionRootPath, "themes")
-    );
   }
 
   public getBundledThemeRoots(): readonly string[] {
@@ -160,7 +157,6 @@ export class ThemeResolver {
         path.join(workspaceThemeRoot, themeId),
         "workspace",
         themeId,
-        false,
       );
       diagnostics.push(...workspaceTheme.diagnostics);
       if (workspaceTheme.theme !== undefined) {
@@ -177,7 +173,6 @@ export class ThemeResolver {
         path.join(bundledThemeRoot, themeId),
         "bundled",
         themeId,
-        false,
       );
       diagnostics.push(...bundledTheme.diagnostics);
       bundledManifestFound ||= bundledTheme.manifestFound;
@@ -196,10 +191,6 @@ export class ThemeResolver {
     }
 
     return { diagnostics };
-  }
-
-  public async loadBundledTheme(themeId = "default"): Promise<ThemeResolution> {
-    return this.resolveTheme(themeId, { isWorkspaceTrusted: false });
   }
 
   public dispose(): void {}
@@ -259,11 +250,7 @@ export class ThemeResolver {
     let entries: Dirent[];
     try {
       entries = await readdir(themeRoot, { withFileTypes: true });
-    } catch (error) {
-      if (isMissingFileError(error)) {
-        return;
-      }
-
+    } catch {
       return;
     }
 
@@ -301,7 +288,6 @@ export class ThemeResolver {
       path.join(themeRoot, themeId),
       source,
       themeId,
-      false,
     );
     return result.theme !== undefined;
   }
@@ -310,16 +296,13 @@ export class ThemeResolver {
     themeRoot: string,
     source: ThemeSource,
     requestedThemeId: string,
-    missingManifestIsDiagnostic: boolean,
   ): Promise<ThemeLoadResult> {
     const diagnostics: DiagnosticMessage[] = [];
     const manifestPath = path.join(themeRoot, "theme.json");
     const manifestRead = await this.readThemeFile(
       manifestPath,
       diagnostics,
-      missingManifestIsDiagnostic
-        ? `${capitalize(source)} theme '${requestedThemeId}' is missing theme.json.`
-        : undefined,
+      undefined,
     );
 
     if (manifestRead.text === undefined) {
@@ -751,24 +734,6 @@ function isRepositoryExtensionPackageRoot(extensionRootPath: string): boolean {
     path.basename(extensionRootPath) === "vscode-extension" &&
     path.basename(path.dirname(extensionRootPath)) === "apps"
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isMissingFileError(error: unknown): boolean {
-  return (
-    isRecord(error) && (error.code === "ENOENT" || error.code === "ENOTDIR")
-  );
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
 }
 
 function themeDiagnostic(message: string): DiagnosticMessage {

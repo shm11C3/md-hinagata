@@ -32,7 +32,6 @@ import {
   createThemeFromDefault,
   validateCreatableThemeId,
 } from "./createThemeFromDefaultCommand.js";
-import { openPreview } from "./openPreviewCommand.js";
 import { openThemeFile } from "./openThemeFileCommand.js";
 import { selectTheme } from "./selectThemeCommand.js";
 
@@ -83,18 +82,6 @@ describe("extension commands", () => {
       openPreview: "md-hinagata.openPreview",
       selectTheme: "md-hinagata.selectTheme",
     });
-  });
-
-  it("opens the preview panel", async () => {
-    let openCount = 0;
-
-    await openPreview({
-      show: () => {
-        openCount += 1;
-      },
-    });
-
-    expect(openCount).toBe(1);
   });
 
   it("registered Open Preview refreshes the single visible Markdown target", async () => {

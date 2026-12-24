@@ -16,6 +16,11 @@ import {
   WORKSPACE_THEME_DIRECTORY,
 } from "../services/themeResolver.js";
 import type { WorkspaceTrustService } from "../services/workspaceTrustService.js";
+import {
+  getErrorMessage,
+  isMissingFileError,
+  isRecord,
+} from "../utils/errors.js";
 
 const DEFAULT_THEME_ID = "default";
 
@@ -455,21 +460,3 @@ const nodeFileSystem: CreateThemeFileSystem = {
   rename,
   writeTextFile: (filePath, source) => writeFile(filePath, source, "utf8"),
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isMissingFileError(error: unknown): boolean {
-  return (
-    isRecord(error) && (error.code === "ENOENT" || error.code === "ENOTDIR")
-  );
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
-}

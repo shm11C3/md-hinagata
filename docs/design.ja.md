@@ -153,7 +153,6 @@ md-hinagata/
         extension.ts
 
         commands/
-          openPreviewCommand.ts
           copyGeneratedHtmlCommand.ts
           selectThemeCommand.ts
 

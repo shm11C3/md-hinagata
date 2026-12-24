@@ -620,10 +620,10 @@ describe("extension services", () => {
         },
       ],
     });
-    await transformService.transform("Again");
+    const secondResponse = await transformService.transform("Again");
 
     expect(response.html).toBe("<p>Hello</p>");
-    expect(transformService.getLatestResult()?.html).toBe("<p>Again</p>");
+    expect(secondResponse.html).toBe("<p>Again</p>");
     expect(loadCount).toBe(1);
   });
 
