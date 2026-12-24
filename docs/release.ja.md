@@ -12,9 +12,7 @@ Marketplace 公開は GitHub Actions の
 
 ### 1.1 Marketplace 初回公開 version
 
-最初の Marketplace pre-release は `0.1.0` とする。
-
-最初の Marketplace stable release は `0.2.0` とする。
+最初の Marketplace 公開は `0.1.0`、最初の stable release は `0.2.0` である。
 
 `0.0.x` は Marketplace には公開しない。
 
@@ -45,20 +43,16 @@ major.minor.patch
 0.3.0-pre.1
 ```
 
-VS Code Marketplace の pre-release は SemVer prerelease suffix ではなく、
-`vsce publish --pre-release` で公開する。
+SemVer prerelease suffix は使わない。
 
-## 2. Stable / Pre-release Channel
+## 2. Release Channel
 
-channel は minor version の偶奇で決める。
+すべての version を stable として公開する。Marketplace の pre-release channel は使わない。
 
-| Channel | Minor version | Examples | Publish command |
-|---|---:|---|---|
-| stable | even | `0.2.0`, `0.2.1`, `0.4.0` | `npx @vscode/vsce publish --no-dependencies` |
-| pre-release | odd | `0.1.0`, `0.1.1`, `0.3.0`, `0.5.0` | `npx @vscode/vsce publish --no-dependencies --pre-release` |
+GitHub Actions workflow は `npx @vscode/vsce publish --no-dependencies` で公開し、
+`--pre-release` を付けない。minor version の偶奇に意味はなく、`0.2.x` の次の minor は `0.3.0` とする。
 
-GitHub Actions workflow は `apps/vscode-extension/package.json` の `version` を読み取り、
-minor が偶数なら stable、奇数なら pre-release として公開する。
+`0.1.x` は pre-release として公開した。奇数の minor を pre-release とする以前の運用は廃止した。
 
 この repository は pnpm workspace を使い、extension は publish 前に release build として bundle する。
 そのため workflow は `vsce` の npm/yarn 依存検出を避けるために
@@ -73,7 +67,7 @@ VS Code Marketplace 用の license file は repository root の
 
 ## 3. Tag Rule
 
-tag は stable / pre-release ともに同じ形式で切る。
+tag は以下の形式で切る。
 
 ```txt
 v<major>.<minor>.<patch>
@@ -82,13 +76,9 @@ v<major>.<minor>.<patch>
 例:
 
 ```txt
-v0.2.0  -> stable
-v0.2.1  -> stable patch
-v0.1.0  -> pre-release
-v0.1.1  -> pre-release patch
-v0.3.0  -> pre-release
-v0.3.1  -> pre-release patch
-v0.4.0  -> stable
+v0.2.6
+v0.3.0
+v0.3.1
 ```
 
 tag version は `apps/vscode-extension/package.json` の `version` と完全一致している必要がある。
@@ -174,11 +164,11 @@ user-visible behavior change、bug fix、documented feature change、security re
 `Extension Changelog` workflow は `pull_request_target` で動くが、trusted base branch の script だけを実行し、
 fork PR では実行しない。PR branch は `CHANGELOG.md` の書き換え対象として checkout する。
 
-## 6. Stable Release Procedure
+## 6. Release Procedure
 
-例として `0.2.0` stable release を公開する場合:
+例として `0.3.0` を公開する場合:
 
-1. `apps/vscode-extension/package.json` の `version` を `0.2.0` に更新する。
+1. `apps/vscode-extension/package.json` の `version` を `0.3.0` に更新する。
 2. `publisher` など Marketplace metadata が設定済みであることを確認する。
 3. 通常の PR で version 更新を review し、main に merge する。
 4. main の最新 commit を取得する。
@@ -191,62 +181,19 @@ git pull --ff-only
 5. package version と同じ tag を作る。
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 6. GitHub Actions の `Publish VS Code Extension` workflow が成功することを確認する。
 
-stable patch release の場合も同じ手順で、minor は偶数のまま patch を上げる。
+patch release の場合も同じ手順で patch を上げる。
 
 ```txt
-0.2.0 -> 0.2.1 -> 0.2.2
-```
-
-次の stable minor release は、次の偶数 minor を使う。
-
-```txt
-0.4.0
-```
-
-## 7. Pre-release Procedure
-
-例として初回 `0.1.0` pre-release を公開する場合:
-
-1. `apps/vscode-extension/package.json` の `version` を `0.1.0` に更新する。
-2. `publisher` など Marketplace metadata が設定済みであることを確認する。
-3. 通常の PR で version 更新を review し、main に merge する。
-4. main の最新 commit を取得する。
-
-```bash
-git switch main
-git pull --ff-only
-```
-
-5. package version と同じ tag を作る。
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-6. GitHub Actions の `Publish VS Code Extension` workflow が
-   `npx @vscode/vsce publish --no-dependencies --pre-release` で公開することを確認する。
-
-pre-release patch の場合も同じ手順で、minor は奇数のまま patch を上げる。
-
-```txt
-0.1.0 -> 0.1.1 -> 0.1.2
 0.3.0 -> 0.3.1 -> 0.3.2
 ```
 
-`0.2.x` stable の次の pre-release line は、次の奇数 minor を使う。
-
-```txt
-0.3.0
-```
-
-## 8. Manual Dispatch
+## 7. Manual Dispatch
 
 `workflow_dispatch` でも publish workflow を起動できる。
 
@@ -257,7 +204,7 @@ manual dispatch は、指定 branch の `apps/vscode-extension/package.json` に
 manual dispatch では tag と package version の照合ができないため、
 通常リリースでは `vX.Y.Z` tag push を使う。
 
-## 9. Failure Cases
+## 8. Failure Cases
 
 workflow は主に以下の場合に失敗する。
 

@@ -31,8 +31,8 @@ Markdown + frontmatter + theme templates
 
 md-hinagata is in early `0.x.x` development.
 
-The current VS Code extension line is `0.1.x` pre-release. The next release
-target is `0.2.0`, the first stable Marketplace release.
+The current VS Code extension line is `0.2.x`. The next minor release is
+`0.3.0`.
 
 The implemented core flow is:
 

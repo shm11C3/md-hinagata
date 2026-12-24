@@ -6,7 +6,7 @@ Accepted: Extension changelog generation is driven by VS Code extension release 
 
 - Generate changelog entries from commit messages. Rejected because squash and merge conventions make commit text less reliable than reviewed pull request metadata.
 - Require every pull request to edit a changelog fragment. Rejected because this makes ordinary feature and bug-fix PRs carry release bookkeeping.
-- Adopt release-please, Changesets, or another release tool. Rejected for now because md-hinagata has extension-specific release rules: the published version lives under `apps/vscode-extension`, odd minor versions are Marketplace pre-releases, and tag versions must match the extension package version.
+- Adopt release-please, Changesets, or another release tool. Rejected for now because md-hinagata has extension-specific release rules: the published version lives under `apps/vscode-extension`, odd minor versions are Marketplace pre-releases (no longer true; see `docs/release.ja.md`), and tag versions must match the extension package version.
 
 ## Consequences
 

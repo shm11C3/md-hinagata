@@ -31,7 +31,7 @@ Markdown + フロントマター + テーマテンプレート
 
 md-hinagataは現在、`0.x.x` 系として開発中です。
 
-現在のVS Code拡張機能は `0.1.x` pre-release 系です。次のリリース目標は、VS Code Marketplaceで最初のstable releaseとなる `0.2.0` です。
+現在のVS Code拡張機能は `0.2.x` 系です。次のマイナーリリースは `0.3.0` です。
 
 実装済みの中心的な流れは以下です。
 
