@@ -64,6 +64,7 @@ jobs:
               - 'apps/vscode-extension/package.json'
               - 'pnpm-lock.yaml'
               - 'pnpm-workspace.yaml'
+              - 'scripts/**'
               - '.github/workflows/**'
               - '.github/actions/**'
               - '.github/scripts/**'
@@ -73,6 +74,7 @@ jobs:
               - 'scripts/refresh-commonmark-fixture.mjs'
               - 'Cargo.toml'
               - 'Cargo.lock'
+              - 'clippy.toml'
               - 'rust-toolchain.toml'
               - '.github/workflows/**'
               - '.github/actions/**'
@@ -223,7 +225,7 @@ jobs:
         uses: ./.github/actions/setup-node
 
       - name: Run Biome check
-        run: pnpm --workspace-root exec biome check .
+        run: pnpm --workspace-root exec biome check --error-on-warnings .
 
   test-vscode-extension:
     name: Extension Unit Tests

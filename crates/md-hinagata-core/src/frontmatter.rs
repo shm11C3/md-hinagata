@@ -59,9 +59,7 @@ pub fn parse_frontmatter(markdown: &str) -> ParsedMarkdown {
     }
 }
 
-fn parse_hinagata_frontmatter(
-    frontmatter: &str,
-) -> std::result::Result<Option<ParsedFrontmatter>, String> {
+fn parse_hinagata_frontmatter(frontmatter: &str) -> Result<Option<ParsedFrontmatter>, String> {
     let mut parsed: Option<ParsedFrontmatter> = None;
     let mut inside_hinagata = false;
     let mut child_indent: Option<usize> = None;
@@ -142,9 +140,7 @@ fn parse_hinagata_frontmatter(
             }
 
             let value = read_scalar_value(value)?;
-            let frontmatter = parsed
-                .as_mut()
-                .expect("hinagata block should have created parsed frontmatter");
+            let frontmatter = parsed.get_or_insert_default();
 
             match key {
                 "theme" => set_once(&mut frontmatter.theme, value, "hinagata.theme")?,
@@ -240,13 +236,8 @@ fn strip_comment(line: &str) -> String {
     result
 }
 
-fn read_scalar_value(value: &str) -> std::result::Result<String, String> {
-    let first = value
-        .chars()
-        .next()
-        .expect("value should have first character");
-
-    if matches!(first, '\'' | '"') {
+fn read_scalar_value(value: &str) -> Result<String, String> {
+    if let Some(first @ ('\'' | '"')) = value.chars().next() {
         if value.len() < 2 || !value.ends_with(first) {
             return Err("quoted scalar must use a matching closing quote".to_owned());
         }
@@ -263,11 +254,7 @@ fn read_scalar_value(value: &str) -> std::result::Result<String, String> {
     Ok(value.to_owned())
 }
 
-fn set_once(
-    target: &mut Option<String>,
-    value: String,
-    name: &str,
-) -> std::result::Result<(), String> {
+fn set_once(target: &mut Option<String>, value: String, name: &str) -> Result<(), String> {
     if target.is_some() {
         return Err(format!("{name} appears more than once"));
     }

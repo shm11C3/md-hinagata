@@ -1,3 +1,8 @@
+#![allow(
+    clippy::expect_used,
+    reason = "helpers outside #[test] functions may panic"
+)]
+
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
 use md_hinagata_core::{

@@ -11,6 +11,25 @@ edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/shm11C3/md-hinagata"
 
+# `pnpm run lint` and CI turn these warnings into errors. A panic aborts the
+# whole WASM instance, so the panic-prone lints matter in non-test code.
+[workspace.lints.rust]
+unsafe_code = "deny"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+allow_attributes_without_reason = "warn"
+dbg_macro = "warn"
+expect_used = "warn"
+indexing_slicing = "warn"
+panic = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+
 # Size-first release profile. The wasm binary is the single largest item in the
 # VSIX, so optimize for size over speed and drop everything we do not ship.
 [profile.release]

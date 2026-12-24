@@ -105,10 +105,9 @@ fn render_interpolation(template: &str, context: &Value) -> Result<String, Strin
             continue;
         }
 
-        let character = remaining
-            .chars()
-            .next()
-            .expect("index should always point at a character boundary");
+        let Some(character) = remaining.chars().next() else {
+            break;
+        };
         output.push(character);
         index += character.len_utf8();
     }

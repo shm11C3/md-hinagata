@@ -15,6 +15,12 @@
 //! and compares. Examples that are out of MVP scope are listed in
 //! [`KNOWN_DIFFERENT`] with the reason searchable in this file.
 
+#![allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "helpers outside #[test] functions may panic"
+)]
+
 use std::{
     collections::{HashMap, HashSet},
     fs,

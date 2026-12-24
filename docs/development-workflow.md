@@ -124,6 +124,14 @@ pnpm run build:wasm
 
 Use `pnpm` for TypeScript and workspace-level tasks. Use `cargo` directly for Rust-only investigation or when a root script does not cover the needed check.
 
+`pnpm run lint` fails on warnings from Biome and Clippy, as CI does. Rust lint
+levels live in `Cargo.toml` under `[workspace.lints]`, exceptions for tests in
+`clippy.toml`, and Biome rules in `biome.jsonc`. If a rule is wrong for one
+place, suppress it there and give the reason instead of turning the rule off.
+
+Biome's `noFloatingPromises` does not recognize the `Thenable` type that VS Code
+APIs return, so check for unhandled `Thenable` values in review.
+
 Run `pnpm run build:wasm` when the WASM bridge, Rust transform path, preview runtime integration, or example launch path is involved.
 
 Run `pnpm run bench` before and after changes that are justified by measured

@@ -22,9 +22,32 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
+      "suspicious": {
+        "noImportCycles": "error"
+      }
     }
   },
+  "overrides": [
+    {
+      "includes": [
+        "apps/vscode-extension/src/**",
+        "apps/vscode-extension/media/**"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    }
+  ],
   "markdown": {
     "formatter": {
       "enabled": false
