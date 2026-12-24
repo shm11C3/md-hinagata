@@ -2,6 +2,7 @@ import type {
   DocumentState,
   DocumentStateService,
 } from "../services/documentStateService.js";
+import { getErrorMessage } from "../utils/errors.js";
 
 export interface ClipboardLike {
   writeText(value: string): void | PromiseLike<void>;
@@ -51,12 +52,4 @@ export async function copyGeneratedHtml(
     );
     return false;
   }
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
 }

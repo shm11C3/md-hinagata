@@ -2,6 +2,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import type * as vscode from "vscode";
 
+import { getErrorMessage } from "../utils/errors.js";
+
 export type ThemeSource = "workspace" | "bundled";
 export type CssOutputMode = "none" | "separate" | "style-tag" | "inline";
 export type LineBreakMode = "markdown" | "br" | "wbr";
@@ -117,13 +119,8 @@ export function createWasmModuleLoader(
 
 export class TransformService {
   #modulePromise: Promise<WasmTransformModule> | undefined;
-  #latestResult: TransformResponse | undefined;
 
   public constructor(private readonly loadModule: WasmTransformModuleLoader) {}
-
-  public getLatestResult(): TransformResponse | undefined {
-    return this.#latestResult;
-  }
 
   public async transform(markdown: string): Promise<TransformResponse>;
   public async transform(request: TransformRequest): Promise<TransformResponse>;
@@ -135,19 +132,14 @@ export class TransformService {
 
     try {
       const wasmModule = await this.getModule();
-      const response = await wasmModule.transformMarkdownJson(request);
-      this.#latestResult = response;
-      return response;
+      return await wasmModule.transformMarkdownJson(request);
     } catch (error) {
       this.#modulePromise = undefined;
-      const response = createErrorResponse(request, error);
-      this.#latestResult = response;
-      return response;
+      return createErrorResponse(request, error);
     }
   }
 
   public dispose(): void {
-    this.#latestResult = undefined;
     this.#modulePromise = undefined;
   }
 
@@ -185,14 +177,6 @@ function createErrorResponse(
     resolvedLineBreakMode: "markdown",
     resolvedThemeId: request.defaultThemeId ?? "",
   };
-}
-
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return String(error);
 }
 
 function normalizeWasmModule(moduleValue: unknown): WasmTransformModule {

@@ -150,17 +150,6 @@ export class DocumentStateService {
     return this.getState();
   }
 
-  public replaceDiagnostics(
-    diagnostics: readonly DiagnosticMessage[],
-  ): DocumentState {
-    this.#state = {
-      ...this.#state,
-      diagnostics: diagnostics.map(cloneDiagnosticMessage),
-    };
-    this.notify();
-    return this.getState();
-  }
-
   public setInactive(): DocumentState {
     this.#state = createInactiveState(this.#state.currentTheme);
     this.notify();
@@ -176,18 +165,6 @@ export class DocumentStateService {
       ...this.#state,
       currentTheme: themeId,
       isStale: this.#state.status === "active",
-    };
-    this.notify();
-  }
-
-  public getGeneratedHtml(): string {
-    return this.#state.generatedHtml;
-  }
-
-  public setGeneratedHtml(html: string): void {
-    this.#state = {
-      ...this.#state,
-      generatedHtml: html,
     };
     this.notify();
   }

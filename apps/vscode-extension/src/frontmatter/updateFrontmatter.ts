@@ -1,5 +1,7 @@
 import { parse as parseYaml } from "yaml";
 
+import { isRecord } from "../utils/errors.js";
+
 export interface FrontmatterUpdateRequest {
   readonly source: string;
   readonly themeId: string;
@@ -371,8 +373,4 @@ function formatYamlString(value: string): string {
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

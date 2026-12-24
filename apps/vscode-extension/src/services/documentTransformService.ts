@@ -60,11 +60,7 @@ export class DocumentTransformService {
     // A document without `hinagata.theme` must always resolve to the bundled
     // default theme. Deriving this from `state.currentTheme` would leak the
     // previously active document's theme into theme-less documents (#111).
-    const defaultThemeId = DEFAULT_THEME_ID;
-    const candidateThemeIds = uniqueThemeIds([
-      defaultThemeId,
-      DEFAULT_THEME_ID,
-    ]);
+    const candidateThemeIds = [DEFAULT_THEME_ID];
     const resolutions = new Map<string, ThemeResolution>();
     await this.resolveThemeCandidates(
       candidateThemeIds,
@@ -74,7 +70,6 @@ export class DocumentTransformService {
 
     let result = await this.transformWithThemeCandidates(
       source.markdown,
-      defaultThemeId,
       candidateThemeIds,
       resolutions,
     );
@@ -95,7 +90,6 @@ export class DocumentTransformService {
       );
       result = await this.transformWithThemeCandidates(
         source.markdown,
-        defaultThemeId,
         nextCandidateThemeIds,
         resolutions,
       );
@@ -109,7 +103,6 @@ export class DocumentTransformService {
     }
 
     const diagnostics = collectResolutionDiagnostics(resolutions, {
-      defaultThemeId,
       requestedThemeId: frontmatterThemeId,
       resolvedThemeId: result.resolvedThemeId,
     });
@@ -143,12 +136,11 @@ export class DocumentTransformService {
 
   private async transformWithThemeCandidates(
     markdown: string,
-    defaultThemeId: string,
     themeIds: readonly string[],
     resolutions: ReadonlyMap<string, ThemeResolution>,
   ): Promise<TransformResponse> {
     return this.transformService.transform({
-      defaultThemeId,
+      defaultThemeId: DEFAULT_THEME_ID,
       markdown,
       options: TRANSFORM_OPTIONS,
       themes: createThemePackages(themeIds, resolutions),
@@ -187,14 +179,13 @@ function createThemePackages(
 function collectResolutionDiagnostics(
   resolutions: ReadonlyMap<string, ThemeResolution>,
   options: {
-    defaultThemeId: string;
     requestedThemeId?: string;
     resolvedThemeId: string;
   },
 ): DiagnosticMessage[] {
   const diagnosticThemeIds =
     options.requestedThemeId === undefined
-      ? [options.defaultThemeId, options.resolvedThemeId, DEFAULT_THEME_ID]
+      ? [DEFAULT_THEME_ID, options.resolvedThemeId]
       : [options.requestedThemeId, options.resolvedThemeId, DEFAULT_THEME_ID];
   const diagnostics: DiagnosticMessage[] = [];
   const seenDiagnostics = new Set<string>();
