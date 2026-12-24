@@ -173,8 +173,9 @@ Markdown 変更で preview が更新される
 
 - 組み込み `default` theme を持つ。
 - workspace theme を `.md-hinagata/themes/{themeId}` から読み込める。
-- theme は `theme.json`、`styles.css`、`templates/*.hbs` で構成する。
-- テンプレートは `.hbs` 拡張子を維持し、md-hinagata の Template Interpolation を使う。
+- theme は `theme.json`、`styles.css`、`templates/*.hinagata` で構成する。
+- テンプレートは `.hinagata` を正式な拡張子とし、md-hinagata の Template Interpolation を使う。
+- `.hbs` を参照する既存 theme も、互換入力として警告なしで読み込める。
 
 #### Transform Core
 
@@ -187,7 +188,7 @@ Markdown 変更で preview が更新される
 
 - Webview でテーマ適用後の HTML を表示する。
 - Markdown 編集時に debounce して再変換する。
-- 使用中 theme の `theme.json`、`styles.css`、`templates/*.hbs` 保存時に再変換する。
+- 使用中 theme の `theme.json`、`styles.css`、`templates/*.hinagata` 保存時に再変換する。
 
 #### Diagnostics
 
@@ -351,15 +352,15 @@ YAML が壊れている場合は、自動更新しない。warning を表示し�
       theme.json
       styles.css
       templates/
-        h1.hbs
-        h2.hbs
-        h3.hbs
-        p.hbs
-        codeblock.hbs
-        blockquote.hbs
-        ul.hbs
-        ol.hbs
-        li.hbs
+        h1.hinagata
+        h2.hinagata
+        h3.hinagata
+        p.hinagata
+        codeblock.hinagata
+        blockquote.hinagata
+        ul.hinagata
+        ol.hinagata
+        li.hinagata
 ```
 
 ### 6.2 Theme manifest
@@ -375,15 +376,15 @@ YAML が壊れている場合は、自動更新しない。warning を表示し�
   "version": "0.1.0",
   "entryCss": "styles.css",
   "templates": {
-    "h1": "templates/h1.hbs",
-    "h2": "templates/h2.hbs",
-    "h3": "templates/h3.hbs",
-    "p": "templates/p.hbs",
-    "codeblock": "templates/codeblock.hbs",
-    "blockquote": "templates/blockquote.hbs",
-    "ul": "templates/ul.hbs",
-    "ol": "templates/ol.hbs",
-    "li": "templates/li.hbs"
+    "h1": "templates/h1.hinagata",
+    "h2": "templates/h2.hinagata",
+    "h3": "templates/h3.hinagata",
+    "p": "templates/p.hinagata",
+    "codeblock": "templates/codeblock.hinagata",
+    "blockquote": "templates/blockquote.hinagata",
+    "ul": "templates/ul.hinagata",
+    "ol": "templates/ol.hinagata",
+    "li": "templates/li.hinagata"
   }
 }
 ```
@@ -402,22 +403,23 @@ YAML が壊れている場合は、自動更新しない。warning を表示し�
 
 ### 6.4 Template file
 
-テンプレートには `.hbs` を使う。`.hbs` は theme 互換性のため維持する
-ファイル拡張子であり、full Handlebars 構文のサポートを意味しない。
+テンプレートには `.hinagata` を使う。`theme.json` が `.hbs` ファイルを参照する
+既存 theme も互換入力として読み込み、非推奨警告は出さない。`.hbs` への対応は
+full Handlebars 構文のサポートを意味しない。
 対応する構文は md-hinagata の Template Interpolation に限定する。
 詳細な構文と parser rules は `docs/template-interpolation.md` に記載する。
 
-例: `templates/h2.hbs`
+例: `templates/h2.hinagata`
 
-```hbs
+```html
 <h2 id="{{id}}" class="article-heading article-heading--level2">
   {{{inner_html}}}
 </h2>
 ```
 
-例: `templates/codeblock.hbs`
+例: `templates/codeblock.hinagata`
 
-```hbs
+```html
 <pre class="code-block"><code class="language-{{lang}}">{{code}}</code></pre>
 ```
 
@@ -527,15 +529,15 @@ Theme Files
   styles.css
 
 Templates
-  h1.hbs
-  h2.hbs
-  h3.hbs
-  p.hbs
-  codeblock.hbs
-  blockquote.hbs
-  ul.hbs
-  ol.hbs
-  li.hbs
+  h1.hinagata
+  h2.hinagata
+  h3.hinagata
+  p.hinagata
+  codeblock.hinagata
+  blockquote.hinagata
+  ul.hinagata
+  ol.hinagata
+  li.hinagata
 
 Diagnostics
   Unknown theme
@@ -550,7 +552,7 @@ Actions
   Create Theme from Default
 ```
 
-Template item をクリックした場合、左パネル内で編集するのではなく、VS Code 標準エディタで該当 `.hbs` ファイルを開く。
+Template item をクリックした場合、左パネル内で編集するのではなく、VS Code 標準エディタで該当 `.hinagata` ファイルを開く。
 
 ### 7.4 Preview panel
 
@@ -562,7 +564,7 @@ Preview は以下の場合に更新される。
 - Markdown document が保存されたとき。
 - 使用中 theme の `theme.json` が保存されたとき。
 - 使用中 theme の `styles.css` が保存されたとき。
-- 使用中 theme の `templates/*.hbs` が保存されたとき。
+- 使用中 theme の `templates/*.hinagata` が保存されたとき。
 - frontmatter の theme が変更されたとき。
 
 ### 7.5 Generated HTML
@@ -791,15 +793,15 @@ md-hinagata/
       theme.json
       styles.css
       templates/
-        h1.hbs
-        h2.hbs
-        h3.hbs
-        p.hbs
-        codeblock.hbs
-        blockquote.hbs
-        ul.hbs
-        ol.hbs
-        li.hbs
+        h1.hinagata
+        h2.hinagata
+        h3.hinagata
+        p.hinagata
+        codeblock.hinagata
+        blockquote.hinagata
+        ul.hinagata
+        ol.hinagata
+        li.hinagata
 
   examples/
     basic/
@@ -831,10 +833,10 @@ project/
         theme.json
         styles.css
         templates/
-          h1.hbs
-          h2.hbs
-          p.hbs
-          codeblock.hbs
+          h1.hinagata
+          h2.hinagata
+          p.hinagata
+          codeblock.hinagata
 ```
 
 ---
@@ -883,7 +885,7 @@ project/
 - [ ] `blockquote`、`ul`、`ol`、`li` を template または fallback で変換できる。
 - [ ] 左 Theme Manager に current theme が表示される。
 - [ ] 左 Theme Manager に template 一覧が表示される。
-- [ ] template item をクリックすると VS Code 標準エディタで `.hbs` が開く。
+- [ ] template item をクリックすると VS Code 標準エディタで `.hinagata` が開く。
 - [ ] Markdown 編集時に preview が更新される。
 - [ ] template 保存時に preview が更新される。
 - [ ] `Copy Generated HTML` が HTML fragment を clipboard にコピーする。

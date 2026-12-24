@@ -334,7 +334,7 @@ mod tests {
             }),
             diagnostics: vec![Diagnostic::warning(
                 "missing-template",
-                "Template h2.hbs is missing.",
+                "Template h2.hinagata is missing.",
             )],
             diagrams: Vec::new(),
         };

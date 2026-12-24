@@ -126,7 +126,7 @@ Use the official CommonMark spec examples for parser-level conformance, the loca
 Before the `0.1.0` release, verify:
 
 - Editing Markdown updates the Preview.
-- Saving `h2.hbs` updates the Preview.
+- Saving `h2.hinagata` updates the Preview.
 - Saving `styles.css` updates the Preview.
 - Changing `hinagata.theme` in frontmatter switches the theme.
 - Unknown themes produce a warning.

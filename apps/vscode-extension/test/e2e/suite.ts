@@ -384,12 +384,12 @@ async function assertCreateThemeFromDefaultCommandRuns(): Promise<void> {
     "li",
   ]) {
     const templateSource = await readFile(
-      path.join(createdThemeRoot, "templates", `${templateName}.hbs`),
+      path.join(createdThemeRoot, "templates", `${templateName}.hinagata`),
       "utf8",
     );
     assert.ok(
       templateSource.trim().length > 0,
-      `${templateName}.hbs should be copied.`,
+      `${templateName}.hinagata should be copied.`,
     );
   }
 

@@ -150,15 +150,15 @@ A theme is a directory such as:
       theme.json
       styles.css
       templates/
-        h1.hbs
-        h2.hbs
-        h3.hbs
-        p.hbs
-        codeblock.hbs
-        blockquote.hbs
-        ul.hbs
-        ol.hbs
-        li.hbs
+        h1.hinagata
+        h2.hinagata
+        h3.hinagata
+        p.hinagata
+        codeblock.hinagata
+        blockquote.hinagata
+        ul.hinagata
+        ol.hinagata
+        li.hinagata
 ```
 
 A `theme.json` file describes the theme:
@@ -172,15 +172,15 @@ A `theme.json` file describes the theme:
   "version": "1.0.0",
   "entryCss": "styles.css",
   "templates": {
-    "h1": "templates/h1.hbs",
-    "h2": "templates/h2.hbs",
-    "h3": "templates/h3.hbs",
-    "p": "templates/p.hbs",
-    "codeblock": "templates/codeblock.hbs",
-    "blockquote": "templates/blockquote.hbs",
-    "ul": "templates/ul.hbs",
-    "ol": "templates/ol.hbs",
-    "li": "templates/li.hbs"
+    "h1": "templates/h1.hinagata",
+    "h2": "templates/h2.hinagata",
+    "h3": "templates/h3.hinagata",
+    "p": "templates/p.hinagata",
+    "codeblock": "templates/codeblock.hinagata",
+    "blockquote": "templates/blockquote.hinagata",
+    "ul": "templates/ul.hinagata",
+    "ol": "templates/ol.hinagata",
+    "li": "templates/li.hinagata"
   }
 }
 ```
@@ -189,28 +189,30 @@ The current draft theme JSON Schema is tracked at [`schemas/theme.schema.json`](
 
 ### Templates use Template Interpolation
 
-Templates keep the `.hbs` file extension for theme compatibility, but the
-supported syntax is md-hinagata Template Interpolation, not full Handlebars.
+Template files use the `.hinagata` extension. They are HTML with md-hinagata
+Template Interpolation, not full Handlebars.
 Use `{{name}}` for escaped known values and allowlisted `{{{name}}}` for
 generated HTML such as `inner_html`. Helpers, partials, conditionals, loops,
 unknown variables, and non-allowlisted raw insertions are template render
 errors and fall back to built-in element rendering. See the detailed
 specification in [`docs/template-interpolation.md`](docs/template-interpolation.md).
-Existing custom `.hbs` themes that relied on Handlebars leniency should be
-updated because those unsupported constructs now fall back for the whole
-element.
 
-Example `templates/h2.hbs`:
+Existing themes whose `theme.json` points to `.hbs` files keep working without
+changes. `.hbs` is only a compatibility input: the syntax is the same Template
+Interpolation, so templates that relied on Handlebars leniency should be updated
+because those unsupported constructs fall back for the whole element.
 
-```hbs
+Example `templates/h2.hinagata`:
+
+```html
 <h2 id="{{id}}" class="article-heading article-heading--level2">
   {{{inner_html}}}
 </h2>
 ```
 
-Example `templates/codeblock.hbs`:
+Example `templates/codeblock.hinagata`:
 
-```hbs
+```html
 <pre class="code-block"><code class="language-{{lang}}">{{code}}</code></pre>
 ```
 
@@ -235,7 +237,7 @@ Supported interpolation examples:
 - Left sidebar Theme Manager.
 - Right-side themed preview Webview.
 - Rust transform core compiled to WASM.
-- Editable `.hbs` theme templates using Template Interpolation.
+- Editable `.hinagata` theme templates using Template Interpolation.
 - Bundled `default` theme.
 - Workspace themes under `.md-hinagata/themes/{themeId}`.
 - Create Theme from Default command.

@@ -452,11 +452,11 @@ fn basic_example_theme() -> ThemePackage {
             "examples/basic/.md-hinagata/themes/basic/styles.css",
         )),
         templates: [
-            ("h1", "templates/h1.hbs"),
-            ("h2", "templates/h2.hbs"),
-            ("h3", "templates/h3.hbs"),
-            ("p", "templates/p.hbs"),
-            ("codeblock", "templates/codeblock.hbs"),
+            ("h1", "templates/h1.hinagata"),
+            ("h2", "templates/h2.hinagata"),
+            ("h3", "templates/h3.hinagata"),
+            ("p", "templates/p.hinagata"),
+            ("codeblock", "templates/codeblock.hinagata"),
         ]
         .into_iter()
         .map(|(key, path)| {

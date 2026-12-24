@@ -90,7 +90,7 @@ Rust/WASM Transform Core
 Theme Files
   ├─ theme.json
   ├─ styles.css
-  └─ templates/*.hbs
+  └─ templates/*.hinagata
 ```
 
 ### 2.2 実行時データフロー
@@ -214,15 +214,15 @@ md-hinagata/
       theme.json
       styles.css
       templates/
-        h1.hbs
-        h2.hbs
-        h3.hbs
-        p.hbs
-        codeblock.hbs
-        blockquote.hbs
-        ul.hbs
-        ol.hbs
-        li.hbs
+        h1.hinagata
+        h2.hinagata
+        h3.hinagata
+        p.hinagata
+        codeblock.hinagata
+        blockquote.hinagata
+        ul.hinagata
+        ol.hinagata
+        li.hinagata
 
   examples/
     basic/
@@ -385,15 +385,15 @@ Theme Files
   styles.css
 
 Templates
-  h1.hbs
-  h2.hbs
-  h3.hbs
-  p.hbs
-  codeblock.hbs
-  blockquote.hbs
-  ul.hbs
-  ol.hbs
-  li.hbs
+  h1.hinagata
+  h2.hinagata
+  h3.hinagata
+  p.hinagata
+  codeblock.hinagata
+  blockquote.hinagata
+  ul.hinagata
+  ol.hinagata
+  li.hinagata
 
 Actions
   Open Preview
@@ -414,8 +414,8 @@ Diagnostics
 テンプレートや CSS の実編集は VS Code 標準エディタで行う。
 
 ```txt
-左パネルで h2.hbs をクリック
-  -> VS Code 標準エディタで templates/h2.hbs を開く
+左パネルで h2.hinagata をクリック
+  -> VS Code 標準エディタで templates/h2.hinagata を開く
   -> 保存
   -> preview 更新
 ```
@@ -561,7 +561,7 @@ services/
 
 - frontmatter の theme id から theme package を読み込む。
 - workspace theme と bundled theme を探索する。
-- `theme.json`、`styles.css`、`templates/*.hbs` を読み込む。
+- `theme.json`、`styles.css`、`templates/*.hinagata` を読み込む。
 - Rust core に渡せる `ThemePackage` を作る。
 
 #### 4.7.2 探索順
@@ -977,10 +977,10 @@ project/
         theme.json
         styles.css
         templates/
-          h1.hbs
-          h2.hbs
-          p.hbs
-          codeblock.hbs
+          h1.hinagata
+          h2.hinagata
+          p.hinagata
+          codeblock.hinagata
 ```
 
 Bundled theme。
@@ -992,9 +992,9 @@ md-hinagata/
       theme.json
       styles.css
       templates/
-        h1.hbs
-        h2.hbs
-        p.hbs
+        h1.hinagata
+        h2.hinagata
+        p.hinagata
 ```
 
 ### 7.2 `theme.json`
@@ -1010,15 +1010,15 @@ md-hinagata/
   "version": "0.1.0",
   "entryCss": "styles.css",
   "templates": {
-    "h1": "templates/h1.hbs",
-    "h2": "templates/h2.hbs",
-    "h3": "templates/h3.hbs",
-    "p": "templates/p.hbs",
-    "codeblock": "templates/codeblock.hbs",
-    "blockquote": "templates/blockquote.hbs",
-    "ul": "templates/ul.hbs",
-    "ol": "templates/ol.hbs",
-    "li": "templates/li.hbs"
+    "h1": "templates/h1.hinagata",
+    "h2": "templates/h2.hinagata",
+    "h3": "templates/h3.hinagata",
+    "p": "templates/p.hinagata",
+    "codeblock": "templates/codeblock.hinagata",
+    "blockquote": "templates/blockquote.hinagata",
+    "ul": "templates/ul.hinagata",
+    "ol": "templates/ol.hinagata",
+    "li": "templates/li.hinagata"
   }
 }
 ```
@@ -1060,7 +1060,8 @@ mermaid_image
 
 ### 7.4 Template variables
 
-template file は theme 互換性のため `.hbs` 拡張子を維持するが、対応構文は
+template file の正式な拡張子は `.hinagata` とする。`.hbs` は既存 theme のための
+互換入力として読み込み、runtime の非推奨警告は出さない。どちらの拡張子でも、対応構文は
 full Handlebars ではなく md-hinagata の Template Interpolation に限定する。
 詳細な構文と parser rules は `docs/template-interpolation.md` に記載する。
 
@@ -1087,7 +1088,7 @@ Context。
 
 Template 例。
 
-```hbs
+```html
 <h2 id="{{id}}" class="ms-heading ms-heading--h2">
   {{{inner_html}}}
 </h2>
@@ -1111,7 +1112,7 @@ Context。
 
 Template 例。
 
-```hbs
+```html
 <p class="ms-paragraph">
   {{{inner_html}}}
 </p>
@@ -1131,7 +1132,7 @@ Context。
 
 Template 例。
 
-```hbs
+```html
 <pre class="ms-codeblock"><code class="language-{{lang}}">{{code}}</code></pre>
 ```
 
@@ -1149,7 +1150,7 @@ Context。
 
 Template 例。
 
-```hbs
+```html
 <blockquote class="ms-blockquote">
   {{{inner_html}}}
 </blockquote>
@@ -1167,13 +1168,13 @@ Context。
 
 Template 例。
 
-```hbs
+```html
 <ul class="ms-list ms-list--unordered">
   {{{inner_html}}}
 </ul>
 ```
 
-```hbs
+```html
 <ol class="ms-list ms-list--ordered">
   {{{inner_html}}}
 </ol>
@@ -1191,7 +1192,7 @@ Context。
 
 Template 例。
 
-```hbs
+```html
 <li class="ms-list-item">
   {{{inner_html}}}
 </li>
@@ -1225,7 +1226,7 @@ theme に `thead` や `tbody` の template を定義しても使用しない。
 
 Template 例。
 
-```hbs
+```html
 <th class="ms-table__cell ms-align-{{align}}">{{{inner_html}}}</th>
 ```
 
@@ -1263,7 +1264,7 @@ escape 前の fence 内容である。mermaid block がない場合は省略す�
 
 Template 例。
 
-```hbs
+```html
 <pre class="mermaid">{{code}}</pre>
 ```
 
@@ -1283,7 +1284,7 @@ Template 例。
 
 Template 例。
 
-```hbs
+```html
 <figure class="ms-diagram"><img src="{{src}}" alt="{{alt}}" width="{{width}}" height="{{height}}" /></figure>
 ```
 
@@ -1340,7 +1341,7 @@ Renderer は Markdown node を HTML に直接変換しない。
 ```txt
 Markdown heading node
   -> HeadingContext
-  -> h2.hbs
+  -> h2.hinagata
   -> HTML
 ```
 
@@ -1397,7 +1398,7 @@ fragment
 
 ```txt
 full
-  document.hbs を使い、完整 HTML document を返す。
+  document.hinagata を使い、完整 HTML document を返す。
 ```
 
 ### 8.5 CSS output mode
@@ -1735,7 +1736,7 @@ copy generated HTML test
 
 ```txt
 Markdown を編集すると preview が更新される
-h2.hbs を保存すると preview が更新される
+h2.hinagata を保存すると preview が更新される
 styles.css を保存すると preview が更新される
 frontmatter の theme を変えると theme が切り替わる
 Unknown theme で warning が出る

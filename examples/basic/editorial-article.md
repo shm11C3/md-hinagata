@@ -34,7 +34,7 @@ plain Markdown while the generated fragment stays predictable.
 
 ## Template sketch
 
-```hbs
+```html
 <h2 id="{{id}}" class="article-heading">
   {{{inner_html}}}
 </h2>

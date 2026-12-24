@@ -19,8 +19,8 @@ describe("ThemeFileRefreshService", () => {
       },
       {
         kind: "template",
-        label: "h1.hbs",
-        path: "/themes/basic/templates/h1.hbs",
+        label: "h1.hinagata",
+        path: "/themes/basic/templates/h1.hinagata",
         templateKey: "h1",
       },
     ]);
@@ -44,7 +44,7 @@ describe("ThemeFileRefreshService", () => {
     ).toBe(true);
     expect(
       refreshService.refreshIfCurrentThemeFile({
-        uri: { fsPath: "/themes/basic/templates/h1.hbs" },
+        uri: { fsPath: "/themes/basic/templates/h1.hinagata" },
       }),
     ).toBe(true);
 

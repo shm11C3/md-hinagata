@@ -1467,13 +1467,13 @@ describe("extension commands", () => {
       name: "Company Blog",
       schemaVersion: "0.1",
       templates: {
-        h1: "templates/h1.hbs",
-        codeblock: "templates/codeblock.hbs",
+        h1: "templates/h1.hinagata",
+        codeblock: "templates/codeblock.hinagata",
       },
       version: "0.1.0",
     });
     await expect(
-      readFile(path.join(themeRoot, "templates", "h1.hbs"), "utf8"),
+      readFile(path.join(themeRoot, "templates", "h1.hinagata"), "utf8"),
     ).resolves.toContain("mh-heading--h1");
     expect(editableDocument.getText()).toBe(
       "---\nhinagata:\n  theme: company-blog\n---\n\n# Title\n",
@@ -2183,12 +2183,12 @@ async function writeDefaultThemeFixture(
     "utf8",
   );
   await writeFile(
-    path.join(themeRoot, "templates", "h1.hbs"),
+    path.join(themeRoot, "templates", "h1.hinagata"),
     '<h1 class="mh-heading mh-heading--h1">{{{inner_html}}}</h1>',
     "utf8",
   );
   await writeFile(
-    path.join(themeRoot, "templates", "codeblock.hbs"),
+    path.join(themeRoot, "templates", "codeblock.hinagata"),
     '<pre class="mh-codeblock"><code>{{code}}</code></pre>',
     "utf8",
   );
@@ -2203,8 +2203,8 @@ async function writeDefaultThemeFixture(
           name: "Default",
           schemaVersion: "0.1",
           templates: {
-            codeblock: "templates/codeblock.hbs",
-            h1: "templates/h1.hbs",
+            codeblock: "templates/codeblock.hinagata",
+            h1: "templates/h1.hinagata",
           },
           version: "0.1.0",
         },

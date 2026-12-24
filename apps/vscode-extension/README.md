@@ -104,15 +104,15 @@ is active.
       theme.json
       styles.css
       templates/
-        h1.hbs
-        h2.hbs
-        h3.hbs
-        p.hbs
-        codeblock.hbs
-        blockquote.hbs
-        ul.hbs
-        ol.hbs
-        li.hbs
+        h1.hinagata
+        h2.hinagata
+        h3.hinagata
+        p.hinagata
+        codeblock.hinagata
+        blockquote.hinagata
+        ul.hinagata
+        ol.hinagata
+        li.hinagata
 ```
 
 A theme manifest looks like this:
@@ -126,23 +126,23 @@ A theme manifest looks like this:
   "version": "1.0.0",
   "entryCss": "styles.css",
   "templates": {
-    "h1": "templates/h1.hbs",
-    "h2": "templates/h2.hbs",
-    "h3": "templates/h3.hbs",
-    "p": "templates/p.hbs",
-    "codeblock": "templates/codeblock.hbs",
-    "blockquote": "templates/blockquote.hbs",
-    "ul": "templates/ul.hbs",
-    "ol": "templates/ol.hbs",
-    "li": "templates/li.hbs"
+    "h1": "templates/h1.hinagata",
+    "h2": "templates/h2.hinagata",
+    "h3": "templates/h3.hinagata",
+    "p": "templates/p.hinagata",
+    "codeblock": "templates/codeblock.hinagata",
+    "blockquote": "templates/blockquote.hinagata",
+    "ul": "templates/ul.hinagata",
+    "ol": "templates/ol.hinagata",
+    "li": "templates/li.hinagata"
   }
 }
 ```
 
-Templates keep the `.hbs` file extension for theme compatibility, but they use
-md-hinagata Template Interpolation rather than full Handlebars:
+Template files use the `.hinagata` extension. They are HTML with md-hinagata
+Template Interpolation, not full Handlebars:
 
-```hbs
+```html
 <h2 id="{{id}}" class="article-heading article-heading--level2">
   {{{inner_html}}}
 </h2>
@@ -153,9 +153,11 @@ generated HTML such as `inner_html`. Helpers, partials, conditionals, loops,
 unknown variables, and non-allowlisted raw insertions fall back with a template
 render diagnostic. See the detailed specification in
 [`docs/template-interpolation.md`](https://github.com/shm11C3/md-hinagata/blob/main/docs/template-interpolation.md).
-Existing custom `.hbs` themes that relied on Handlebars leniency should be
-updated because those unsupported constructs now fall back for the whole
-element.
+
+Existing themes whose `theme.json` points to `.hbs` files keep working without
+changes. `.hbs` is only a compatibility input: the syntax is the same Template
+Interpolation, so templates that relied on Handlebars leniency should be updated
+because those unsupported constructs fall back for the whole element.
 
 ## Workspace Trust
 
