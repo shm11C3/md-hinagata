@@ -62,6 +62,11 @@ describe("getFrontmatterCompletions", () => {
         kind: "property",
         label: "lineBreakMode",
       },
+      {
+        insertText: "diagrams: source",
+        kind: "property",
+        label: "diagrams",
+      },
     ]);
   });
 
@@ -90,6 +95,11 @@ describe("getFrontmatterCompletions", () => {
         insertText: "lineBreakMode: markdown",
         kind: "property",
         label: "lineBreakMode",
+      },
+      {
+        insertText: "diagrams: source",
+        kind: "property",
+        label: "diagrams",
       },
     ]);
   });
@@ -135,7 +145,7 @@ describe("getFrontmatterCompletions", () => {
     ).toEqual([]);
   });
 
-  it("suggests fixed values for output, cssMode, and lineBreakMode", () => {
+  it("suggests fixed values for output, cssMode, lineBreakMode, and diagrams", () => {
     const outputMarkdown = "---\nhinagata:\n  output: \n---\n\n# Title\n";
     expect(
       getFrontmatterCompletions({
@@ -206,6 +216,26 @@ describe("getFrontmatterCompletions", () => {
         insertText: "wbr",
         kind: "value",
         label: "wbr",
+      },
+    ]);
+
+    const diagramsMarkdown = "---\nhinagata:\n  diagrams: \n---\n\n# Title\n";
+    expect(
+      getFrontmatterCompletions({
+        offset: diagramsMarkdown.indexOf("diagrams: ") + "diagrams: ".length,
+        source: diagramsMarkdown,
+        themes: [],
+      }),
+    ).toEqual([
+      {
+        insertText: "source",
+        kind: "value",
+        label: "source",
+      },
+      {
+        insertText: "image",
+        kind: "value",
+        label: "image",
       },
     ]);
   });

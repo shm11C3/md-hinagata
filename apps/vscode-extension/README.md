@@ -38,7 +38,7 @@ Body text.
 Then run one of the md-hinagata commands from the Command Palette.
 
 In Markdown frontmatter, VS Code completion suggests the `hinagata` block,
-supported child keys, fixed `output` / `cssMode` / `lineBreakMode` values, and
+supported child keys, fixed `output` / `cssMode` / `lineBreakMode` / `diagrams` values, and
 selectable theme IDs.
 
 ## Examples

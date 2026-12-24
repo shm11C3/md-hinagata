@@ -238,10 +238,12 @@ built-in の要素レンダリングに fallback します。詳細は
 サポートされるMarkdownブロック：
 
 ```txt
-h1, h2, h3, p, codeblock, blockquote, ul, ol, li, table, tr, th, td
+h1, h2, h3, p, codeblock, blockquote, ul, ol, li, table, tr, th, td, mermaid, mermaid_image
 ```
 
 GFMのテーブルは `table`、`tr`、`th`、`td` のテンプレートで描画します。`<thead>` と `<tbody>` は固定で出力されます。
+
+言語が `mermaid` のフェンスドコードブロックは、任意の `mermaid` テンプレートで描画します。たとえば mermaid.js を読み込むサイト向けに `<pre class="mermaid">{{code}}</pre>` を出力できます。このテンプレートがないテーマでは、これまでどおり `codeblock` で描画します。文書は `hinagata.diagrams: image` で図の画像化を有効にできます（既定は `source`）。その場合、変換コアは図のソースを返し、描画済みの画像を任意の `mermaid_image` テンプレートで出力します。VS Code拡張機能はまだ図を描画しません。
 
 含まれない機能：
 

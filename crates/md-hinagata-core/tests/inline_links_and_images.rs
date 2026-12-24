@@ -189,6 +189,7 @@ fn render(markdown: &str) -> String {
         themes: vec![passthrough_theme()],
         default_theme_id: Some("default".to_owned()),
         options: TransformOptions::default(),
+        diagram_images: Vec::new(),
     })
     .expect("transform should succeed");
     response.html
