@@ -1,6 +1,6 @@
 use crate::{Diagnostic, DiagnosticSource, UNSUPPORTED_INLINE_CSS, markdown::escape_html};
 
-pub fn inline_theme_css(
+pub(crate) fn inline_theme_css(
     document_html: &str,
     css: Option<&str>,
     diagnostics: &mut Vec<Diagnostic>,
@@ -533,8 +533,7 @@ fn parse_simple_selector(selector: &str) -> Option<SimpleSelector> {
         remaining = &remaining[end..];
     }
 
-    while !remaining.is_empty() {
-        let marker = remaining.as_bytes()[0] as char;
+    while let Some(marker) = remaining.chars().next() {
         if marker != '.' && marker != '#' {
             return None;
         }
@@ -624,8 +623,9 @@ fn selector_matches_start_tag(
     let mut next_ancestor_index = element_stack.len();
     for ancestor_selector in ancestor_selectors.iter().rev() {
         let Some(matching_index) =
-            element_stack[..next_ancestor_index]
+            element_stack
                 .iter()
+                .take(next_ancestor_index)
                 .rposition(|ancestor_start_tag| {
                     start_tag_matches(ancestor_start_tag, ancestor_selector)
                 })
@@ -714,11 +714,9 @@ fn insert_style_attribute(start_tag: &str, style: &str) -> String {
     if is_self_closing_start_tag(start_tag)
         && let Some(self_closing_slash_index) = start_tag[..insertion_index].rfind('/')
     {
-        insertion_index = self_closing_slash_index;
-        while insertion_index > 0 && start_tag.as_bytes()[insertion_index - 1].is_ascii_whitespace()
-        {
-            insertion_index -= 1;
-        }
+        insertion_index = start_tag[..self_closing_slash_index]
+            .trim_end_matches(|character: char| character.is_ascii_whitespace())
+            .len();
     }
     let style_attribute = format!(" style=\"{}\"", escape_html(style));
 
@@ -791,8 +789,7 @@ fn read_attributes(start_tag: &str) -> Vec<HtmlAttribute> {
             }
 
             match bytes.get(offset) {
-                Some(b'"' | b'\'') => {
-                    let quote = bytes[offset];
+                Some(&quote @ (b'"' | b'\'')) => {
                     offset += 1;
                     let value_start = offset;
                     while bytes.get(offset).is_some_and(|byte| *byte != quote) {

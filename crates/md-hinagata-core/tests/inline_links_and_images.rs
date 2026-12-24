@@ -6,6 +6,11 @@
 //! template that passes `inner_html` straight through, so the assertions
 //! observe exactly the inline HTML produced by the renderer.
 
+#![allow(
+    clippy::expect_used,
+    reason = "helpers outside #[test] functions may panic"
+)]
+
 use std::collections::BTreeMap;
 
 use md_hinagata_core::{ThemePackage, ThemeSource, TransformOptions, TransformRequest, transform};

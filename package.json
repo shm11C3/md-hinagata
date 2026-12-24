@@ -12,7 +12,7 @@
     "build:wasm": "node scripts/build-wasm.mjs",
     "check": "pnpm --filter md-hinagata-vscode-extension run check && cargo check --workspace",
     "format": "biome format --write . && cargo fmt --all",
-    "lint": "biome check . && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings",
+    "lint": "biome check --error-on-warnings . && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings",
     "prepare:vscode-extension-package": "node scripts/prepare-vscode-extension-package.mjs",
     "test": "pnpm run test:github-scripts && pnpm --filter md-hinagata-vscode-extension run test && cargo test --workspace",
     "test:coverage": "pnpm run test:coverage:rust && pnpm run test:coverage:vitest",

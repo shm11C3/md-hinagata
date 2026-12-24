@@ -1,3 +1,8 @@
+#![allow(
+    clippy::expect_used,
+    reason = "helpers outside #[test] functions may panic"
+)]
+
 use md_hinagata_core::{
     DiagramImage, DiagramMode, DiagramSource, INVALID_DIAGRAM_IMAGE, MISSING_TEMPLATE,
     TEMPLATE_RENDER_ERROR, ThemePackage, ThemeSource, TransformOptions, TransformRequest,
