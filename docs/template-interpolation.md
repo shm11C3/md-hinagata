@@ -104,7 +104,7 @@ Diagnostic messages include only:
 
 Diagnostic messages must not include the full template text or Markdown body. Long or multi-line syntax is shortened to the start of its first line.
 
-Each diagnostic also has a `range` with the position in the template file: `startLine`, `startColumn`, `endLine`, and `endColumn`. Lines and columns are one-based, columns count UTF-16 code units, and the end is exclusive. The range covers the whole insertion with its delimiters. For an insertion that is not closed, it covers only the opening delimiter. Only the first error in a template is reported.
+A diagnostic for an invalid insertion also has a `range` with the position in the template file: `startLine`, `startColumn`, `endLine`, and `endColumn`. Lines and columns are one-based, columns count UTF-16 code units, and the end is exclusive. The range covers the whole insertion with its delimiters. For an insertion that is not closed, it covers only the opening delimiter. Only the first error in a template is reported.
 
 Examples:
 
