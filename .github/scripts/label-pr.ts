@@ -222,7 +222,6 @@ function inferPathLabels(filename: string): string[] {
   }
 
   if (
-    filename === EXTENSION_PACKAGE_PATH ||
     filename === "apps/vscode-extension/CHANGELOG.md" ||
     filename === "docs/release.ja.md" ||
     filename.startsWith(".github/scripts/") ||
