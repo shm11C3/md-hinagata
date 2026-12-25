@@ -356,7 +356,6 @@ md-hinagata.validateTheme
 md-hinagata.openCurrentTheme
 md-hinagata.duplicateTheme
 md-hinagata.createMissingTemplate
-md-hinagata.exportHtml
 ```
 
 ### 4.4 Theme Manager View
@@ -698,6 +697,7 @@ type DiagramImage = {
 export type TransformOptions = {
   sanitize?: boolean;
   allowRawHtml?: boolean;
+  fullDocument?: { fallbackTitle: string };
 };
 
 type TransformResponse = {
@@ -1452,11 +1452,24 @@ fragment
   theme CSS がある場合は <style> tag と document root を含める。
 ```
 
+`0.3.0` では、`TransformOptions.fullDocument` を指定した変換だけが完全な HTML page を返す。
+`Export Full HTML` command が使う。Preview と Copy は fragment のまま変えない。
+
+```txt
+<!DOCTYPE html> / charset / viewport / <title> / <style> を持つ組み込みの page に、
+fragment と同じ <main class="mh-document"> を入れる。
+```
+
+- `<title>` は最上位の最初の見出しの text とし、見出しがなければ `fallbackTitle`（file 名）を使う。
+- CSS は `cssMode` に従う。page を 1 file で完結させるため、`separate` の CSS も `<head>` に入れる。
+- `TransformResponse.css` は返さない。
+- 文書の言語は分からないので、`lang` は付けない。
+
 将来候補。
 
 ```txt
-full
-  document.hinagata を使い、完整 HTML document を返す。
+frontmatter の output: full
+theme が任意で持つ document.hinagata
 ```
 
 ### 8.5 CSS output mode

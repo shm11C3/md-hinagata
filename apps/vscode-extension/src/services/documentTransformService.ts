@@ -10,7 +10,6 @@ import type {
 } from "./documentStateService.js";
 import type { ThemeResolution } from "./themeResolver.js";
 import type {
-  DiagramImage,
   ThemePackage,
   TransformRequest,
   TransformResponse,
@@ -33,7 +32,15 @@ export interface DocumentTransformServiceLike {
   transform(request: TransformRequest): Promise<TransformResponse>;
 }
 
+export interface FullDocumentResult {
+  html: string;
+  /** Diagrams that the page shows as source because they have no image. */
+  pendingDiagramCount: number;
+}
+
 export class DocumentTransformService {
+  /** The request behind the current document state. */
+  #appliedRequest: { request: TransformRequest; uri: string } | undefined;
   #refreshSequence = 0;
 
   public constructor(
@@ -75,11 +82,8 @@ export class DocumentTransformService {
     );
 
     let usedThemeIds = candidateThemeIds;
-    let result = await this.transformWithThemeCandidates(
-      source.markdown,
-      usedThemeIds,
-      resolutions,
-    );
+    let request = createRequest(source.markdown, usedThemeIds, resolutions);
+    let result = await this.transformService.transform(request);
     const frontmatterThemeId = readThemeId(result.frontmatter?.theme);
 
     if (
@@ -92,11 +96,8 @@ export class DocumentTransformService {
         resolutions,
         documentDirectory,
       );
-      result = await this.transformWithThemeCandidates(
-        source.markdown,
-        usedThemeIds,
-        resolutions,
-      );
+      request = createRequest(source.markdown, usedThemeIds, resolutions);
+      result = await this.transformService.transform(request);
     }
 
     const isOutdated = () =>
@@ -116,12 +117,8 @@ export class DocumentTransformService {
         result.diagrams ?? [],
       );
       if (diagramImages.images.length > 0) {
-        result = await this.transformWithThemeCandidates(
-          source.markdown,
-          usedThemeIds,
-          resolutions,
-          diagramImages.images,
-        );
+        request = { ...request, diagramImages: diagramImages.images };
+        result = await this.transformService.transform(request);
       }
       if (isOutdated()) {
         return this.documentStateService.getState();
@@ -133,12 +130,49 @@ export class DocumentTransformService {
       resolvedThemeId: result.resolvedThemeId,
     });
     const resolvedTheme = resolutions.get(result.resolvedThemeId)?.theme;
+    this.#appliedRequest = { request, uri: source.uri };
     return this.documentStateService.applyTransformResult(result, {
       diagnostics: [...diagnostics, ...(diagramImages?.diagnostics ?? [])],
       diagramImages,
       expectedUri: source.uri,
       themeFiles: resolvedTheme?.files ?? [],
     });
+  }
+
+  /**
+   * Transforms the current document into a complete page, with the same theme
+   * and diagram images as Preview. Resolves to undefined when the document is
+   * no longer current.
+   */
+  public async transformFullDocument(
+    documentUri: string,
+    fallbackTitle: string,
+  ): Promise<FullDocumentResult | undefined> {
+    const state = await this.refreshActiveDocument();
+    const applied = this.#appliedRequest;
+    if (
+      state.uri !== documentUri ||
+      state.isStale ||
+      applied?.uri !== documentUri ||
+      applied.request.markdown !== state.markdown
+    ) {
+      return undefined;
+    }
+
+    const { diagnostics, html } = await this.transformService.transform({
+      ...applied.request,
+      options: { ...applied.request.options, fullDocument: { fallbackTitle } },
+    });
+    if (html === "") {
+      throw new Error(
+        diagnostics.map(({ message }) => message).join(" ") ||
+          "The transform returned no HTML.",
+      );
+    }
+    return {
+      html,
+      pendingDiagramCount: state.diagramImages?.pending.length ?? 0,
+    };
   }
 
   private async resolveThemeCandidates(
@@ -161,21 +195,6 @@ export class DocumentTransformService {
     }
   }
 
-  private async transformWithThemeCandidates(
-    markdown: string,
-    themeIds: readonly string[],
-    resolutions: ReadonlyMap<string, ThemeResolution>,
-    diagramImages?: readonly DiagramImage[],
-  ): Promise<TransformResponse> {
-    return this.transformService.transform({
-      defaultThemeId: DEFAULT_THEME_ID,
-      ...(diagramImages === undefined ? {} : { diagramImages }),
-      markdown,
-      options: TRANSFORM_OPTIONS,
-      themes: createThemePackages(themeIds, resolutions),
-    });
-  }
-
   private isCurrentSource(source: { markdown: string; uri: string }): boolean {
     const state = this.documentStateService.getState();
     return (
@@ -184,6 +203,19 @@ export class DocumentTransformService {
       state.markdown === source.markdown
     );
   }
+}
+
+function createRequest(
+  markdown: string,
+  themeIds: readonly string[],
+  resolutions: ReadonlyMap<string, ThemeResolution>,
+): TransformRequest {
+  return {
+    defaultThemeId: DEFAULT_THEME_ID,
+    markdown,
+    options: TRANSFORM_OPTIONS,
+    themes: createThemePackages(themeIds, resolutions),
+  };
 }
 
 function createThemePackages(

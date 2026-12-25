@@ -6,7 +6,9 @@ use crate::{
     diagram::{DiagramImage, DiagramMode, DiagramSource, collect_diagram_sources},
     frontmatter::parse_frontmatter,
     inline_css::inline_theme_css,
-    markdown::{LineBreakMode, MarkdownOptions, parse_markdown_with_options},
+    markdown::{
+        LineBreakMode, MarkdownBlock, MarkdownOptions, escape_html, parse_markdown_with_options,
+    },
     renderer::render_blocks_with_diagram_images,
     theme::resolve_theme,
 };
@@ -18,6 +20,17 @@ pub struct TransformOptions {
     pub sanitize: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_raw_html: Option<bool>,
+    /// Returns a complete HTML page instead of a fragment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full_document: Option<FullDocumentOptions>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FullDocumentOptions {
+    /// Page title for documents without a heading.
+    #[serde(default)]
+    pub fallback_title: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -104,12 +117,24 @@ pub fn transform(request: TransformRequest) -> Result<TransformResponse> {
     };
     let rendered_html =
         render_blocks_with_diagram_images(&blocks, theme, diagram_images, &mut diagnostics);
-    let output = compose_generated_output(
-        &rendered_html,
-        css.as_deref(),
-        resolved_css_mode,
-        &mut diagnostics,
-    );
+    let output = match &request.options.full_document {
+        None => compose_generated_output(
+            &rendered_html,
+            css.as_deref(),
+            resolved_css_mode,
+            &mut diagnostics,
+        ),
+        Some(options) => GeneratedOutput {
+            html: compose_full_document(
+                &find_title(&blocks).unwrap_or_else(|| options.fallback_title.clone()),
+                &rendered_html,
+                css.as_deref(),
+                resolved_css_mode,
+                &mut diagnostics,
+            ),
+            css: None,
+        },
+    };
 
     Ok(TransformResponse {
         html: output.html,
@@ -254,13 +279,59 @@ fn compose_style_tag_html(rendered_html: &str, css: Option<&str>) -> String {
     };
     let document_html = wrap_document_html(rendered_html);
 
-    [
-        "<style>",
-        escape_style_text(css).as_str(),
-        "</style>",
-        document_html.as_str(),
-    ]
-    .join("\n")
+    [compose_style_tag(css).as_str(), document_html.as_str()].join("\n")
+}
+
+fn compose_style_tag(css: &str) -> String {
+    ["<style>", escape_style_text(css).as_str(), "</style>"].join("\n")
+}
+
+/// Text of the first top-level heading.
+fn find_title(blocks: &[MarkdownBlock]) -> Option<String> {
+    blocks.iter().find_map(|block| match block {
+        MarkdownBlock::Heading { text, .. } if !text.trim().is_empty() => Some(text.clone()),
+        _ => None,
+    })
+}
+
+/// Builds a page that works as a single file, so `separate` CSS is embedded
+/// like `style-tag` CSS.
+fn compose_full_document(
+    title: &str,
+    rendered_html: &str,
+    css: Option<&str>,
+    css_mode: CssOutputMode,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut lines = vec![
+        "<!DOCTYPE html>".to_owned(),
+        "<html>".to_owned(),
+        "<head>".to_owned(),
+        "<meta charset=\"utf-8\">".to_owned(),
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">".to_owned(),
+        format!("<title>{}</title>", escape_html(&title)),
+    ];
+
+    let mut body = wrap_document_html(rendered_html);
+    match css_mode {
+        CssOutputMode::None => {}
+        CssOutputMode::Inline => body = inline_theme_css(&body, css, diagnostics),
+        CssOutputMode::Separate | CssOutputMode::StyleTag => {
+            if let Some(css) = css.map(str::trim_end).filter(|css| !css.is_empty()) {
+                lines.push(compose_style_tag(css));
+            }
+        }
+    }
+
+    lines.extend([
+        "</head>".to_owned(),
+        "<body>".to_owned(),
+        body,
+        "</body>".to_owned(),
+        "</html>".to_owned(),
+    ]);
+    lines.join("\n") + "\n"
 }
 
 fn wrap_document_html(rendered_html: &str) -> String {
@@ -760,6 +831,7 @@ mod tests {
             options: TransformOptions {
                 allow_raw_html: Some(false),
                 sanitize: None,
+                full_document: None,
             },
             diagram_images: Vec::new(),
         };
@@ -789,6 +861,7 @@ mod tests {
             options: TransformOptions {
                 allow_raw_html: Some(true),
                 sanitize: None,
+                full_document: None,
             },
             diagram_images: Vec::new(),
         };
@@ -1384,6 +1457,7 @@ mod tests {
             options: TransformOptions {
                 allow_raw_html: Some(true),
                 sanitize: None,
+                full_document: None,
             },
             diagram_images: Vec::new(),
         };

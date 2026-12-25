@@ -10,6 +10,7 @@ const COMMAND_IDS = [
   "md-hinagata.selectTheme",
   "md-hinagata.createThemeFromDefault",
   "md-hinagata.exportDiagramImages",
+  "md-hinagata.exportFullHtml",
 ] as const;
 
 const PREVIEW_PANEL_TITLE = "md-hinagata Preview";
@@ -30,6 +31,7 @@ export async function run(): Promise<void> {
   await assertCreateThemeFromDefaultCommandRuns();
   await assertTemplateLanguageHighlightsInterpolation();
   await assertDiagramImagesAreExported();
+  await assertFullHtmlIsExported();
 }
 
 interface CapturedToken {
@@ -586,6 +588,45 @@ async function assertDiagramImagesAreExported(): Promise<void> {
   assert.equal(svgFiles.length, 1);
   assert.match(svgFiles[0] ?? "", /^mermaid-[0-9a-f]{16}\.svg$/);
   await configuration.update("diagramImageFormat", undefined);
+}
+
+/** Uses the document that `assertDiagramImagesAreExported` leaves. */
+async function assertFullHtmlIsExported(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const documentUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    "e2e-diagrams.md",
+  );
+  await showMarkdownDocument(documentUri);
+  assert.equal(await exportDiagramImages(), true);
+  const fragment = await copyActiveMarkdownGeneratedHtml({
+    expectedPattern: /<img src="e2e-diagrams\.assets/,
+  });
+
+  const targetUri = vscode.Uri.joinPath(workspaceFolder.uri, "e2e-page.html");
+  assert.equal(
+    await vscode.commands.executeCommand("md-hinagata.exportFullHtml", {
+      targetUri: targetUri.toString(),
+    }),
+    true,
+  );
+
+  // The page has the same CSS and content as the copied fragment. Without a
+  // heading, the title is the file name.
+  const page = await readFile(targetUri.fsPath, "utf8");
+  const [style, main] = fragment.split(/\n(?=<main )/);
+  assert.ok(style && main, fragment);
+  assert.match(
+    page,
+    /^<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">/,
+  );
+  assert.ok(
+    page.endsWith(
+      `<title>e2e-diagrams</title>\n${style}\n</head>\n<body>\n${main}\n</body>\n</html>\n`,
+    ),
+    page,
+  );
 }
 
 function exportDiagramImages(): Thenable<boolean | undefined> {

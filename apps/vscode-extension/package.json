@@ -112,6 +112,11 @@
         "category": "md-hinagata"
       },
       {
+        "command": "md-hinagata.exportFullHtml",
+        "title": "Export Full HTML",
+        "category": "md-hinagata"
+      },
+      {
         "command": "md-hinagata.selectTheme",
         "title": "Select Theme",
         "category": "md-hinagata"

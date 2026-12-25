@@ -39,6 +39,11 @@ export interface ThemePackage {
 export interface TransformOptions {
   sanitize?: boolean;
   allowRawHtml?: boolean;
+  /** Returns a complete HTML page instead of a fragment. */
+  fullDocument?: {
+    /** Page title for documents without a heading. */
+    fallbackTitle: string;
+  };
 }
 
 export interface TransformRequest {

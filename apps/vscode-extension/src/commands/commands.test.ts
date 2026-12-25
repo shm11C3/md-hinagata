@@ -79,10 +79,40 @@ describe("extension commands", () => {
       copyGeneratedHtml: "md-hinagata.copyGeneratedHtml",
       createThemeFromDefault: "md-hinagata.createThemeFromDefault",
       exportDiagramImages: "md-hinagata.exportDiagramImages",
+      exportFullHtml: "md-hinagata.exportFullHtml",
       openThemeFile: "md-hinagata.openThemeFile",
       openPreview: "md-hinagata.openPreview",
       selectTheme: "md-hinagata.selectTheme",
     });
+  });
+
+  it("registered Export Full HTML writes the page to the chosen file", async () => {
+    const markdown = createMutableDocument(
+      "file:///docs/article.md",
+      "markdown",
+      "# Title",
+    );
+    const runtime = createRegisteredCommandRuntime([markdown]);
+    registerCommandsWithApi(
+      runtime.vscode,
+      runtime.context,
+      createCommandDependencies(new DocumentStateService()).value,
+    );
+
+    await runtime.execute(COMMAND_IDS.exportFullHtml);
+    expect(runtime.messages).toEqual([`info:${MARKDOWN_REQUIRED_MESSAGE}`]);
+
+    runtime.setActiveDocument(markdown);
+    await runtime.execute(COMMAND_IDS.exportFullHtml);
+    await runtime.execute(COMMAND_IDS.exportFullHtml, {
+      targetUri: "file:///docs/given.html",
+    });
+
+    expect(runtime.saveDialogDefaults).toEqual(["file:///docs/article.html"]);
+    expect(runtime.writtenFiles).toEqual([
+      { content: "<!DOCTYPE html>", uri: "file:///docs/chosen.html" },
+      { content: "<!DOCTYPE html>", uri: "file:///docs/given.html" },
+    ]);
   });
 
   it("registered Open Preview refreshes the single visible Markdown target", async () => {
@@ -1990,6 +2020,8 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
   const clipboardWrites: string[] = [];
   const messages: string[] = [];
   const openedUris: string[] = [];
+  const saveDialogDefaults: (string | undefined)[] = [];
+  const writtenFiles: { content: string; uri: string }[] = [];
   const context = { subscriptions: [] };
   const windowApi = {
     activeTextEditor: undefined as { document: MutableDocument } | undefined,
@@ -2001,6 +2033,10 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     },
     showInputBox: async () => undefined,
     showQuickPick: async () => undefined,
+    showSaveDialog: async (options: { defaultUri?: MutableUri }) => {
+      saveDialogDefaults.push(options.defaultUri?.toString());
+      return createMutableUri("file:///docs/chosen.html");
+    },
     showTextDocument: async () => undefined,
     showWarningMessage: (message: string) => {
       messages.push(`warning:${message}`);
@@ -2061,6 +2097,14 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
 
         return true;
       },
+      fs: {
+        writeFile: async (uri: MutableUri, content: Uint8Array) => {
+          writtenFiles.push({
+            content: new TextDecoder().decode(content),
+            uri: uri.toString(),
+          });
+        },
+      },
       openTextDocument: async (uri: MutableUri) => {
         const uriString = uri.toString();
         openedUris.push(uriString);
@@ -2089,6 +2133,8 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     },
     messages,
     openedUris,
+    saveDialogDefaults,
+    writtenFiles,
     setActiveDocument: (document: MutableDocument | undefined) => {
       windowApi.activeTextEditor =
         document === undefined ? undefined : { document };
@@ -2134,6 +2180,10 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
             resolvedThemeId: "default",
           });
         },
+        transformFullDocument: async () => ({
+          html: "<!DOCTYPE html>",
+          pendingDiagramCount: 0,
+        }),
       },
       diagramImageService: {
         clearFailures: () => {},

@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+
+import type { FullDocumentResult } from "../services/documentTransformService.js";
+import {
+  type ExportFullHtmlOptions,
+  exportFullHtml,
+} from "./exportFullHtmlCommand.js";
+
+const URI = "file:///docs/%E8%A8%98%E4%BA%8B.v2.md";
+const TARGET = "file:///docs/page.html";
+const EXPORTED = "Full HTML exported.";
+
+describe("exportFullHtml", () => {
+  it("suggests a name next to the document and writes the page", async () => {
+    const harness = createHarness({ html: "<html>", pendingDiagramCount: 0 });
+
+    expect(await harness.run()).toBe(true);
+    expect(harness.events).toEqual([
+      "pick: /docs/記事.v2.html",
+      `transform: ${URI} 記事.v2`,
+      `write: ${TARGET} <html>`,
+      `info: ${EXPORTED}`,
+    ]);
+  });
+
+  it("suggests no location for untitled documents", async () => {
+    const harness = createHarness({ html: "<html>", pendingDiagramCount: 0 });
+
+    expect(await harness.run({ documentUri: "untitled:Untitled-1" })).toBe(
+      true,
+    );
+    expect(harness.events.slice(0, 2)).toEqual([
+      "pick: undefined",
+      "transform: untitled:Untitled-1 Untitled-1",
+    ]);
+  });
+
+  it("does nothing in untrusted workspaces or on cancel", async () => {
+    const untrusted = createHarness({ html: "", pendingDiagramCount: 0 });
+    expect(await untrusted.run({ isTrusted: false })).toBe(false);
+    expect(untrusted.events).toEqual([
+      "error: Trust this workspace before exporting HTML.",
+    ]);
+
+    const cancelled = createHarness({ html: "", pendingDiagramCount: 0 });
+    expect(await cancelled.run({ pickTarget: async () => undefined })).toBe(
+      false,
+    );
+    expect(cancelled.events).toEqual([]);
+  });
+
+  it("never overwrites the Markdown document", async () => {
+    const harness = createHarness({ html: "<html>", pendingDiagramCount: 0 });
+
+    expect(await harness.run({ pickTarget: async () => URI })).toBe(false);
+    expect(harness.events).toEqual([
+      "error: Choose another file. The Markdown document would be overwritten.",
+    ]);
+  });
+
+  it("writes nothing when the document is no longer current", async () => {
+    const harness = createHarness(undefined);
+
+    expect(await harness.run()).toBe(false);
+    expect(harness.events.at(-1)).toContain("error: The Markdown document");
+    expect(harness.events.join()).not.toContain("write:");
+  });
+
+  it("reports write errors", async () => {
+    const harness = createHarness({ html: "<html>", pendingDiagramCount: 0 });
+
+    expect(
+      await harness.run({
+        writeFile: async () => {
+          throw new Error("disk full");
+        },
+      }),
+    ).toBe(false);
+    expect(harness.events.at(-1)).toBe(
+      "error: Failed to export full HTML: disk full",
+    );
+  });
+
+  it("warns about diagrams without images", async () => {
+    const harness = createHarness({ html: "<html>", pendingDiagramCount: 1 });
+
+    expect(await harness.run()).toBe(true);
+    expect(harness.events.at(-1)).toBe(
+      `warning: ${EXPORTED} 1 diagram has no image and is shown as source. Run 'Export Diagram Images', then export again.`,
+    );
+  });
+
+  it.each([
+    ['<img src="article.assets/a.png">', "/other/page.html", true],
+    ['<a href="../guide.html">', "/other/page.html", true],
+    ['<img src="article.assets/a.png">', "/docs/page.html", false],
+    ['<a href="https://example.com">', "/other/page.html", false],
+    ['<a href="mailto:a@example.com">', "/other/page.html", false],
+    ['<a href="#title"><a href="/root"><a href="">', "/other/page.html", false],
+  ])("checks relative references: %s in %s", async (html, target, warns) => {
+    const harness = createHarness({ html, pendingDiagramCount: 0 });
+
+    await harness.run({ pickTarget: async () => `file://${target}` });
+    expect(harness.events.at(-1)?.startsWith("warning:")).toBe(warns);
+  });
+});
+
+function createHarness(result: FullDocumentResult | undefined) {
+  const events: string[] = [];
+  const notify = (kind: string) => (message: string) => {
+    events.push(`${kind}: ${message}`);
+  };
+  return {
+    events,
+    run: (options: Partial<ExportFullHtmlOptions> = {}) =>
+      exportFullHtml({
+        documentTransformService: {
+          transformFullDocument: async (uri, fallbackTitle) => {
+            events.push(`transform: ${uri} ${fallbackTitle}`);
+            return result;
+          },
+        },
+        documentUri: URI,
+        isTrusted: true,
+        notifier: {
+          showErrorMessage: notify("error"),
+          showInformationMessage: notify("info"),
+          showWarningMessage: notify("warning"),
+        },
+        pickTarget: async (defaultPath) => {
+          events.push(`pick: ${defaultPath}`);
+          return TARGET;
+        },
+        writeFile: async (targetUri, content) => {
+          events.push(`write: ${targetUri} ${content}`);
+        },
+        ...options,
+      }),
+  };
+}

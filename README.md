@@ -245,6 +245,7 @@ Supported interpolation examples:
 - Preview updates when Markdown changes.
 - Preview updates when theme files are saved.
 - Copy Generated HTML command.
+- Export Full HTML command.
 - Basic diagnostics for unknown themes and missing templates.
 - CSS output modes through `hinagata.cssMode`.
 - Paragraph line break modes through `hinagata.lineBreakMode`.
@@ -485,8 +486,6 @@ Tooling and export.
 - CI validation.
 - Batch export.
 - Open Generated HTML.
-- Full HTML export.
-- Table support.
 
 ### Later
 

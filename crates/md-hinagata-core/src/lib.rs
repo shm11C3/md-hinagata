@@ -23,7 +23,8 @@ pub use markdown::{
 };
 pub use theme::{ThemeManifest, ThemePackage, ThemeSource};
 pub use transform::{
-    CssOutputMode, TransformOptions, TransformRequest, TransformResponse, transform,
+    CssOutputMode, FullDocumentOptions, TransformOptions, TransformRequest, TransformResponse,
+    transform,
 };
 
 pub fn version() -> &'static str {

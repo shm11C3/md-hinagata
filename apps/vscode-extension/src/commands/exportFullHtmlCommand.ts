@@ -1,0 +1,120 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import type {
+  DocumentTransformService,
+  FullDocumentResult,
+} from "../services/documentTransformService.js";
+import { getErrorMessage } from "../utils/errors.js";
+import { getFileUriDirectory } from "../utils/uri.js";
+
+/** A `src` or `href` that depends on the location of the page. */
+const RELATIVE_REFERENCE_PATTERN =
+  /\s(?:src|href)="(?![a-z][a-z0-9+.-]*:|[/#"])/i;
+
+export interface ExportFullHtmlOptions {
+  documentTransformService: Pick<
+    DocumentTransformService,
+    "transformFullDocument"
+  >;
+  documentUri: string;
+  isTrusted: boolean;
+  notifier: {
+    showErrorMessage(message: string): unknown;
+    showInformationMessage(message: string): unknown;
+    showWarningMessage(message: string): unknown;
+  };
+  /** Asks where to save and resolves to a URI, or undefined on cancel. */
+  pickTarget(defaultPath: string | undefined): PromiseLike<string | undefined>;
+  writeFile(targetUri: string, content: string): PromiseLike<void>;
+}
+
+/** Saves the current document as a complete HTML page. */
+export async function exportFullHtml(
+  options: ExportFullHtmlOptions,
+): Promise<boolean> {
+  const { documentUri, notifier } = options;
+  if (!options.isTrusted) {
+    notifier.showErrorMessage("Trust this workspace before exporting HTML.");
+    return false;
+  }
+
+  try {
+    const documentPath = getDocumentPath(documentUri);
+    const targetUri = await options.pickTarget(
+      documentPath.dir === ""
+        ? undefined
+        : path.join(documentPath.dir, `${documentPath.name}.html`),
+    );
+    if (targetUri === undefined) {
+      return false;
+    }
+    if (targetUri === documentUri) {
+      notifier.showErrorMessage(
+        "Choose another file. The Markdown document would be overwritten.",
+      );
+      return false;
+    }
+
+    // Transforms after the dialog, so the page has the latest text.
+    const result = await options.documentTransformService.transformFullDocument(
+      documentUri,
+      documentPath.name,
+    );
+    if (result === undefined) {
+      notifier.showErrorMessage(
+        "The Markdown document changed or could not be transformed. Try again.",
+      );
+      return false;
+    }
+
+    await options.writeFile(targetUri, result.html);
+
+    const message = "Full HTML exported.";
+    const warnings = getWarnings(result, documentUri, targetUri);
+    if (warnings.length > 0) {
+      notifier.showWarningMessage([message, ...warnings].join(" "));
+    } else {
+      notifier.showInformationMessage(message);
+    }
+    return true;
+  } catch (error) {
+    notifier.showErrorMessage(
+      `Failed to export full HTML: ${getErrorMessage(error)}`,
+    );
+    return false;
+  }
+}
+
+function getWarnings(
+  { html, pendingDiagramCount }: FullDocumentResult,
+  documentUri: string,
+  targetUri: string,
+): string[] {
+  const warnings: string[] = [];
+  if (pendingDiagramCount > 0) {
+    warnings.push(
+      `${pendingDiagramCount} ${pendingDiagramCount === 1 ? "diagram has" : "diagrams have"} no image and ${pendingDiagramCount === 1 ? "is" : "are"} shown as source. Run 'Export Diagram Images', then export again.`,
+    );
+  }
+  if (
+    getFileUriDirectory(documentUri) !== getFileUriDirectory(targetUri) &&
+    RELATIVE_REFERENCE_PATTERN.test(html)
+  ) {
+    warnings.push(
+      "The page has relative links or images, which may not work from the new location.",
+    );
+  }
+  return warnings;
+}
+
+/** `dir` is empty for documents that are not files, such as untitled ones. */
+function getDocumentPath(documentUri: string): { dir: string; name: string } {
+  const isFile = getFileUriDirectory(documentUri) !== undefined;
+  const { dir, name } = path.parse(
+    isFile
+      ? fileURLToPath(documentUri)
+      : decodeURIComponent(documentUri.replace(/^[^:]*:/, "")),
+  );
+  return { dir: isFile ? dir : "", name };
+}
