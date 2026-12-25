@@ -230,6 +230,28 @@ describe("DiagramImageService", () => {
     ]);
   });
 
+  it("keeps the images of the latest refresh when refreshes overlap", async () => {
+    // Only images from the same session are removed, so "A" stays on disk.
+    const earlierSession = createService();
+    const older = await earlierSession.resolve(documentUri, diagrams("A"));
+    await storeAll(earlierSession, older.pending);
+    const service = createService();
+    const newer = await service.resolve(documentUri, diagrams("B"));
+    await storeAll(service, newer.pending);
+
+    // The older refresh reads more files, so it would finish last.
+    const [, latest] = await Promise.all([
+      service.resolve(documentUri, diagrams(...Array(50).fill("A"))),
+      service.resolve(documentUri, diagrams("B")),
+    ]);
+
+    const files = (await listAssets()) ?? [];
+    for (const { src } of latest.images) {
+      expect(files).toContain(path.basename(src));
+    }
+    expect(latest.images.length + latest.pending.length).toBe(1);
+  });
+
   it("removes only unused generated images on export", async () => {
     await mkdir(assetsDirectory());
     const unrelated = ["mermaid-notes.png", "photo.png"];

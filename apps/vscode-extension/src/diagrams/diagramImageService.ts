@@ -69,6 +69,7 @@ interface ImageLocation {
 export class DiagramImageService {
   /** Files that the latest version of each document refers to, by directory. */
   readonly #currentFiles = new Map<string, ReadonlySet<string>>();
+  #lastTask: Promise<unknown> = Promise.resolve();
   readonly #renderFailures = new Map<string, DiagramRenderFailure>();
   readonly #writeFailures = new Map<string, string>();
   /** Files written since activation, by directory. */
@@ -76,7 +77,55 @@ export class DiagramImageService {
 
   public constructor(private readonly options: DiagramImageServiceOptions) {}
 
-  public async resolve(
+  public resolve(
+    documentUri: string,
+    diagrams: readonly DiagramSource[],
+  ): Promise<DiagramImageResolution> {
+    return this.runInOrder(() => this.resolveNow(documentUri, diagrams));
+  }
+
+  /** Writes an image that the Preview rendered. `data` is not trusted. */
+  public storeImage(
+    documentUri: string,
+    format: DiagramImageFormat,
+    key: string,
+    data: string,
+  ): Promise<void> {
+    return this.runInOrder(() =>
+      this.storeImageNow(documentUri, format, key, data),
+    );
+  }
+
+  /** Remembers a failure, so the Preview does not try the same diagram again. */
+  public reportRenderFailure(key: string, failure: DiagramRenderFailure): void {
+    this.#renderFailures.set(key, failure);
+  }
+
+  /** Makes diagrams that failed to render or write eligible for a retry. */
+  public clearFailures(): void {
+    this.#renderFailures.clear();
+    this.#writeFailures.clear();
+  }
+
+  /**
+   * Removes generated images that no diagram in the current document refers
+   * to. Other files in the directory are never touched.
+   */
+  public removeUnusedImages(documentUri: string): Promise<number> {
+    return this.runInOrder(() => this.removeUnusedImagesNow(documentUri));
+  }
+
+  /**
+   * Runs file operations one at a time. Otherwise the cleanup of an older
+   * refresh could delete an image that a newer refresh has just found.
+   */
+  private runInOrder<T>(task: () => Promise<T>): Promise<T> {
+    const result = this.#lastTask.then(task);
+    this.#lastTask = result.catch(() => undefined);
+    return result;
+  }
+
+  private async resolveNow(
     documentUri: string,
     diagrams: readonly DiagramSource[],
   ): Promise<DiagramImageResolution> {
@@ -156,8 +205,7 @@ export class DiagramImageService {
     };
   }
 
-  /** Writes an image that the Preview rendered. `data` is not trusted. */
-  public async storeImage(
+  private async storeImageNow(
     documentUri: string,
     format: DiagramImageFormat,
     key: string,
@@ -182,22 +230,7 @@ export class DiagramImageService {
     await this.write(location, fileName, image);
   }
 
-  /** Remembers a failure, so the Preview does not try the same diagram again. */
-  public reportRenderFailure(key: string, failure: DiagramRenderFailure): void {
-    this.#renderFailures.set(key, failure);
-  }
-
-  /** Makes diagrams that failed to render or write eligible for a retry. */
-  public clearFailures(): void {
-    this.#renderFailures.clear();
-    this.#writeFailures.clear();
-  }
-
-  /**
-   * Removes generated images that no diagram in the current document refers
-   * to. Other files in the directory are never touched.
-   */
-  public async removeUnusedImages(documentUri: string): Promise<number> {
+  private async removeUnusedImagesNow(documentUri: string): Promise<number> {
     const location = getImageLocation(documentUri);
     const currentFiles =
       location === undefined
