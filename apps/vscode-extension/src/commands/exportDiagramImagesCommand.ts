@@ -48,14 +48,7 @@ export async function exportDiagramImages(
       return false;
     }
 
-    if (state.diagramImages === undefined) {
-      notifier.showInformationMessage(
-        "Set 'hinagata.diagrams: image' in the frontmatter to export diagram images.",
-      );
-      return false;
-    }
-
-    if (state.diagramImages.pending.length > 0) {
+    if ((state.diagramImages?.pending.length ?? 0) > 0) {
       // Only the Preview webview can render diagrams.
       options.openPreview();
       const finishedState = await waitForImages(
@@ -70,6 +63,14 @@ export async function exportDiagramImages(
         return false;
       }
       state = finishedState;
+    }
+
+    // Also covers an author who turns images off while the export is waiting.
+    if (state.diagramImages === undefined) {
+      notifier.showInformationMessage(
+        "Set 'hinagata.diagrams: image' in the frontmatter to export diagram images.",
+      );
+      return false;
     }
 
     const problems = state.diagnostics.filter(({ message }) =>
@@ -96,7 +97,10 @@ export async function exportDiagramImages(
   }
 }
 
-/** Resolves to undefined on timeout or when another document becomes active. */
+/**
+ * Waits until no diagram is pending. Resolves to undefined on timeout or when
+ * another document becomes active.
+ */
 function waitForImages(
   documentStateService: DocumentStateService,
   documentUri: string,
@@ -114,8 +118,7 @@ function waitForImages(
         finish(undefined);
       } else if (
         !state.isStale &&
-        state.diagramImages !== undefined &&
-        state.diagramImages.pending.length === 0
+        (state.diagramImages?.pending.length ?? 0) === 0
       ) {
         finish(state);
       }

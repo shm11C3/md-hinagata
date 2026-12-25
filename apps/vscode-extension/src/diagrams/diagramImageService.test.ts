@@ -245,11 +245,32 @@ describe("DiagramImageService", () => {
       service.resolve(documentUri, diagrams("B")),
     ]);
 
-    const files = (await listAssets()) ?? [];
-    for (const { src } of latest.images) {
-      expect(files).toContain(path.basename(src));
-    }
-    expect(latest.images.length + latest.pending.length).toBe(1);
+    expect(latest.pending).toEqual([]);
+    expect(latest.images).toHaveLength(1);
+    expect(await listAssets()).toContain(
+      path.basename(latest.images[0]?.src ?? ""),
+    );
+  });
+
+  it("keeps the images of documents that differ only in their extension", async () => {
+    const service = createService();
+    const markdownUri = documentUri.replace(/\.md$/, ".markdown");
+    const first = await service.resolve(documentUri, diagrams("A"));
+    await storeAll(service, first.pending);
+    const second = await service.resolve(markdownUri, diagrams("B"));
+    await service.storeImage(
+      markdownUri,
+      "png",
+      second.pending[0]?.key ?? "",
+      PNG,
+    );
+
+    const { images } = await service.resolve(markdownUri, diagrams("B"));
+    await service.removeUnusedImages(markdownUri);
+    expect(images[0]?.src).toMatch(
+      /^my%20%E8%A8%98%E4%BA%8B\.markdown\.assets\//,
+    );
+    expect(await listAssets()).toHaveLength(1);
   });
 
   it("removes only unused generated images on export", async () => {

@@ -43,6 +43,17 @@ describe("exportDiagramImages", () => {
     expect(harness.events.at(-1)).toContain("hinagata.diagrams: image");
   });
 
+  it("stops waiting when the document turns images off", async () => {
+    const harness = createHarness({ format: "png", pending: [PENDING] });
+    const result = harness.run();
+    await Promise.resolve();
+    harness.apply(undefined);
+
+    expect(await result).toBe(false);
+    expect(harness.events).not.toContain("remove unused");
+    expect(harness.events.at(-1)).toContain("hinagata.diagrams: image");
+  });
+
   it("keeps old images when a diagram fails", async () => {
     const harness = createHarness({ format: "png", pending: [] }, [
       "mermaid-render-failed: Diagram 1 could not be rendered.",

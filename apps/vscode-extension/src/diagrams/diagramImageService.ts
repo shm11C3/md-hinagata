@@ -57,7 +57,7 @@ interface ImageSize {
 }
 
 interface ImageLocation {
-  /** `{document}.assets` next to the document. */
+  /** `article.assets` next to `article.md`. */
   directory: string;
   directoryName: string;
 }
@@ -70,6 +70,8 @@ export class DiagramImageService {
   /** Files that the latest version of each document refers to, by directory. */
   readonly #currentFiles = new Map<string, ReadonlySet<string>>();
   #lastTask: Promise<unknown> = Promise.resolve();
+  /** The latest `resolve` call of each document. */
+  readonly #latestResolves = new Map<string, symbol>();
   readonly #renderFailures = new Map<string, DiagramRenderFailure>();
   readonly #writeFailures = new Map<string, string>();
   /** Files written since activation, by directory. */
@@ -81,7 +83,15 @@ export class DiagramImageService {
     documentUri: string,
     diagrams: readonly DiagramSource[],
   ): Promise<DiagramImageResolution> {
-    return this.runInOrder(() => this.resolveNow(documentUri, diagrams));
+    const call = Symbol();
+    this.#latestResolves.set(documentUri, call);
+    return this.runInOrder(() =>
+      this.resolveNow(
+        documentUri,
+        diagrams,
+        () => this.#latestResolves.get(documentUri) === call,
+      ),
+    );
   }
 
   /** Writes an image that the Preview rendered. `data` is not trusted. */
@@ -128,6 +138,7 @@ export class DiagramImageService {
   private async resolveNow(
     documentUri: string,
     diagrams: readonly DiagramSource[],
+    isLatest: () => boolean,
   ): Promise<DiagramImageResolution> {
     const format = this.options.getFormat(documentUri);
     if (!this.options.isTrusted()) {
@@ -193,7 +204,7 @@ export class DiagramImageService {
         source: "extension",
       });
     } else {
-      await this.removeOutdatedFiles(location.directory, files);
+      await this.removeOutdatedFiles(location.directory, files, isLatest);
     }
 
     return {
@@ -313,9 +324,14 @@ export class DiagramImageService {
   private async removeOutdatedFiles(
     directory: string,
     currentFiles: ReadonlySet<string>,
+    isLatest: () => boolean,
   ): Promise<void> {
     const writtenFiles = this.#writtenFiles.get(directory);
     for (const fileName of writtenFiles ?? []) {
+      // A newer version of the document may use the file again.
+      if (!isLatest()) {
+        return;
+      }
       if (!currentFiles.has(fileName)) {
         writtenFiles?.delete(fileName);
         await rm(path.join(directory, fileName), { force: true }).catch(
@@ -369,7 +385,9 @@ function getImageLocation(documentUri: string): ImageLocation | undefined {
     return undefined;
   }
 
-  const directoryName = `${path.parse(fileURLToPath(documentUri)).name}.assets`;
+  // Other extensions stay in the name, so that `article.md` and
+  // `article.markdown` do not share, and clean up, one directory.
+  const directoryName = `${path.basename(fileURLToPath(documentUri), ".md")}.assets`;
   return {
     directory: path.join(documentDirectory, directoryName),
     directoryName,

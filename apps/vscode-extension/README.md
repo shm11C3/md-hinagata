@@ -91,7 +91,8 @@ hinagata:
 ```
 
 - Open Preview to render the diagrams. Images are written to
-  `{document}.assets/` next to the Markdown file, and the generated HTML refers
+  `article.assets/` next to `article.md` (`article.markdown.assets/` for
+  `article.markdown`), and the generated HTML refers
   to them with a relative `<img src>`. Upload the images together with the HTML.
 - Unchanged diagrams are not rendered again. If Preview is closed, copied HTML
   uses the images that already exist and keeps the source of the others.

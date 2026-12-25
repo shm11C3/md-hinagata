@@ -1619,7 +1619,8 @@ Preview は active generated HTML に含まれる `<style>` tag と `style` 属�
   -> 再変換
 ```
 
-- 画像は `{document}.assets/mermaid-{hash}.png`（または `.svg`）に書き出す。hash は source、形式、倍率、
+- 画像は `{document}.assets/mermaid-{hash}.png`（または `.svg`）に書き出す。`{document}` は file 名から `.md` を
+  除いたもので、`.markdown` など他の拡張子は残す（同名の文書と directory を共有しないため）。hash は source、形式、倍率、
   mermaid の version から作るため、変わらない図は描画し直さない。
 - 描画は Preview Webview で動く `media/preview/diagramRenderer.ts` が行う。script は source を message で
   受け取り、表示中の HTML は読まない。mermaid の `securityLevel` は `strict` に固定する。
