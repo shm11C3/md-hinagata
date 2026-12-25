@@ -297,10 +297,17 @@ describe("DocumentTransformService.transformFullDocument", () => {
       { isTrusted: true } as never,
       {
         resolve: async () => ({
-          diagnostics: [],
+          diagnostics: [
+            {
+              message: "mermaid-render-failed: Diagram 2 failed.",
+              severity: "warning",
+              source: "extension",
+            },
+          ],
           format: "png",
           images,
-          pending: [{ key: "b", source: "B" }],
+          // A diagram that failed is not pending.
+          pending: [],
         }),
       } as never,
     );
@@ -314,8 +321,8 @@ describe("DocumentTransformService.transformFullDocument", () => {
     );
 
     expect(await service.transformFullDocument(URI, "doc")).toEqual({
+      diagramMessages: ["mermaid-render-failed: Diagram 2 failed."],
       html: "<!DOCTYPE html>",
-      pendingDiagramCount: 1,
     });
     expect(transform).toHaveBeenLastCalledWith({
       defaultThemeId: "default",
@@ -338,6 +345,23 @@ describe("DocumentTransformService.transformFullDocument", () => {
     expect(
       await service.transformFullDocument("file:///other.md", "other"),
     ).toBeUndefined();
+  });
+
+  it("returns nothing when the document is edited during the refresh", async () => {
+    const { service, stateService, transform } = createDocumentHarness(
+      undefined,
+      [],
+    );
+    transform.mockReset();
+    transform.mockResolvedValue(fragment);
+    // An earlier refresh leaves a result that must not be exported.
+    await service.refreshActiveDocument();
+    transform.mockImplementation(async () => {
+      stateService.updateMarkdown(URI, "# Edited");
+      return fragment;
+    });
+
+    expect(await service.transformFullDocument(URI, "doc")).toBeUndefined();
   });
 
   it("reports a failed transform", async () => {

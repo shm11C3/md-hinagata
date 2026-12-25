@@ -11,6 +11,7 @@ import type { WorkspaceTrustService } from "../services/workspaceTrustService.js
 import { isRecord } from "../utils/errors.js";
 import { getFileUriDirectory } from "../utils/uri.js";
 import {
+  getCurrentMarkdownDocumentUri,
   hasCurrentMarkdownDocument,
   MARKDOWN_REQUIRED_MESSAGE,
   openCurrentMarkdownDocument,
@@ -128,19 +129,30 @@ export function registerCommandsWithApi(
     vscodeApi.commands.registerCommand(
       COMMAND_IDS.exportFullHtml,
       (args: unknown) => {
-        if (
-          !prepareCurrentMarkdownDocument(
-            vscodeApi.window,
-            dependencies.documentStateService,
-          )
-        ) {
+        // Preview keeps its content while the dialog is open and on cancel.
+        const documentUri = getCurrentMarkdownDocumentUri(
+          vscodeApi.window,
+          dependencies.documentStateService,
+        );
+        if (documentUri === undefined) {
           vscodeApi.window.showInformationMessage(MARKDOWN_REQUIRED_MESSAGE);
           return undefined;
         }
 
         return exportFullHtml({
-          documentTransformService: dependencies.documentTransformService,
-          documentUri: dependencies.documentStateService.getState().uri ?? "",
+          documentTransformService: {
+            transformFullDocument: (uri, fallbackTitle) => {
+              prepareCurrentMarkdownDocument(
+                vscodeApi.window,
+                dependencies.documentStateService,
+              );
+              return dependencies.documentTransformService.transformFullDocument(
+                uri,
+                fallbackTitle,
+              );
+            },
+          },
+          documentUri,
           isTrusted: dependencies.workspaceTrustService.isTrusted,
           notifier: vscodeApi.window,
           pickTarget: async (defaultPath) => {

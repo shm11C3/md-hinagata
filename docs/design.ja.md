@@ -348,6 +348,14 @@ md-hinagata.selectTheme
 md-hinagata.createThemeFromDefault
 ```
 
+`0.3.0` までに追加した command。
+
+```txt
+md-hinagata.openThemeFile
+md-hinagata.exportDiagramImages
+md-hinagata.exportFullHtml
+```
+
 将来候補。
 
 ```txt

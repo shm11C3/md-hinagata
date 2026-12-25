@@ -115,6 +115,39 @@ describe("extension commands", () => {
     ]);
   });
 
+  it.each([
+    ["is cancelled", true],
+    ["is refused in an untrusted workspace", false],
+  ])(
+    "registered Export Full HTML keeps the Preview content when it %s",
+    async (_case, isTrusted) => {
+      const markdown = createMutableDocument(
+        "file:///docs/article.md",
+        "markdown",
+        "# Title",
+      );
+      const documentStateService = new DocumentStateService();
+      const runtime = createRegisteredCommandRuntime([markdown]);
+      registerCommandsWithApi(runtime.vscode, runtime.context, {
+        ...createCommandDependencies(documentStateService).value,
+        workspaceTrustService: { isTrusted } as never,
+      });
+      runtime.setActiveDocument(markdown);
+      runtime.saveDialog.isCancelled = true;
+      await runtime.execute(COMMAND_IDS.openPreview);
+      const before = documentStateService.getState();
+      expect(before.generatedHtml).not.toBe("");
+      const states: unknown[] = [];
+      documentStateService.subscribe((state) => states.push(state));
+
+      expect(await runtime.execute(COMMAND_IDS.exportFullHtml)).toBe(false);
+
+      expect(states).toEqual([]);
+      expect(documentStateService.getState()).toEqual(before);
+      expect(runtime.writtenFiles).toEqual([]);
+    },
+  );
+
   it("registered Open Preview refreshes the single visible Markdown target", async () => {
     const documentStateService = new DocumentStateService();
     const storedMarkdown = [
@@ -2020,6 +2053,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
   const clipboardWrites: string[] = [];
   const messages: string[] = [];
   const openedUris: string[] = [];
+  const saveDialog = { isCancelled: false };
   const saveDialogDefaults: (string | undefined)[] = [];
   const writtenFiles: { content: string; uri: string }[] = [];
   const context = { subscriptions: [] };
@@ -2035,7 +2069,9 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     showQuickPick: async () => undefined,
     showSaveDialog: async (options: { defaultUri?: MutableUri }) => {
       saveDialogDefaults.push(options.defaultUri?.toString());
-      return createMutableUri("file:///docs/chosen.html");
+      return saveDialog.isCancelled
+        ? undefined
+        : createMutableUri("file:///docs/chosen.html");
     },
     showTextDocument: async () => undefined,
     showWarningMessage: (message: string) => {
@@ -2133,6 +2169,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     },
     messages,
     openedUris,
+    saveDialog,
     saveDialogDefaults,
     writtenFiles,
     setActiveDocument: (document: MutableDocument | undefined) => {
@@ -2181,8 +2218,8 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
           });
         },
         transformFullDocument: async () => ({
+          diagramMessages: [],
           html: "<!DOCTYPE html>",
-          pendingDiagramCount: 0,
         }),
       },
       diagramImageService: {

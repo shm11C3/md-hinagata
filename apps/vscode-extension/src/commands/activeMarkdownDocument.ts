@@ -97,6 +97,22 @@ export function hasCurrentMarkdownDocument(
   );
 }
 
+/** Unlike `prepareCurrentMarkdownDocument`, leaves the state unchanged. */
+export function getCurrentMarkdownDocumentUri(
+  window: Pick<ActiveWindowLike, "activeTextEditor" | "visibleTextEditors">,
+  stateService: CurrentMarkdownStateService,
+): string | undefined {
+  const document =
+    getOptionalActiveMarkdownDocument(window) ??
+    getVisibleMarkdownDocument(window);
+  if (document !== undefined) {
+    return document.uri.toString();
+  }
+
+  const state = stateService.getState();
+  return isStoredMarkdownState(state) ? state.uri : undefined;
+}
+
 export async function openCurrentMarkdownDocument<
   TDocument extends TextDocumentLike = TextDocumentLike,
 >(

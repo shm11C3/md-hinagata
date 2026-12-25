@@ -1,7 +1,8 @@
 import type { DiagramImageService } from "../diagrams/diagramImageService.js";
-import type {
-  DocumentState,
-  DocumentStateService,
+import {
+  type DocumentState,
+  type DocumentStateService,
+  getMissingDiagramMessages,
 } from "../services/documentStateService.js";
 import { getErrorMessage } from "../utils/errors.js";
 
@@ -79,12 +80,10 @@ export async function exportDiagramImages(
       return false;
     }
 
-    const problems = state.diagnostics.filter(({ message }) =>
-      message.startsWith("mermaid-"),
-    );
+    const problems = getMissingDiagramMessages(state);
     if (problems.length > 0) {
       notifier.showWarningMessage(
-        `Some diagram images were not exported. ${problems.map(({ message }) => message).join(" ")}`,
+        `Some diagram images were not exported. ${problems.join(" ")}`,
       );
       return false;
     }

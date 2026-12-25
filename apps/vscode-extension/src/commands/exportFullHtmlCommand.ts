@@ -11,7 +11,7 @@ import { getFileUriDirectory } from "../utils/uri.js";
 
 /** A `src` or `href` that depends on the location of the page. */
 const RELATIVE_REFERENCE_PATTERN =
-  /\s(?:src|href)="(?![a-z][a-z0-9+.-]*:|[/#"])/i;
+  /\s(?:src|href)=(["'])(?![a-z][a-z0-9+.-]*:|[/#]|\1)/i;
 
 export interface ExportFullHtmlOptions {
   documentTransformService: Pick<
@@ -115,18 +115,16 @@ async function isSameFile(uri: string, otherUri: string): Promise<boolean> {
 }
 
 function getWarnings(
-  { html, pendingDiagramCount }: FullDocumentResult,
+  { diagramMessages, html }: FullDocumentResult,
   documentUri: string,
   targetUri: string,
 ): string[] {
   const warnings: string[] = [];
-  if (pendingDiagramCount > 0) {
-    warnings.push(
-      `${pendingDiagramCount} ${pendingDiagramCount === 1 ? "diagram has" : "diagrams have"} no image and ${pendingDiagramCount === 1 ? "is" : "are"} shown as source. Run 'Export Diagram Images', then export again.`,
-    );
+  if (diagramMessages.length > 0) {
+    warnings.push("Some diagrams are shown as source.", ...diagramMessages);
   }
   if (
-    getFileUriDirectory(documentUri) !== getFileUriDirectory(targetUri) &&
+    getDirectory(documentUri) !== getDirectory(targetUri) &&
     RELATIVE_REFERENCE_PATTERN.test(html)
   ) {
     warnings.push(
@@ -134,6 +132,11 @@ function getWarnings(
     );
   }
   return warnings;
+}
+
+/** A path for files, otherwise the URI up to the last slash. */
+function getDirectory(uri: string): string {
+  return getFileUriDirectory(uri) ?? uri.slice(0, uri.lastIndexOf("/") + 1);
 }
 
 /** `dir` is empty for documents that are not files, such as untitled ones. */

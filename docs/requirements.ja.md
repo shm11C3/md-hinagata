@@ -735,6 +735,8 @@ Disabled:
   custom template loading
   theme import
   raw HTML
+  diagram image export
+  full HTML export
 ```
 
 ### 9.3 Future security enhancements

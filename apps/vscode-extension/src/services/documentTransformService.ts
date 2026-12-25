@@ -4,9 +4,10 @@ import type {
 } from "../diagrams/diagramImageService.js";
 import { getFileUriDirectory } from "../utils/uri.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
-import type {
-  DocumentState,
-  DocumentStateService,
+import {
+  type DocumentState,
+  type DocumentStateService,
+  getMissingDiagramMessages,
 } from "./documentStateService.js";
 import type { ThemeResolution } from "./themeResolver.js";
 import type {
@@ -33,9 +34,9 @@ export interface DocumentTransformServiceLike {
 }
 
 export interface FullDocumentResult {
+  /** Why the page shows diagrams as source. Empty when all have an image. */
+  diagramMessages: readonly string[];
   html: string;
-  /** Diagrams that the page shows as source because they have no image. */
-  pendingDiagramCount: number;
 }
 
 export class DocumentTransformService {
@@ -170,8 +171,8 @@ export class DocumentTransformService {
       );
     }
     return {
+      diagramMessages: getMissingDiagramMessages(state),
       html,
-      pendingDiagramCount: state.diagramImages?.pending.length ?? 0,
     };
   }
 
