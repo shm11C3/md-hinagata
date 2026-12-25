@@ -913,38 +913,8 @@ project/
 
 ## 13. Future roadmap
 
-### 13.1 `0.2.0` candidate
-
-- Theme validation 強化。
-- VS Code Problems 連携。
-- `Open Generated HTML` panel。
-- CSS output modes（`none`、`separate`、`style-tag`、`inline`）。
-- `Create Missing Template`。
-- `Open theme.json` / `Open styles.css` の明確化。
-- User theme paths。
-- JSON Schema 補完。
-- Workspace Trust 本対応。
-- sanitize policy。
-- link / image 対応。
-
-### 13.2 `0.3.0` candidate
-
-- CLI。
-- CI validation。
-- batch export。
-- theme package import/export。
-- `.hinagata-theme` または `.md-hinagata-theme` の配布形式。
-- syntax highlight。
-
-### 13.3 `0.4.0+` candidate
-
-- Preview 要素クリックから template を開く。
-- Template variable inspector。
-- Markdown token inspector。
-- Design system preset。
-- Newsletter preset。
-- Tauri standalone app。
-- Web app。
+版ごとの計画は `README.ja.md` の「ロードマップ」を参照する。
+まだ Issue 化していない項目は `docs/tasks.ja.md` にまとめる。
 
 ---
 

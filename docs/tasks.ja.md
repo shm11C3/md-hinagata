@@ -42,9 +42,11 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 
 - `Validate Current Theme` command。
 - extension 側での `theme.json` schema validation。
+- `theme.json` への JSON Schema の自動適用（補完と検証）。
 - template variable validation と、未使用の required variable の warning。
 - VS Code Problems (`DiagnosticCollection`) 連携。
 - Missing template、invalid frontmatter、transform error のメッセージ改善。
+- theme ごとの sanitize policy。`sanitize` option は定義だけで、まだ何もしない。
 
 ### 2.4 Output
 
