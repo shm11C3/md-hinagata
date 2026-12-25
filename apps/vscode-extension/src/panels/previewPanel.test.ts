@@ -172,7 +172,7 @@ describe("PreviewPanel", () => {
       enableScripts: false,
       localResourceRoots: [],
     });
-    expect(panel.webview.html).not.toContain("<script");
+    expect(panel.webview.html).not.toMatch(/<script/i);
     expect(panel.webview.html).not.toContain("<base");
     expect(panel.webview.html).not.toContain("data:");
   });
@@ -205,7 +205,7 @@ describe("PreviewPanel", () => {
     const { html } = panel.webview;
     const nonce = /script-src 'nonce-([0-9a-f]+)';/.exec(html)?.[1];
     expect(nonce).toBeDefined();
-    expect(html.match(/<script[^>]*>/g)).toEqual([
+    expect(html.match(/<script[^>]*>/gi)).toEqual([
       `<script nonce="${nonce}" src="vscode-resource:/extension/dist/webview/diagram-renderer.js" defer>`,
       "<script>",
     ]);
