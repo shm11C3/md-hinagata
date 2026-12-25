@@ -3,8 +3,6 @@ reviews:
   auto_review:
     enabled: false
 
-  request_changes_workflow: false
-
   path_instructions:
     - path: "**/*.md"
       instructions: |

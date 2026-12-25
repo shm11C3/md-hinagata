@@ -114,10 +114,11 @@ GitHub does not require an approval, because the maintainer cannot approve
 their own PRs. Merge only when:
 
 - both reviews cover the latest commit, or later commits only address their
-  findings,
+  findings or update the generated changelog,
 - every review thread is resolved, and
 - every check has finished without failure, including checks that are not
-  required, such as the E2E smoke test.
+  required, such as the E2E smoke test. Checks do not start for the generated
+  changelog commit in a release PR. Close and reopen the PR to start them.
 
 When review comments arrive:
 
