@@ -18,7 +18,7 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 
 | テーマ | Issue |
 |---|---|
-| `.hinagata` template file format への移行 | #164, #165, #166, #167 |
+| `.hinagata` template file format への移行 | #164, #166 |
 | code block highlighting | #103, #104, #105, #106, #107 |
 
 ---

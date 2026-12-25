@@ -1,0 +1,38 @@
+{
+  "comments": { "blockComment": ["<!--", "-->"] },
+  "brackets": [["<!--", "-->"], ["{", "}"], ["(", ")"]],
+  "autoClosingPairs": [
+    { "open": "{", "close": "}" },
+    { "open": "[", "close": "]" },
+    { "open": "(", "close": ")" },
+    { "open": "'", "close": "'" },
+    { "open": "\"", "close": "\"" },
+    { "open": "<!--", "close": "-->", "notIn": ["comment", "string"] }
+  ],
+  "surroundingPairs": [
+    ["'", "'"],
+    ["\"", "\""],
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"],
+    ["<", ">"]
+  ],
+  "colorizedBracketPairs": [],
+  "onEnterRules": [
+    {
+      "beforeText": {
+        "pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\\b)[a-z][\\w:.-]*(?:[^'\"/>]|\"[^\"]*\"|'[^']*')*>[^<]*$",
+        "flags": "i"
+      },
+      "afterText": { "pattern": "^</[a-z][\\w:.-]*\\s*>", "flags": "i" },
+      "action": { "indent": "indentOutdent" }
+    },
+    {
+      "beforeText": {
+        "pattern": "<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\\b)[a-z][\\w:.-]*(?:[^'\"/>]|\"[^\"]*\"|'[^']*')*>[^<]*$",
+        "flags": "i"
+      },
+      "action": { "indent": "indent" }
+    }
+  ]
+}

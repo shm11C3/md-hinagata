@@ -27,6 +27,102 @@ export async function run(): Promise<void> {
   await assertCommandsUseLastMarkdownWhenNoEditorIsActive();
   await assertLargePreviewUpdatePerformance();
   await assertCreateThemeFromDefaultCommandRuns();
+  await assertTemplateLanguageHighlightsInterpolation();
+}
+
+interface CapturedToken {
+  /** Token text. */
+  c: string;
+  /** Space-separated scopes. */
+  t: string;
+}
+
+/**
+ * Checks tokens with the command that VS Code uses for its own grammar tests,
+ * so the template grammar runs on top of the real HTML grammar.
+ */
+async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const templateUri = vscode.Uri.file(
+    path.join(workspaceFolder.uri.fsPath, "language.hinagata"),
+  );
+  await writeFile(
+    templateUri.fsPath,
+    [
+      '<h2 id="{{id}}" class="日本 {{ level }}">',
+      "  {{{inner_html}}} \\{{literal}} \\{{{literal}}}",
+      "</h2>",
+      "{{#if condition}}",
+      "<!-- {{text}} -->",
+      "{{",
+      "  lang",
+      "  extra",
+      "}}",
+      "{{ } before }} {{ behind } }} {{ joined} }}",
+      "{{}} {{ }} {{{ }}} {{",
+      "}} {{{ inner }} }}}",
+      "<p>after</p>",
+    ].join("\n"),
+    "utf8",
+  );
+
+  const document = await vscode.workspace.openTextDocument(templateUri);
+  assert.equal(document.languageId, "hinagata");
+  await vscode.window.showTextDocument(document);
+
+  const tokens = await vscode.commands.executeCommand<CapturedToken[]>(
+    "_workbench.captureSyntaxTokens",
+    templateUri,
+  );
+  const assertToken = (
+    text: string,
+    includes: readonly string[],
+    excludes: readonly string[] = [],
+  ) => {
+    const candidates = tokens.filter((token) => token.c.trim() === text);
+    assert.ok(
+      candidates.some(
+        (token) =>
+          includes.every((scope) => token.t.includes(scope)) &&
+          excludes.every((scope) => !token.t.includes(scope)),
+      ),
+      `'${text}' should have ${includes.join(", ")} without ${excludes.join(", ") || "exclusions"}; got ${JSON.stringify(candidates)}.`,
+    );
+  };
+
+  const escaped = "meta.interpolation.escaped.hinagata";
+  const raw = "meta.interpolation.raw.hinagata";
+  assertToken("h2", ["entity.name.tag"]);
+  assertToken("class", ["entity.other.attribute-name"]);
+  assertToken("日本", ["string.quoted.double.html"], ["meta.interpolation"]);
+  assertToken("id", ["variable.other.hinagata", escaped, "string.quoted"]);
+  assertToken("level", ["variable.other.hinagata", escaped]);
+  assertToken("{{{", [raw], [escaped]);
+  assertToken("inner_html", ["variable.other.hinagata", raw], [escaped]);
+  assertToken("\\{{", ["constant.character.escape.hinagata"], [escaped]);
+  assertToken("\\{{{", ["constant.character.escape.hinagata"], [raw]);
+  assertToken("#if", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  assertToken("condition", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  assertToken("text", ["variable.other.hinagata", "comment.block"]);
+  assertToken("lang", ["variable.other.hinagata", escaped]);
+  assertToken("extra", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  // Stray braces before and after a name, and insertions without a name.
+  const countInvalid = (text: string, scope: string) =>
+    tokens.filter(
+      (token) =>
+        token.c.trim() === text &&
+        token.t.includes(scope) &&
+        token.t.includes("invalid.illegal.unsupported-syntax.hinagata"),
+    ).length;
+  assert.equal(countInvalid("}", escaped), 2);
+  assert.equal(countInvalid("}}", escaped), 3);
+  assert.equal(countInvalid("}}}", raw), 1);
+  assert.equal(countInvalid("}}", raw), 1);
+  assertToken("before", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  assertToken("behind", ["variable.other.hinagata", escaped]);
+  assertToken("joined}", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  assertToken("after", ["text.html.hinagata"], ["meta.interpolation"]);
 }
 
 function assertExtensionInstalled(): vscode.Extension<unknown> {

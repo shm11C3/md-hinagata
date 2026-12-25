@@ -40,9 +40,11 @@
     "LICENSE-MIT",
     "README.md",
     "dist/extension.js",
+    "language-configuration.json",
     "package.json",
     "resources/md-hinagata.png",
     "resources/md-hinagata.svg",
+    "syntaxes/hinagata.tmLanguage.json",
     "themes/**",
     "wasm/md_hinagata_wasm.js",
     "wasm/md_hinagata_wasm_bg.wasm",
@@ -63,6 +65,34 @@
     }
   },
   "contributes": {
+    "languages": [
+      {
+        "id": "hinagata",
+        "aliases": [
+          "md-hinagata Template",
+          "hinagata"
+        ],
+        "extensions": [
+          ".hinagata"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "hinagata",
+        "scopeName": "text.html.hinagata",
+        "path": "./syntaxes/hinagata.tmLanguage.json",
+        "embeddedLanguages": {
+          "text.html": "html",
+          "source.css": "css",
+          "source.js": "javascript"
+        },
+        "tokenTypes": {
+          "meta.tag string.quoted": "other"
+        }
+      }
+    ],
     "commands": [
       {
         "command": "md-hinagata.openPreview",

@@ -238,6 +238,7 @@ Supported interpolation examples:
 - Right-side themed preview Webview.
 - Rust transform core compiled to WASM.
 - Editable `.hinagata` theme templates using Template Interpolation.
+- Syntax highlighting for `.hinagata` template files.
 - Bundled `default` theme.
 - Workspace themes under `.md-hinagata/themes/{themeId}`.
 - Create Theme from Default command.
