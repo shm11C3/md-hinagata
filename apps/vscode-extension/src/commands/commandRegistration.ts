@@ -105,7 +105,7 @@ export function registerCommandsWithApi(
     }),
     vscodeApi.commands.registerCommand(COMMAND_IDS.exportDiagramImages, () => {
       if (
-        !prepareCurrentMarkdownDocument(
+        !hasCurrentMarkdownDocument(
           vscodeApi.window,
           dependencies.documentStateService,
         )
@@ -114,10 +114,19 @@ export function registerCommandsWithApi(
         return undefined;
       }
 
+      // An untrusted workspace refuses the export, so Preview must stay as is.
+      const { isTrusted } = dependencies.workspaceTrustService;
+      if (isTrusted) {
+        prepareCurrentMarkdownDocument(
+          vscodeApi.window,
+          dependencies.documentStateService,
+        );
+      }
+
       return exportDiagramImages({
         diagramImageService: dependencies.diagramImageService,
         documentStateService: dependencies.documentStateService,
-        isTrusted: dependencies.workspaceTrustService.isTrusted,
+        isTrusted,
         notifier: vscodeApi.window,
         openPreview: () => {
           dependencies.previewPanel.show();
