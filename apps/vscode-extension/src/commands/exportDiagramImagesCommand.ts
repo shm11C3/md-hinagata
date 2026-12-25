@@ -47,6 +47,12 @@ export async function exportDiagramImages(
       notifier.showErrorMessage("The current Markdown document has changed.");
       return false;
     }
+    if (state.isStale) {
+      notifier.showErrorMessage(
+        "The Markdown document changed or could not be transformed. Try again.",
+      );
+      return false;
+    }
 
     if ((state.diagramImages?.pending.length ?? 0) > 0) {
       // Only the Preview webview can render diagrams.

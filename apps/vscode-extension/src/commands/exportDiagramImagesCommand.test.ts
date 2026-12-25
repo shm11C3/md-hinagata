@@ -36,6 +36,16 @@ describe("exportDiagramImages", () => {
     expect(harness.events).not.toContain("open preview");
   });
 
+  it("does not report success for a document edited during the refresh", async () => {
+    const harness = createHarness({ format: "png", pending: [] });
+
+    expect(await harness.run({ editedDuringRefresh: true })).toBe(false);
+    expect(harness.events).toEqual([
+      "clear failures",
+      "error: The Markdown document changed or could not be transformed. Try again.",
+    ]);
+  });
+
   it("explains how to opt in", async () => {
     const harness = createHarness(undefined);
 
@@ -121,7 +131,14 @@ function createHarness(
     apply,
     documentStateService,
     events,
-    run: (options: { isTrusted?: boolean; timeoutMs?: number } = {}) =>
+    run: ({
+      editedDuringRefresh = false,
+      ...options
+    }: {
+      editedDuringRefresh?: boolean;
+      isTrusted?: boolean;
+      timeoutMs?: number;
+    } = {}) =>
       exportDiagramImages({
         diagramImageService: {
           clearFailures: () => {
@@ -142,7 +159,12 @@ function createHarness(
         openPreview: () => {
           events.push("open preview");
         },
-        refreshActiveDocument: async () => apply(diagramImages),
+        refreshActiveDocument: async () => {
+          const state = apply(diagramImages);
+          return editedDuringRefresh
+            ? documentStateService.updateMarkdown(URI, "edited")
+            : state;
+        },
         ...options,
       }),
   };

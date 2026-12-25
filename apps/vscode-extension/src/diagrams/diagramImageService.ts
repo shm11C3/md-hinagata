@@ -26,6 +26,8 @@ export const PNG_SCALE = 2;
 
 const IMAGE_FILE_PATTERN = /^mermaid-[0-9a-f]{16}\.(?:png|svg)$/;
 const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
+/** The IEND chunk, which ends every PNG. */
+const PNG_END = Buffer.from("0000000049454e44ae426082", "hex");
 const PNG_HEADER_LENGTH = 24;
 const SVG_SIZE_PATTERN = /^<svg [^>]* width="(\d+)" height="(\d+)"/;
 
@@ -353,20 +355,25 @@ async function readImageSize(
   }
 }
 
-/** Size in CSS pixels, or undefined when `image` is not a generated image. */
+/**
+ * Size in CSS pixels, or undefined when `image` is not a complete generated
+ * image, for example because a copy was interrupted.
+ */
 function getImageSize(
   image: Buffer,
   format: DiagramImageFormat,
 ): ImageSize | undefined {
   if (format === "svg") {
-    const match = SVG_SIZE_PATTERN.exec(image.toString("utf8"));
-    return match === null
+    const svg = image.toString("utf8");
+    const match = SVG_SIZE_PATTERN.exec(svg);
+    return match === null || !svg.trimEnd().endsWith("</svg>")
       ? undefined
       : { height: Number(match[2]), width: Number(match[1]) };
   }
 
   return image.length >= PNG_HEADER_LENGTH &&
-    image.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)
+    image.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) &&
+    image.subarray(-PNG_END.length).equals(PNG_END)
     ? {
         height: image.readUInt32BE(20) / PNG_SCALE,
         width: image.readUInt32BE(16) / PNG_SCALE,

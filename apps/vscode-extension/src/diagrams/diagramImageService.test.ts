@@ -14,9 +14,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DiagramImageFormat } from "../panels/previewMessages.js";
 import { DiagramImageService } from "./diagramImageService.js";
 
-/** The start of a 40 x 20 pixel PNG, which is 20 x 10 CSS pixels at 2x. */
+/** A black 40 x 20 pixel PNG, which is 20 x 10 CSS pixels at 2x. */
 const PNG = Buffer.from(
-  "89504e470d0a1a0a0000000d494844520000002800000014",
+  "89504e470d0a1a0a0000000d4948445200000028000000140100000000d73d42160000000c4944415478da6360181800000078000135336ea40000000049454e44ae426082",
   "hex",
 ).toString("base64");
 const SVG = '<svg id="x" width="20" height="10"></svg>';
@@ -273,6 +273,30 @@ describe("DiagramImageService", () => {
     expect(await listAssets()).toHaveLength(1);
   });
 
+  it.each([
+    ["png", 24],
+    ["svg", 40],
+  ] as const)("renders a truncated %s again", async (imageFormat, length) => {
+    format = imageFormat;
+    const service = createService();
+    const { pending } = await service.resolve(documentUri, diagrams("A"));
+    await storeAll(service, pending);
+    const [fileName = ""] = (await listAssets()) ?? [];
+    const filePath = path.join(assetsDirectory(), fileName);
+    const image = await readFile(filePath);
+    expect(image.length).toBeGreaterThan(length);
+    await writeFile(filePath, image.subarray(0, length));
+
+    const truncated = await service.resolve(documentUri, diagrams("A"));
+    expect(truncated.images).toEqual([]);
+    expect(truncated.pending).toEqual(pending);
+
+    await storeAll(service, truncated.pending);
+    expect(
+      (await service.resolve(documentUri, diagrams("A"))).images,
+    ).toHaveLength(1);
+  });
+
   it("removes only unused generated images on export", async () => {
     await mkdir(assetsDirectory());
     const unrelated = ["mermaid-notes.png", "photo.png"];
@@ -308,7 +332,12 @@ async function storeAll(
   pending: readonly { key: string }[],
 ): Promise<void> {
   for (const { key } of pending) {
-    await service.storeImage(documentUri, "png", key, PNG);
+    await service.storeImage(
+      documentUri,
+      format,
+      key,
+      format === "png" ? PNG : SVG,
+    );
   }
 }
 
