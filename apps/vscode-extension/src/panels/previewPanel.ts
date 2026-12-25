@@ -23,6 +23,12 @@ export const PREVIEW_BASE_OPTIONS = {
   localResourceRoots: [],
 } as const satisfies vscode.WebviewOptions;
 
+/**
+ * VS Code adds `img { max-width: 100% }` to webviews, which would distort wide
+ * images that have a `height` attribute. Any theme rule overrides this one.
+ */
+const PREVIEW_IMAGE_STYLE = ":where(img) { height: auto; }";
+
 export interface PreviewWebview {
   asWebviewUri(uri: vscode.Uri): vscode.Uri;
   cspSource: string;
@@ -170,6 +176,7 @@ export class PreviewPanel {
           : `${this.toWebviewUri(webview, path.dirname(imageDirectory))}/`,
       bodyHtml,
       cspSource: webview.cspSource,
+      inlineStyles: [PREVIEW_IMAGE_STYLE],
       script: needsRenderer
         ? {
             // PNG conversion draws each SVG through a `data:` URL.

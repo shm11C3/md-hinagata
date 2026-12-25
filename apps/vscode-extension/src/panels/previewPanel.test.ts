@@ -188,6 +188,7 @@ describe("PreviewPanel", () => {
     expect(panel.webview.html).toContain(
       '<base href="vscode-resource:/docs/">',
     );
+    expect(panel.webview.html).toContain(":where(img) { height: auto; }");
   });
 
   it("allows only the bundled script while diagrams need rendering", () => {
