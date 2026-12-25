@@ -40,6 +40,8 @@
     "LICENSE-MIT",
     "README.md",
     "dist/extension.js",
+    "dist/webview/diagram-renderer.LICENSES.txt",
+    "dist/webview/diagram-renderer.js",
     "language-configuration.json",
     "package.json",
     "resources/md-hinagata.png",
@@ -105,6 +107,11 @@
         "category": "md-hinagata"
       },
       {
+        "command": "md-hinagata.exportDiagramImages",
+        "title": "Export Diagram Images",
+        "category": "md-hinagata"
+      },
+      {
         "command": "md-hinagata.selectTheme",
         "title": "Select Theme",
         "category": "md-hinagata"
@@ -133,13 +140,32 @@
           "icon": "resources/md-hinagata.svg"
         }
       ]
+    },
+    "configuration": {
+      "title": "md-hinagata",
+      "properties": {
+        "md-hinagata.diagramImageFormat": {
+          "type": "string",
+          "enum": [
+            "png",
+            "svg"
+          ],
+          "enumDescriptions": [
+            "PNG at 2x scale. Most CMSs accept it.",
+            "SVG. Smaller and sharp at any size, but some CMSs reject it."
+          ],
+          "default": "png",
+          "scope": "resource",
+          "markdownDescription": "Image format for mermaid diagrams in documents that set `hinagata.diagrams: image`. Images are created while Preview is open."
+        }
+      }
     }
   },
   "scripts": {
     "bench": "vitest bench",
     "build": "node --experimental-strip-types ./esbuild.config.ts",
     "build:release": "node --experimental-strip-types ./esbuild.config.ts --release",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && tsc -p media/preview",
     "format": "pnpm --workspace-root exec biome format --write apps/vscode-extension",
     "lint": "pnpm --workspace-root exec biome check --error-on-warnings apps/vscode-extension",
     "test": "vitest run",
@@ -159,6 +185,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "mermaid": "13.0.0",
     "yaml": "^2.9.1"
   }
 }

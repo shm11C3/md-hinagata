@@ -5,13 +5,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { bench, describe } from "vitest";
-import type * as vscode from "vscode";
 
 import {
-  PREVIEW_PANEL_TITLE,
-  PreviewPanel,
-  type PreviewWebviewPanel,
-} from "../panels/previewPanel.js";
+  createPreviewHost,
+  createPreviewPanelFixture,
+} from "../../test/previewFixture.js";
+import { PREVIEW_PANEL_TITLE, PreviewPanel } from "../panels/previewPanel.js";
 import { createWebviewHtml } from "../utils/webviewHtml.js";
 import { DocumentStateService } from "./documentStateService.js";
 import { DocumentTransformService } from "./documentTransformService.js";
@@ -84,13 +83,12 @@ await resolver.resolveTheme("basic", workspaceOptions);
 await documentTransformService.refreshActiveDocument();
 
 const previewDocumentStateService = new DocumentStateService();
+let previewRunCount = 0;
 const previewPanelFixture = createPreviewPanelFixture();
-const previewPanel = new PreviewPanel(previewDocumentStateService, {
-  createPanel: () => previewPanelFixture,
-  revealPanel: (targetPanel) => {
-    targetPanel.reveal();
-  },
-});
+const previewPanel = new PreviewPanel(
+  previewDocumentStateService,
+  createPreviewHost(previewPanelFixture),
+);
 previewPanel.show();
 previewDocumentStateService.setActiveDocument({
   languageId: "markdown",
@@ -185,10 +183,12 @@ describe("Preview Webview HTML regeneration benchmarks", () => {
   bench(
     `rerender visible PreviewPanel with ${previewSectionCount}-section generated fragment`,
     () => {
+      // Unchanged HTML is not rendered again, so every run needs new content.
+      previewRunCount += 1;
       previewDocumentStateService.applyTransformResult({
         css: ".large-preview {}",
         diagnostics: [],
-        html: largePreviewHtml,
+        html: `${largePreviewHtml}<!-- ${previewRunCount} -->`,
         resolvedCssMode: "style-tag",
         resolvedLineBreakMode: "markdown",
         resolvedThemeId: "default",
@@ -278,22 +278,6 @@ function loadBenchmarkWasmModule(): WasmTransformModule | undefined {
 
   const require = createRequire(import.meta.url);
   return require(modulePath) as WasmTransformModule;
-}
-
-function createPreviewPanelFixture(): PreviewWebviewPanel {
-  return {
-    dispose: () => {},
-    onDidDispose: () => ({ dispose: () => {} }),
-    reveal: () => {},
-    webview: {
-      asWebviewUri: (_uri: vscode.Uri) =>
-        ({
-          toString: () => "vscode-resource:/preview/styles.css",
-        }) as vscode.Uri,
-      cspSource: "vscode-resource:",
-      html: "",
-    },
-  };
 }
 
 function createLargeMarkdown(

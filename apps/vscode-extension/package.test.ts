@@ -105,6 +105,8 @@ describe("extension manifest", () => {
       "LICENSE-MIT",
       "README.md",
       "dist/extension.js",
+      "dist/webview/diagram-renderer.LICENSES.txt",
+      "dist/webview/diagram-renderer.js",
       "language-configuration.json",
       "package.json",
       "resources/md-hinagata.png",
@@ -134,6 +136,7 @@ describe("extension manifest", () => {
     expect(contributedCommands).toEqual([
       COMMAND_IDS.openPreview,
       COMMAND_IDS.copyGeneratedHtml,
+      COMMAND_IDS.exportDiagramImages,
       COMMAND_IDS.selectTheme,
       COMMAND_IDS.createThemeFromDefault,
     ]);

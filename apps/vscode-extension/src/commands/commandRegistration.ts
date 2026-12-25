@@ -1,4 +1,5 @@
 import type * as vscode from "vscode";
+import type { DiagramImageService } from "../diagrams/diagramImageService.js";
 import type { PreviewPanel } from "../panels/previewPanel.js";
 import {
   createActiveDocumentSnapshot,
@@ -17,10 +18,15 @@ import {
 import { COMMAND_IDS } from "./commandIds.js";
 import { copyGeneratedHtml } from "./copyGeneratedHtmlCommand.js";
 import { createThemeFromDefault } from "./createThemeFromDefaultCommand.js";
+import { exportDiagramImages } from "./exportDiagramImagesCommand.js";
 import { openThemeFile } from "./openThemeFileCommand.js";
 import { selectTheme } from "./selectThemeCommand.js";
 
 export interface CommandDependencies {
+  diagramImageService: Pick<
+    DiagramImageService,
+    "clearFailures" | "removeUnusedImages"
+  >;
   documentStateService: DocumentStateService;
   documentTransformService: Pick<
     DocumentTransformService,
@@ -92,6 +98,29 @@ export function registerCommandsWithApi(
           );
           return dependencies.documentTransformService.refreshActiveDocument();
         },
+      });
+    }),
+    vscodeApi.commands.registerCommand(COMMAND_IDS.exportDiagramImages, () => {
+      if (
+        !prepareCurrentMarkdownDocument(
+          vscodeApi.window,
+          dependencies.documentStateService,
+        )
+      ) {
+        vscodeApi.window.showInformationMessage(MARKDOWN_REQUIRED_MESSAGE);
+        return undefined;
+      }
+
+      return exportDiagramImages({
+        diagramImageService: dependencies.diagramImageService,
+        documentStateService: dependencies.documentStateService,
+        isTrusted: dependencies.workspaceTrustService.isTrusted,
+        notifier: vscodeApi.window,
+        openPreview: () => {
+          dependencies.previewPanel.show();
+        },
+        refreshActiveDocument: () =>
+          dependencies.documentTransformService.refreshActiveDocument(),
       });
     }),
     vscodeApi.commands.registerCommand(

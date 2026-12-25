@@ -79,12 +79,37 @@ paragraphs:
 The transform does not use CSS `white-space` or Generated HTML formatting to
 implement these modes, so Preview and copied HTML share the same stable output.
 
+## Mermaid Diagram Images
+
+Fenced code blocks with the `mermaid` language appear as source by default. Set
+`hinagata.diagrams: image` to use images instead:
+
+```yaml
+hinagata:
+  theme: default
+  diagrams: image
+```
+
+- Open Preview to render the diagrams. Images are written to
+  `{document}.assets/` next to the Markdown file, and the generated HTML refers
+  to them with a relative `<img src>`. Upload the images together with the HTML.
+- Unchanged diagrams are not rendered again. If Preview is closed, copied HTML
+  uses the images that already exist and keeps the source of the others.
+- `md-hinagata: Export Diagram Images` creates all missing images and removes
+  generated images that the document no longer uses. Other files in the
+  directory are not touched.
+- The mermaid `accTitle` of a diagram becomes the `alt` text.
+- Images are PNG at 2x scale. Set `md-hinagata.diagramImageFormat` to `svg` if
+  your site accepts SVG.
+- Images are written only in trusted workspaces.
+
 ## Commands
 
 | Command                                  | What it does                                                                                |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `md-hinagata: Open Preview`              | Opens the themed HTML preview beside the current Markdown editor.                           |
 | `md-hinagata: Copy Generated HTML`       | Copies the generated HTML fragment for the current Markdown document.                       |
+| `md-hinagata: Export Diagram Images`     | Creates the diagram images of the current document and removes unused ones.                 |
 | `md-hinagata: Select Theme`              | Updates the current Markdown document's `hinagata.theme` frontmatter.                       |
 | `md-hinagata: Create Theme from Default` | Copies the bundled default theme into the current workspace and opens the new `theme.json`. |
 

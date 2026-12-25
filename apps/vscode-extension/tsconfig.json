@@ -12,6 +12,7 @@
     "noUnusedLocals": true,
     "outDir": "dist",
     "rootDir": ".",
+    "skipLibCheck": true,
     "strict": true,
     "target": "ES2023",
     "types": ["node", "vscode", "vitest/globals"],
@@ -23,5 +24,6 @@
     "test/**/*.ts",
     "*.config.ts",
     "*.test.ts"
-  ]
+  ],
+  "exclude": ["dist", "node_modules", "media/preview"]
 }

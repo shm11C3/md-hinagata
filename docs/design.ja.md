@@ -1341,6 +1341,8 @@ Template 例。
 <figure class="ms-diagram"><img src="{{src}}" alt="{{alt}}" width="{{width}}" height="{{height}}" /></figure>
 ```
 
+VS Code extension 側の描画は 9.4 に記載する。
+
 ### 7.5 Escape policy
 
 原則。
@@ -1600,6 +1602,41 @@ Preview は active generated HTML に含まれる `<style>` tag と `style` 属�
 
 現在の状態が stale の場合は、copy 前に再変換する。
 
+### 9.4 Diagram images
+
+`hinagata.diagrams: image` の文書では、次の順に処理する。
+
+```txt
+1回目の transform
+  -> TransformResponse.diagrams
+  -> DiagramImageService.resolve
+       既存の画像 -> DiagramImage
+       画像がない図 -> pending
+  -> 画像があれば diagramImages 付きで 2回目の transform
+  -> DocumentState (pending と画像 directory を含む)
+  -> Preview が pending の図を描画
+  -> DiagramImageService.storeImage
+  -> 再変換
+```
+
+- 画像は `{document}.assets/mermaid-{hash}.png`（または `.svg`）に書き出す。hash は source、形式、倍率、
+  mermaid の version から作るため、変わらない図は描画し直さない。
+- 描画は Preview Webview で動く `media/preview/diagramRenderer.ts` が行う。script は source を message で
+  受け取り、表示中の HTML は読まない。mermaid の `securityLevel` は `strict` に固定する。
+- Preview の設定は図の状態で変わる。
+
+| 状態 | `enableScripts` | `img-src` | `localResourceRoots` |
+|---|---|---|---|
+| 図の画像なし | `false` | Webview resource | なし |
+| 画像を表示 | `false` | Webview resource | 画像 directory |
+| 未描画の図あり | `true` | 上記と `data:` | 上記と `dist/webview` |
+
+- 相対 `src` は、文書の directory を指す `<base href>` で解決する。生成 HTML は書き換えない。
+- 描画または書き込みに失敗した図はソース表示のままにし、warning を出す。mermaid の message は図の source を
+  含むことがあるため、理由の種類と行番号だけを使う。失敗した図は export command を実行するまで再試行しない。
+- 編集中に作った古い版の画像は、その session で書き出したものだけを自動で削除する。それ以外の未使用画像は
+  export command が削除する。どちらも `mermaid-{hash}` の形式の file だけを対象にする。
+
 ---
 
 ## 10. Security 設計
@@ -1657,6 +1694,8 @@ Webview の `localResourceRoots` は必要最小限にする。
 extension media directory
 bundled theme assets directory
 ```
+
+Preview で図の画像を扱う場合の設定は 9.4 に記載する。
 
 `0.1.0` では theme assets は扱わない。したがって extension media のみに絞れる。
 

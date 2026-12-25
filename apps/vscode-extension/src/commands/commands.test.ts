@@ -78,6 +78,7 @@ describe("extension commands", () => {
     expect(COMMAND_IDS).toEqual({
       copyGeneratedHtml: "md-hinagata.copyGeneratedHtml",
       createThemeFromDefault: "md-hinagata.createThemeFromDefault",
+      exportDiagramImages: "md-hinagata.exportDiagramImages",
       openThemeFile: "md-hinagata.openThemeFile",
       openPreview: "md-hinagata.openPreview",
       selectTheme: "md-hinagata.selectTheme",
@@ -2133,6 +2134,10 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
             resolvedThemeId: "default",
           });
         },
+      },
+      diagramImageService: {
+        clearFailures: () => {},
+        removeUnusedImages: async () => 0,
       },
       previewPanel: {
         show: () => {

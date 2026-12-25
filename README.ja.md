@@ -251,7 +251,7 @@ h1, h2, h3, h4, h5, h6, p, hr, codeblock, blockquote, ul, ol, li, table, tr, th,
 
 GFMのテーブルは `table`、`tr`、`th`、`td` のテンプレートで描画します。`<thead>` と `<tbody>` は固定で出力されます。
 
-言語が `mermaid` のフェンスドコードブロックは、任意の `mermaid` テンプレートで描画します。たとえば mermaid.js を読み込むサイト向けに `<pre class="mermaid">{{code}}</pre>` を出力できます。このテンプレートがないテーマでは、これまでどおり `codeblock` で描画します。文書は `hinagata.diagrams: image` で図の画像化を有効にできます（既定は `source`）。その場合、変換コアは図のソースを返し、描画済みの画像を任意の `mermaid_image` テンプレートで出力します。VS Code拡張機能はまだ図を描画しません。
+言語が `mermaid` のフェンスドコードブロックは、任意の `mermaid` テンプレートで描画します。たとえば mermaid.js を読み込むサイト向けに `<pre class="mermaid">{{code}}</pre>` を出力できます。このテンプレートがないテーマでは、これまでどおり `codeblock` で描画します。文書は `hinagata.diagrams: image` で図の画像化を有効にできます（既定は `source`）。その場合、プレビューが同梱のmermaid.jsで図を描画し、文書の隣の `{文書名}.assets/` に画像を書き出します。生成HTMLは任意の `mermaid_image` テンプレート、または標準の `<img>` でその画像を参照します。詳しくは[拡張機能のREADME](apps/vscode-extension/README.md#mermaid-diagram-images)を参照してください。
 
 含まれない機能：
 
@@ -422,7 +422,9 @@ md-hinagataはMarkdown、HTML、CSS、およびテンプレートを扱うため
 - 生のHTML（Raw HTML）はデフォルトで無効。
 - ワークスペーステーマは信頼されたワークスペースでのみ許可。
 - WebviewのCSP（コンテンツセキュリティポリシー）を必須化。
-- Webviewのローカルリソースアクセスは拡張機能が管理するリソースに制限。
+- Webviewのローカルリソースアクセスは、拡張機能が管理するリソースと、図の画像を使う文書の画像ディレクトリに制限。
+- プレビューはスクリプトを実行しない。例外は、`hinagata.diagrams: image` の文書に未描画の図がある間だけ動く、同梱の図描画スクリプト。生成HTML内のスクリプトは実行されない。
+- 図の画像を書き出すのは、有効にした文書だけ、かつ信頼されたワークスペースだけ。
 - プレビューHTMLは一般的なブラウザページではなく、VS Code Webview内で表示。
 
 ## ロードマップ

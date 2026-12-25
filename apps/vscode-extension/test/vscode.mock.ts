@@ -226,6 +226,8 @@ export const window: WindowMock = {
 };
 
 interface WorkspaceMock {
+  getConfiguration: () => { get: (key: string) => unknown };
+  onDidChangeConfiguration: (listener: Listener<unknown>) => Disposable;
   readonly workspaceFolders: unknown;
   readonly isTrusted: boolean;
   openTextDocument: MockFn;
@@ -235,6 +237,8 @@ interface WorkspaceMock {
 }
 
 export const workspace: WorkspaceMock = {
+  getConfiguration: () => ({ get: () => undefined }),
+  onDidChangeConfiguration: createEmitter<unknown>().event,
   get workspaceFolders() {
     return state.workspaceFolders;
   },

@@ -284,7 +284,7 @@ The inline templates apply wherever the element appears, including inside each o
 
 GFM tables render through the `table`, `tr`, `th`, and `td` templates; `<thead>` and `<tbody>` are fixed wrappers.
 
-Fenced code blocks with the `mermaid` language render through the optional `mermaid` template, for example `<pre class="mermaid">{{code}}</pre>` for sites that load mermaid.js. Themes without it keep rendering these blocks through `codeblock`. Documents can opt in to diagram images with `hinagata.diagrams: image` (the default is `source`); the transform core then reports diagram sources and uses rendered images through the optional `mermaid_image` template. The VS Code extension does not render diagrams yet.
+Fenced code blocks with the `mermaid` language render through the optional `mermaid` template, for example `<pre class="mermaid">{{code}}</pre>` for sites that load mermaid.js. Themes without it keep rendering these blocks through `codeblock`. Documents can opt in to diagram images with `hinagata.diagrams: image` (the default is `source`). Preview then renders each diagram with the bundled mermaid.js, writes it to `{document}.assets/` next to the document, and the generated HTML references it through the optional `mermaid_image` template or a built-in `<img>`. See the [extension README](apps/vscode-extension/README.md#mermaid-diagram-images) for details.
 
 Not included:
 
@@ -460,7 +460,9 @@ Current defaults:
 - Raw HTML is disabled by default.
 - Workspace themes are allowed only in trusted workspaces.
 - Webview CSP is required.
-- Webview local resource access is restricted to extension-controlled resources.
+- Webview local resource access is restricted to extension-controlled resources and, for documents with diagram images, their image directory.
+- Preview runs no scripts, except the bundled diagram renderer while a document with `hinagata.diagrams: image` has diagrams to render. Scripts in generated HTML never run.
+- Diagram images are written only for documents that opt in, and only in trusted workspaces.
 - Preview HTML is rendered in a VS Code Webview rather than a general browser page.
 
 ## Roadmap
