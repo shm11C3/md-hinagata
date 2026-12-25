@@ -73,11 +73,21 @@ export interface ParsedFrontmatter {
   diagrams?: string;
 }
 
+/** One-based positions in UTF-16 code units. The end is exclusive. */
+export interface DiagnosticRange {
+  startLine: number;
+  startColumn: number;
+  endLine: number;
+  endColumn: number;
+}
+
 export interface TransformDiagnostic {
   severity: DiagnosticSeverity;
   code?: string;
   message: string;
   source?: DiagnosticSource;
+  /** Set for template errors: the position in the template file. */
+  range?: DiagnosticRange;
 }
 
 export interface TransformResponse {
