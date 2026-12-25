@@ -11,7 +11,7 @@ import { getFileUriDirectory } from "../utils/uri.js";
 
 /** A `src` or `href` that depends on the location of the page. */
 const RELATIVE_REFERENCE_PATTERN =
-  /\s(?:src|href)=(["'])(?![a-z][a-z0-9+.-]*:|[/#]|\1)/i;
+  /<[a-z][^<>]*\s(?:src|href)\s*=\s*["']?(?![a-z][a-z0-9+.-]*:|[/#"'\s>])/i;
 
 export interface ExportFullHtmlOptions {
   documentTransformService: Pick<

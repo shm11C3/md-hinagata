@@ -364,6 +364,24 @@ describe("DocumentTransformService.transformFullDocument", () => {
     expect(await service.transformFullDocument(URI, "doc")).toBeUndefined();
   });
 
+  it("does not fall back to another theme when the refresh fails", async () => {
+    const { service, transform } = createDocumentHarness(
+      { diagnostics: [], html: "<!DOCTYPE html>" },
+      [
+        {
+          diagnostics: [{ message: "WASM failed" }],
+          html: "",
+          resolvedThemeId: "default",
+        },
+      ],
+    );
+
+    await expect(service.transformFullDocument(URI, "doc")).rejects.toThrow(
+      "WASM failed",
+    );
+    expect(transform).toHaveBeenCalledTimes(1);
+  });
+
   it("reports a failed transform", async () => {
     const { service } = createDocumentHarness(
       { diagnostics: [{ message: "WASM failed" }], html: "" },

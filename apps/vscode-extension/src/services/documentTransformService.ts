@@ -159,17 +159,15 @@ export class DocumentTransformService {
     ) {
       return undefined;
     }
+    // Without a fragment the theme is unknown, and the page would silently use
+    // the default one.
+    assertTransformed(state.generatedHtml, state.diagnostics);
 
     const { diagnostics, html } = await this.transformService.transform({
       ...applied.request,
       options: { ...applied.request.options, fullDocument: { fallbackTitle } },
     });
-    if (html === "") {
-      throw new Error(
-        diagnostics.map(({ message }) => message).join(" ") ||
-          "The transform returned no HTML.",
-      );
-    }
+    assertTransformed(html, diagnostics);
     return {
       diagramMessages: getMissingDiagramMessages(state),
       html,
@@ -202,6 +200,19 @@ export class DocumentTransformService {
       state.status === "active" &&
       state.uri === source.uri &&
       state.markdown === source.markdown
+    );
+  }
+}
+
+/** Even an empty document has a root element, so only failures have no HTML. */
+function assertTransformed(
+  html: string,
+  diagnostics: readonly { message: string }[],
+): void {
+  if (html === "") {
+    throw new Error(
+      diagnostics.map(({ message }) => message).join(" ") ||
+        "The transform returned no HTML.",
     );
   }
 }
