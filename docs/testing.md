@@ -158,6 +158,14 @@ Preview and Copy Generated HTML must consume the same transformed HTML for all
 three modes. Do not validate the feature through CSS `white-space: pre-line`,
 because template or formatter newlines are not document content.
 
+For `hinagata.diagrams: image`, the E2E suite covers rendering, PNG and SVG
+files, reuse, cleanup, and scripts in Generated HTML. Verify by hand:
+
+- Preview shows each diagram as an image, and editing a diagram updates it.
+- A diagram with a syntax error keeps its source, and diagnostics show
+  `mermaid-render-failed` with the line.
+- In an untrusted workspace, diagrams stay source and no files are written.
+
 When a VS Code launch configuration for the basic example is present, use it for preview QA. The example workspace should make `.md-hinagata/themes/basic` available as a workspace theme, and opening the preview for `sample.md` should show generated content rather than the placeholder.
 
 ## 4. Commands
@@ -249,7 +257,7 @@ benchmark is needed and the local `wasm/` artifact is missing.
 
 The VS Code Extension Host E2E smoke test also records one real VS Code Preview
 update measurement for a generated 400-section Markdown document. Because
-Preview Webviews keep scripts disabled, this E2E timing measures command
+the Preview runs no scripts for this document, this E2E timing measures command
 execution through Webview HTML assignment and Preview tab visibility, not a
 Chromium paint-complete callback from inside the Webview.
 

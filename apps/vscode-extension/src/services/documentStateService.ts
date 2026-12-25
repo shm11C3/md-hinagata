@@ -1,5 +1,6 @@
 import type { Disposable } from "vscode";
 
+import type { DiagramImageResolution } from "../diagrams/diagramImageService.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
 import type { ThemeFileReference } from "./themeResolver.js";
 import type {
@@ -33,6 +34,8 @@ export interface DocumentState {
   currentTheme: string;
   currentThemeFiles: readonly ThemeFileReference[];
   diagnostics: readonly DiagnosticMessage[];
+  /** Set only for documents with `hinagata.diagrams: image`. */
+  diagramImages?: DiagramImageState;
   frontmatter?: ParsedFrontmatter;
   generatedHtml: string;
   isStale: boolean;
@@ -45,8 +48,14 @@ export interface DocumentState {
   uri?: string;
 }
 
+export type DiagramImageState = Pick<
+  DiagramImageResolution,
+  "directory" | "format" | "pending"
+>;
+
 export interface ApplyTransformOptions {
   diagnostics?: readonly DiagnosticMessage[];
+  diagramImages?: DiagramImageState;
   expectedUri?: string;
   themeFiles?: readonly ThemeFileReference[];
   transformedAt?: number;
@@ -81,6 +90,7 @@ export class DocumentStateService {
       css: undefined,
       currentThemeFiles: [],
       diagnostics: [],
+      diagramImages: undefined,
       frontmatter: undefined,
       generatedHtml: "",
       isStale: true,
@@ -138,6 +148,7 @@ export class DocumentStateService {
       currentTheme,
       currentThemeFiles: options.themeFiles ?? [],
       diagnostics,
+      diagramImages: options.diagramImages,
       frontmatter: result.frontmatter,
       generatedHtml: result.html,
       isStale: false,

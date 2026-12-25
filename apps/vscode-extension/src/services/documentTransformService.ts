@@ -1,3 +1,7 @@
+import type {
+  DiagramImageResolution,
+  DiagramImageService,
+} from "../diagrams/diagramImageService.js";
 import { getFileUriDirectory } from "../utils/uri.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
 import type {
@@ -6,6 +10,7 @@ import type {
 } from "./documentStateService.js";
 import type { ThemeResolution } from "./themeResolver.js";
 import type {
+  DiagramImage,
   ThemePackage,
   TransformRequest,
   TransformResponse,
@@ -36,6 +41,7 @@ export class DocumentTransformService {
     private readonly themeResolver: DocumentTransformThemeResolver,
     private readonly transformService: DocumentTransformServiceLike,
     private readonly workspaceTrustService: WorkspaceTrustService,
+    private readonly diagramImageService?: Pick<DiagramImageService, "resolve">,
   ) {}
 
   public async refreshActiveDocument(): Promise<DocumentState> {
@@ -68,9 +74,10 @@ export class DocumentTransformService {
       documentDirectory,
     );
 
+    let usedThemeIds = candidateThemeIds;
     let result = await this.transformWithThemeCandidates(
       source.markdown,
-      candidateThemeIds,
+      usedThemeIds,
       resolutions,
     );
     const frontmatterThemeId = readThemeId(result.frontmatter?.theme);
@@ -79,10 +86,7 @@ export class DocumentTransformService {
       frontmatterThemeId !== undefined &&
       !candidateThemeIds.includes(frontmatterThemeId)
     ) {
-      const nextCandidateThemeIds = uniqueThemeIds([
-        frontmatterThemeId,
-        ...candidateThemeIds,
-      ]);
+      usedThemeIds = uniqueThemeIds([frontmatterThemeId, ...candidateThemeIds]);
       await this.resolveThemeCandidates(
         [frontmatterThemeId],
         resolutions,
@@ -90,16 +94,38 @@ export class DocumentTransformService {
       );
       result = await this.transformWithThemeCandidates(
         source.markdown,
-        nextCandidateThemeIds,
+        usedThemeIds,
         resolutions,
       );
     }
 
-    if (
+    const isOutdated = () =>
       refreshSequence !== this.#refreshSequence ||
-      !this.isCurrentSource(source)
-    ) {
+      !this.isCurrentSource(source);
+    if (isOutdated()) {
       return this.documentStateService.getState();
+    }
+
+    let diagramImages: DiagramImageResolution | undefined;
+    if (
+      result.resolvedDiagramMode === "image" &&
+      this.diagramImageService !== undefined
+    ) {
+      diagramImages = await this.diagramImageService.resolve(
+        source.uri,
+        result.diagrams ?? [],
+      );
+      if (diagramImages.images.length > 0) {
+        result = await this.transformWithThemeCandidates(
+          source.markdown,
+          usedThemeIds,
+          resolutions,
+          diagramImages.images,
+        );
+      }
+      if (isOutdated()) {
+        return this.documentStateService.getState();
+      }
     }
 
     const diagnostics = collectResolutionDiagnostics(resolutions, {
@@ -108,7 +134,8 @@ export class DocumentTransformService {
     });
     const resolvedTheme = resolutions.get(result.resolvedThemeId)?.theme;
     return this.documentStateService.applyTransformResult(result, {
-      diagnostics,
+      diagnostics: [...diagnostics, ...(diagramImages?.diagnostics ?? [])],
+      diagramImages,
       expectedUri: source.uri,
       themeFiles: resolvedTheme?.files ?? [],
     });
@@ -138,9 +165,11 @@ export class DocumentTransformService {
     markdown: string,
     themeIds: readonly string[],
     resolutions: ReadonlyMap<string, ThemeResolution>,
+    diagramImages?: readonly DiagramImage[],
   ): Promise<TransformResponse> {
     return this.transformService.transform({
       defaultThemeId: DEFAULT_THEME_ID,
+      ...(diagramImages === undefined ? {} : { diagramImages }),
       markdown,
       options: TRANSFORM_OPTIONS,
       themes: createThemePackages(themeIds, resolutions),

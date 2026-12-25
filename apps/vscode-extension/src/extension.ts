@@ -1,8 +1,13 @@
+import path from "node:path";
+import mermaidPackage from "mermaid/package.json" with { type: "json" };
 import * as vscode from "vscode";
 
 import { registerCommands } from "./commands/index.js";
+import { DiagramImageService } from "./diagrams/diagramImageService.js";
 import { registerFrontmatterCompletionProvider } from "./frontmatter/frontmatterCompletionProvider.js";
+import type { DiagramImageFormat } from "./panels/previewMessages.js";
 import {
+  PREVIEW_BASE_OPTIONS,
   PREVIEW_PANEL_TITLE,
   PREVIEW_PANEL_VIEW_TYPE,
   PreviewPanel,
@@ -24,6 +29,8 @@ import {
   ThemeEditorViewProvider,
 } from "./views/themeEditorViewProvider.js";
 
+const DIAGRAM_IMAGE_FORMAT_SETTING = "md-hinagata.diagramImageFormat";
+
 export function activate(context: vscode.ExtensionContext): void {
   const documentStateService = new DocumentStateService();
   const diagnosticsService = new DiagnosticsService();
@@ -36,12 +43,21 @@ export function activate(context: vscode.ExtensionContext): void {
   const workspaceTrustService = new WorkspaceTrustService(
     () => vscode.workspace.isTrusted,
   );
+  const diagramImageService = new DiagramImageService({
+    getFormat: readDiagramImageFormat,
+    isTrusted: () => workspaceTrustService.isTrusted,
+    rendererVersion: mermaidPackage.version,
+  });
   const documentTransformService = new DocumentTransformService(
     documentStateService,
     themeResolver,
     transformService,
     workspaceTrustService,
+    diagramImageService,
   );
+  const refreshActiveDocument = (): void => {
+    void documentTransformService.refreshActiveDocument();
+  };
   const previewPanel = new PreviewPanel(documentStateService, {
     createPanel: () =>
       vscode.window.createWebviewPanel(
@@ -49,11 +65,25 @@ export function activate(context: vscode.ExtensionContext): void {
         PREVIEW_PANEL_TITLE,
         vscode.ViewColumn.Beside,
         {
-          enableScripts: false,
-          localResourceRoots: [],
+          ...PREVIEW_BASE_OPTIONS,
           retainContextWhenHidden: true,
         },
       ),
+    diagrams: {
+      refresh: refreshActiveDocument,
+      reportRenderFailure: (key, failure) => {
+        diagramImageService.reportRenderFailure(key, failure);
+      },
+      storeImage: (documentUri, format, key, data) =>
+        diagramImageService.storeImage(documentUri, format, key, data),
+    },
+    fileUri: (fsPath) => vscode.Uri.file(fsPath),
+    rendererScriptPath: path.join(
+      context.extensionUri.fsPath,
+      "dist",
+      "webview",
+      "diagram-renderer.js",
+    ),
     revealPanel: (panel) => {
       panel.reveal(vscode.ViewColumn.Beside);
     },
@@ -65,6 +95,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   registerCommands(context, {
+    diagramImageService,
     documentStateService,
     documentTransformService,
     previewPanel,
@@ -76,11 +107,8 @@ export function activate(context: vscode.ExtensionContext): void {
     workspaceTrustService,
   });
   updateActiveEditorState(documentStateService, vscode.window.activeTextEditor);
-  void documentTransformService.refreshActiveDocument();
+  refreshActiveDocument();
 
-  const refreshActiveDocument = (): void => {
-    void documentTransformService.refreshActiveDocument();
-  };
   const debouncedRefreshActiveDocument = debounce(refreshActiveDocument, 150);
   const themeFileRefreshService = new ThemeFileRefreshService(
     documentStateService,
@@ -105,6 +133,11 @@ export function activate(context: vscode.ExtensionContext): void {
       );
       debouncedRefreshActiveDocument();
     }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration(DIAGRAM_IMAGE_FORMAT_SETTING)) {
+        refreshActiveDocument();
+      }
+    }),
     vscode.workspace.onDidSaveTextDocument((document) => {
       themeFileRefreshService.refreshIfCurrentThemeFile(document);
     }),
@@ -123,6 +156,13 @@ export function activate(context: vscode.ExtensionContext): void {
 }
 
 export function deactivate(): void {}
+
+function readDiagramImageFormat(documentUri: string): DiagramImageFormat {
+  const format = vscode.workspace
+    .getConfiguration(undefined, vscode.Uri.parse(documentUri))
+    .get<string>(DIAGRAM_IMAGE_FORMAT_SETTING);
+  return format === "svg" ? "svg" : "png";
+}
 
 function isActiveMarkdownDocumentChange(
   documentStateService: DocumentStateService,

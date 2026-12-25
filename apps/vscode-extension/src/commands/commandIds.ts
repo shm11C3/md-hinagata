@@ -1,6 +1,7 @@
 export const COMMAND_IDS = {
   copyGeneratedHtml: "md-hinagata.copyGeneratedHtml",
   createThemeFromDefault: "md-hinagata.createThemeFromDefault",
+  exportDiagramImages: "md-hinagata.exportDiagramImages",
   openThemeFile: "md-hinagata.openThemeFile",
   openPreview: "md-hinagata.openPreview",
   selectTheme: "md-hinagata.selectTheme",

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import * as vscode from "vscode";
@@ -9,6 +9,7 @@ const COMMAND_IDS = [
   "md-hinagata.copyGeneratedHtml",
   "md-hinagata.selectTheme",
   "md-hinagata.createThemeFromDefault",
+  "md-hinagata.exportDiagramImages",
 ] as const;
 
 const PREVIEW_PANEL_TITLE = "md-hinagata Preview";
@@ -28,6 +29,7 @@ export async function run(): Promise<void> {
   await assertLargePreviewUpdatePerformance();
   await assertCreateThemeFromDefaultCommandRuns();
   await assertTemplateLanguageHighlightsInterpolation();
+  await assertDiagramImagesAreExported();
 }
 
 interface CapturedToken {
@@ -508,6 +510,124 @@ async function assertCreateThemeFromDefaultCommandRuns(): Promise<void> {
   });
   assert.match(generatedHtml, /mh-heading--h1/);
   assert.match(generatedHtml, /mh-codeblock/);
+}
+
+async function assertDiagramImagesAreExported(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const workspaceRoot = workspaceFolder.uri.fsPath;
+
+  // Preview must never run scripts from Generated HTML. The webview API can be
+  // acquired only once, so if one of these ran, the bundled renderer could not
+  // start and no image would be created.
+  const themeTemplatePath = path.join(
+    workspaceRoot,
+    ".md-hinagata/themes/e2e-theme/templates/p.hinagata",
+  );
+  await writeFile(
+    themeTemplatePath,
+    `${await readFile(themeTemplatePath, "utf8")}
+<script>acquireVsCodeApi();</script>
+<img src="missing.png" alt="" onerror="acquireVsCodeApi()">
+`,
+    "utf8",
+  );
+
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  const sourceUri = await writeDiagramDocument("e2e-diagram-source.md", "");
+  await showMarkdownDocument(sourceUri);
+  assert.equal(await exportDiagramImages(), false);
+  await copyActiveMarkdownGeneratedHtml({ expectedPattern: /accTitle/ });
+
+  const imageUri = await writeDiagramDocument(
+    "e2e-diagrams.md",
+    "  diagrams: image\n",
+  );
+  await showMarkdownDocument(imageUri);
+  const sourceHtml = await copyActiveMarkdownGeneratedHtml({
+    expectedPattern: /accTitle/,
+  });
+  assert.match(sourceHtml, /<script>acquireVsCodeApi\(\);<\/script>/);
+  assert.deepEqual(await listDiagramFiles(workspaceRoot), []);
+
+  assert.equal(await exportDiagramImages(), true);
+  const [pngName, ...otherFiles] = await listDiagramFiles(workspaceRoot);
+  assert.ok(pngName, "export should write an image.");
+  assert.deepEqual(otherFiles, []);
+  assert.match(pngName, /^mermaid-[0-9a-f]{16}\.png$/);
+  const pngPath = path.join(workspaceRoot, "e2e-diagrams.assets", pngName);
+  const png = await readFile(pngPath);
+  assert.equal(png.subarray(1, 4).toString("latin1"), "PNG");
+  const width = png.readUInt32BE(16) / 2;
+  const height = png.readUInt32BE(20) / 2;
+
+  await showMarkdownDocument(imageUri);
+  const imageHtml = await copyActiveMarkdownGeneratedHtml({
+    expectedPattern: /<img src="e2e-diagrams\.assets/,
+  });
+  assert.ok(
+    imageHtml.includes(
+      `<img src="e2e-diagrams.assets/${pngName}" alt="ログインの流れ" width="${width}" height="${height}"`,
+    ),
+    imageHtml,
+  );
+  assert.doesNotMatch(imageHtml, /accTitle/);
+
+  const { mtimeMs } = await stat(pngPath);
+  assert.equal(await exportDiagramImages(), true);
+  assert.equal((await stat(pngPath)).mtimeMs, mtimeMs);
+
+  // Another format replaces the image that the document no longer uses.
+  const configuration = vscode.workspace.getConfiguration("md-hinagata");
+  await configuration.update("diagramImageFormat", "svg");
+  await showMarkdownDocument(imageUri);
+  assert.equal(await exportDiagramImages(), true);
+  const svgFiles = await listDiagramFiles(workspaceRoot);
+  assert.equal(svgFiles.length, 1);
+  assert.match(svgFiles[0] ?? "", /^mermaid-[0-9a-f]{16}\.svg$/);
+  await configuration.update("diagramImageFormat", undefined);
+}
+
+function exportDiagramImages(): Thenable<boolean | undefined> {
+  return vscode.commands.executeCommand<boolean>(
+    "md-hinagata.exportDiagramImages",
+  );
+}
+
+async function writeDiagramDocument(
+  fileName: string,
+  frontmatterLine: string,
+): Promise<vscode.Uri> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const uri = vscode.Uri.file(path.join(workspaceFolder.uri.fsPath, fileName));
+  await writeFile(
+    uri.fsPath,
+    `---
+hinagata:
+  theme: e2e-theme
+${frontmatterLine}---
+
+Paragraph
+
+\`\`\`mermaid
+graph TD
+  accTitle: ログインの流れ
+  A[ログイン] -->|成功| B[Dashboard]
+  A -->|失敗| C[エラー表示]
+\`\`\`
+`,
+    "utf8",
+  );
+  return uri;
+}
+
+async function listDiagramFiles(workspaceRoot: string): Promise<string[]> {
+  try {
+    return await readdir(path.join(workspaceRoot, "e2e-diagrams.assets"));
+  } catch {
+    return [];
+  }
 }
 
 async function assertLargePreviewUpdatePerformance(): Promise<void> {

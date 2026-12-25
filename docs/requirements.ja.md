@@ -507,6 +507,7 @@ Markdown 本文の編集は VS Code 標準エディタに任せる。独自 Mark
 |---|---|
 | `md-hinagata: Open Preview` | 現在の Markdown の Themed Preview を開く。 |
 | `md-hinagata: Copy Generated HTML` | 現在の生成 HTML fragment をコピーする。 |
+| `md-hinagata: Export Diagram Images` | `hinagata.diagrams: image` の文書の図をすべて画像に書き出し、使われなくなった画像を削除する。 |
 | `md-hinagata: Select Theme` | 現在の Markdown の `hinagata.theme` を更新する。 |
 | `md-hinagata: Create Theme from Default` | bundled default theme を複製し、workspace theme を作成する。 |
 
@@ -710,7 +711,8 @@ md-hinagata は Markdown、HTML、CSS、template を扱うため、セキュリ�
 - raw HTML は default off。
 - Preview Webview に CSP を設定する。
 - Preview Webview では generated HTML の `<style>` tag と `style` 属性を反映する。
-- Webview の `enableScripts` は必要最小限にする。
+- Webview の `enableScripts` は必要最小限にする。Preview で有効にするのは、`hinagata.diagrams: image` の文書に未描画の図がある間だけとし、nonce 付きの同梱 script 1つだけを実行する。
+- 図の画像は、`hinagata.diagrams: image` を指定した文書について、trusted workspace でのみ書き出す。
 - `localResourceRoots` を必要な resource directory に制限する。
 - Workspace theme は trusted workspace のみで有効にする。
 - Untrusted workspace では bundled theme のみを使用する。
@@ -862,6 +864,10 @@ project/
 | `unsupported-line-break-mode` | warning | lineBreakMode が未対応のため `markdown` に fallback した。 |
 | `unsupported-diagram-mode` | warning | `hinagata.diagrams` が未対応のため `source` に fallback した。 |
 | `invalid-diagram-image` | warning | `diagramImages` の `src` が空か安全でない scheme のため、図のソース表示に fallback した。 |
+| `mermaid-render-failed` | warning | 図を描画できないため、ソース表示に fallback した（extension）。 |
+| `mermaid-image-write-failed` | warning | 図の画像を書き込めないため、ソース表示に fallback した（extension）。 |
+| `mermaid-not-rendered` | info | まだ画像がない図の数（extension）。 |
+| `mermaid-images-unavailable` | info | untrusted workspace または未保存の文書のため、画像を使えない（extension）。 |
 
 ### 11.2 表示場所
 

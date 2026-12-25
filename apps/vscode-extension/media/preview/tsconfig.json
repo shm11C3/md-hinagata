@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "lib": ["ES2023", "DOM"],
+    "noEmit": true,
+    "rootDir": "../..",
+    "types": []
+  },
+  "include": ["diagramRenderer.ts", "mermaidDiagram.test.ts"],
+  "exclude": []
+}

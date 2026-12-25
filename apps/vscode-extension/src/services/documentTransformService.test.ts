@@ -26,6 +26,7 @@ function createHarness(options: {
   states: unknown[];
   resolutions: Record<string, ReturnType<typeof resolution>>;
   transformResults: unknown[];
+  diagramImageService?: { resolve: unknown };
 }) {
   const getState = vi.fn();
   for (const state of options.states) {
@@ -63,6 +64,7 @@ function createHarness(options: {
     themeResolver as never,
     transformService as never,
     workspaceTrustService as never,
+    options.diagramImageService as never,
   );
 
   return {
@@ -195,5 +197,68 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
     expect(harness.applyTransformResult).toHaveBeenCalledTimes(1);
     expect(first).toBeDefined();
     expect(second).toBeDefined();
+  });
+
+  it("transforms again with the diagram images that exist", async () => {
+    const state = activeState("# Title");
+    const diagrams = [{ index: 0, source: "graph TD" }];
+    const images = [{ ...diagrams[0], src: "doc.assets/mermaid-1.png" }];
+    const pending = [{ key: "k", source: "graph LR" }];
+    const info = { message: "mermaid-not-rendered", source: "extension" };
+    const result = { resolvedDiagramMode: "image", resolvedThemeId: "default" };
+    const resolve = vi.fn(async () => ({
+      diagnostics: [info],
+      directory: "/doc.assets",
+      format: "png",
+      images,
+      pending,
+    }));
+    const harness = createHarness({
+      states: [state],
+      resolutions: { default: resolution("default") },
+      transformResults: [
+        { ...result, diagrams, html: "source" },
+        { ...result, diagrams, html: "image" },
+      ],
+      diagramImageService: { resolve },
+    });
+
+    await harness.service.refreshActiveDocument();
+
+    expect(resolve).toHaveBeenCalledWith("file:///doc.md", diagrams);
+    expect(harness.transform).toHaveBeenCalledTimes(2);
+    expect(harness.transform.mock.calls[0]?.[0]).not.toHaveProperty(
+      "diagramImages",
+    );
+    expect(harness.transform.mock.calls[1]?.[0]).toMatchObject({
+      diagramImages: images,
+    });
+    const [applied, meta] = harness.applyTransformResult.mock.calls[0];
+    expect(applied.html).toBe("image");
+    expect(meta.diagnostics).toContainEqual(info);
+    expect(meta.diagramImages).toMatchObject({
+      directory: "/doc.assets",
+      pending,
+    });
+  });
+
+  it("does not touch diagram images for documents that do not opt in", async () => {
+    const state = activeState("# Title");
+    const resolve = vi.fn();
+    const harness = createHarness({
+      states: [state],
+      resolutions: { default: resolution("default") },
+      transformResults: [
+        { resolvedDiagramMode: "source", resolvedThemeId: "default" },
+      ],
+      diagramImageService: { resolve },
+    });
+
+    await harness.service.refreshActiveDocument();
+
+    expect(resolve).not.toHaveBeenCalled();
+    expect(harness.transform).toHaveBeenCalledTimes(1);
+    const [, meta] = harness.applyTransformResult.mock.calls[0];
+    expect(meta.diagramImages).toBeUndefined();
   });
 });
