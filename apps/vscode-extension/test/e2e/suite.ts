@@ -105,7 +105,16 @@ async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
   assertToken("text", ["variable.other.hinagata", "comment.block"]);
   assertToken("lang", ["variable.other.hinagata", escaped]);
   assertToken("extra", ["invalid.illegal.unsupported-syntax.hinagata"]);
-  assertToken("}", ["invalid.illegal.unsupported-syntax.hinagata", escaped]);
+  // One stray brace is before a name and one is after a name.
+  const strayBraces = tokens.filter((token) => token.c.trim() === "}");
+  assert.equal(strayBraces.length, 2);
+  for (const { t: scopes } of strayBraces) {
+    assert.ok(
+      scopes.includes("invalid.illegal.unsupported-syntax.hinagata") &&
+        scopes.includes(escaped),
+      `Stray braces should be invalid; got ${JSON.stringify(strayBraces)}.`,
+    );
+  }
   assertToken("before", ["invalid.illegal.unsupported-syntax.hinagata"]);
   assertToken("behind", ["variable.other.hinagata", escaped]);
   assertToken("joined}", ["invalid.illegal.unsupported-syntax.hinagata"]);
