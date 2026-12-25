@@ -133,7 +133,7 @@ describe("extension commands", () => {
         workspaceTrustService: { isTrusted } as never,
       });
       runtime.setActiveDocument(markdown);
-      runtime.saveDialog.isCancelled = true;
+      runtime.saveDialog.isCancelled = isTrusted;
       await runtime.execute(COMMAND_IDS.openPreview);
       const before = documentStateService.getState();
       expect(before.generatedHtml).not.toBe("");
@@ -145,6 +145,10 @@ describe("extension commands", () => {
       expect(states).toEqual([]);
       expect(documentStateService.getState()).toEqual(before);
       expect(runtime.writtenFiles).toEqual([]);
+      expect(runtime.saveDialogDefaults).toHaveLength(isTrusted ? 1 : 0);
+      expect(runtime.messages).toEqual(
+        isTrusted ? [] : ["error:Trust this workspace before exporting HTML."],
+      );
     },
   );
 

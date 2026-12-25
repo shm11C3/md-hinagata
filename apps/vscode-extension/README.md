@@ -123,6 +123,8 @@ that opens in a browser. It works in trusted workspaces.
 - The title is the first heading, or the file name when there is none.
 - CSS follows `hinagata.cssMode`. The theme CSS goes into `<head>` for
   `style-tag` and also for `separate`, because the page is a single file.
+- Diagrams are exported as source unless the document sets
+  `hinagata.diagrams: image`, as in Preview and Copy.
 - Diagram images and other relative links stay relative. Save the page next to
   the Markdown file to keep them working.
 - The page has no `lang` attribute. Add one if you publish the file as is.
