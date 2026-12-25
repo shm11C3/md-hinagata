@@ -1047,6 +1047,11 @@ h4
 h5
 h6
 hr
+a
+img
+strong
+em
+code
 ```
 
 GFM table を変換するための template key。
@@ -1121,6 +1126,31 @@ Template 例。
 ```html
 <hr class="ms-thematic-break" />
 ```
+
+#### inline 要素
+
+`a`、`img`、`strong`、`em`、`code` の Context。`code` は inline code 用で、code block には
+`codeblock` を使う。
+
+```txt
+a                -> href, title, text, inner_html
+img              -> src, alt, title
+strong, em, code -> text, inner_html
+```
+
+Template 例。
+
+```html
+<a href="{{href}}" target="_blank" rel="noopener">{{{inner_html}}}</a>
+```
+
+- inline template は heading、paragraph、list item、table cell など、inline 要素が現れる
+  すべての場所に適用する。`inner_html` には、描画済みの内側の inline template が入る。
+- `href` と `src` は検査済みの URL とし、許可しない scheme の場合は空文字にする。
+- `title` は Markdown で指定がない場合に空文字とする。Template Interpolation に条件分岐は
+  ないため、`title="{{title}}"` と書くと空の属性が残る。built-in HTML は属性自体を省く。
+  この差で出力が変わらないように、bundled `default` theme は `a` と `img` の template を持たない。
+- template file 末尾の改行は取り除く。残すと、文中に空白として表示されるためである。
 
 #### paragraph
 

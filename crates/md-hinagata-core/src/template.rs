@@ -29,6 +29,20 @@ where
         return fallback_html;
     };
 
+    render_template_source(template, template_key, context, fallback_html, diagnostics)
+}
+
+/// Renders `template`, which the caller took from the theme under `template_key`.
+pub fn render_template_source<T>(
+    template: &str,
+    template_key: &str,
+    context: &T,
+    fallback_html: String,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String
+where
+    T: Serialize,
+{
     let context = match serde_json::to_value(context) {
         Ok(context) => context,
         Err(_) => {

@@ -268,11 +268,18 @@ table
 tr
 th
 td
+a
+img
+strong
+em
+code
 mermaid
 mermaid_image
 ```
 
-The `h4`, `h5`, `h6`, and `hr` templates are optional. Themes without them use built-in HTML and get no warning.
+The `h4`, `h5`, `h6`, `hr`, `a`, `img`, `strong`, `em`, and `code` templates are optional. Themes without them use built-in HTML and get no warning.
+
+The inline templates apply wherever the element appears, including inside each other. For example, `<a href="{{href}}" rel="noopener">{{{inner_html}}}</a>` in an `a` template controls every Markdown link. `code` is inline code; fenced and indented blocks use `codeblock`.
 
 GFM tables render through the `table`, `tr`, `th`, and `td` templates; `<thead>` and `<tbody>` are fixed wrappers.
 
@@ -284,7 +291,6 @@ Not included:
 - CLI.
 - Theme package import/export.
 - `.hinagata-theme` packages.
-- Image and link template support.
 - Advanced syntax highlighting.
 - Preview element to template jump.
 - Left-sidebar code editor.
@@ -484,7 +490,6 @@ Tooling and export.
 - Theme package import/export.
 - `.hinagata-theme` package format.
 - Syntax highlighting.
-- Link, image support.
 - Preview element to template jump.
 - Desktop app.
 

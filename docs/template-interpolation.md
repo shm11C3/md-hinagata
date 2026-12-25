@@ -122,6 +122,16 @@ Failed to render template 'p': unsupported template syntax '#if text'.
 </h2>
 ```
 
+### Link
+
+```html
+<a href="{{ href }}" rel="noopener">{{{ inner_html }}}</a>
+```
+
+The newline at the end of an `a`, `img`, `strong`, `em`, or `code` template file is removed, because it would appear as a space in the middle of the text.
+
+`title` is an empty string when the Markdown link or image has none. Template Interpolation has no conditionals, so `title="{{ title }}"` then produces an empty attribute.
+
 ### Code Block
 
 ```html

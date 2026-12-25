@@ -22,6 +22,9 @@
     "table": "templates/table.hinagata",
     "tr": "templates/tr.hinagata",
     "th": "templates/th.hinagata",
-    "td": "templates/td.hinagata"
+    "td": "templates/td.hinagata",
+    "strong": "templates/strong.hinagata",
+    "em": "templates/em.hinagata",
+    "code": "templates/code.hinagata"
   }
 }

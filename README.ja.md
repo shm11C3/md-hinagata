@@ -241,10 +241,12 @@ fallback になるため更新が必要です。
 サポートされるMarkdownブロック：
 
 ```txt
-h1, h2, h3, h4, h5, h6, p, hr, codeblock, blockquote, ul, ol, li, table, tr, th, td, mermaid, mermaid_image
+h1, h2, h3, h4, h5, h6, p, hr, codeblock, blockquote, ul, ol, li, table, tr, th, td, a, img, strong, em, code, mermaid, mermaid_image
 ```
 
-`h4`、`h5`、`h6`、`hr` のテンプレートは任意です。テーマにない場合は標準のHTMLで出力し、警告は出しません。
+`h4`、`h5`、`h6`、`hr`、`a`、`img`、`strong`、`em`、`code` のテンプレートは任意です。テーマにない場合は標準のHTMLで出力し、警告は出しません。
+
+インライン要素のテンプレートは、入れ子を含め、その要素が現れるすべての場所に適用されます。たとえば `a` テンプレートに `<a href="{{href}}" rel="noopener">{{{inner_html}}}</a>` と書くと、すべてのMarkdownリンクの構造を制御できます。`code` はインラインコード用で、コードブロックには `codeblock` を使います。
 
 GFMのテーブルは `table`、`tr`、`th`、`td` のテンプレートで描画します。`<thead>` と `<tbody>` は固定で出力されます。
 
@@ -256,7 +258,6 @@ GFMのテーブルは `table`、`tr`、`th`、`td` のテンプレートで描�
 - CLI。
 - テーマパッケージのインポート/エクスポート。
 - `.hinagata-theme` パッケージ。
-- 画像およびリンクのテンプレートサポート。
 - 高度なシンタックスハイライト。
 - プレビュー要素からテンプレートへのジャンプ機能。
 - 左サイドバーのコードエディタ。
@@ -451,7 +452,6 @@ md-hinagataはMarkdown、HTML、CSS、およびテンプレートを扱うため
 - テーマパッケージのインポート/エクスポート。
 - `.hinagata-theme` パッケージ形式。
 - シンタックスハイライト。
-- リンク、画像のサポート。
 - プレビュー要素からテンプレートへのジャンプ。
 - Desktopアプリ。
 

@@ -214,7 +214,7 @@ ol
 li
 ```
 
-`0.3.0` で `h4`、`h5`、`h6`、`hr` を追加する。これらの template は任意で、theme に
+`0.3.0` で `h4`、`h5`、`h6`、`hr` と、inline 要素の `a`、`img`、`strong`、`em`、`code` を追加する。これらの template は任意で、theme に
 ない場合は built-in HTML で出力し、`missing-template` は出さない。
 
 最小実装では `h1`、`h2`、`p`、`codeblock` を先に実装し、その後 `blockquote`、`ul`、`ol`、`li` を追加する。

@@ -31,7 +31,7 @@
       "minLength": 1
     },
     "templates": {
-      "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes. Keys: h1-h6, p, hr, codeblock, blockquote, ul, ol, li, table, tr, th, td, mermaid, mermaid_image.",
+      "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes. Keys: h1-h6, p, hr, codeblock, blockquote, ul, ol, li, table, tr, th, td, a, img, strong, em, code, mermaid, mermaid_image.",
       "examples": [
         {
           "h2": "templates/h2.hinagata",

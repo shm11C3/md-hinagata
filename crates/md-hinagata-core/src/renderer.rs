@@ -5,9 +5,9 @@ use crate::{
     diagram::{DEFAULT_DIAGRAM_ALT, DiagramImage, find_diagram_image},
     markdown::{
         MERMAID_LANGUAGE, MarkdownInline, MarkdownListItem, MarkdownTableCell, escape_html,
-        safe_url,
+        plain_text, safe_url,
     },
-    template::render_template,
+    template::{render_template, render_template_source},
 };
 
 /// Inputs shared by every block in one render pass.
@@ -15,6 +15,15 @@ use crate::{
 struct RenderContext<'a> {
     theme: Option<&'a ThemePackage>,
     diagram_images: &'a [DiagramImage],
+}
+
+/// Themes for the parts of one table.
+#[derive(Clone, Copy)]
+struct TableThemes<'a> {
+    /// Theme for `tr`, `th`, and `td`, or `None` when the table is built in.
+    structure: Option<&'a ThemePackage>,
+    /// Theme for the inline content of cells.
+    inline: Option<&'a ThemePackage>,
 }
 
 pub fn render_blocks(
@@ -69,7 +78,7 @@ fn render_block(
             level,
             text,
         } => {
-            let inner_html = render_inlines(content);
+            let inner_html = render_inlines(content, theme, diagnostics);
             let key = format!("h{level}");
             let fallback = format!(
                 "<h{level} id=\"{}\">{}</h{level}>",
@@ -91,7 +100,7 @@ fn render_block(
             }
         }
         MarkdownBlock::Paragraph { content, text } => {
-            let inner_html = render_inlines(content);
+            let inner_html = render_inlines(content, theme, diagnostics);
             let fallback = format!("<p>{inner_html}</p>");
             let context = json!({
                 "inner_html": inner_html,
@@ -137,8 +146,11 @@ fn render_block(
             // Without a `table` template the whole table is built in, so rows and
             // cells ignore the theme and add no missing-template warnings of
             // their own. The lookup below still reports `table`.
-            let table_theme = theme.filter(|theme| theme.templates.contains_key("table"));
-            let inner_html = render_table_sections(header, rows, table_theme, diagnostics);
+            let themes = TableThemes {
+                structure: theme.filter(|theme| theme.templates.contains_key("table")),
+                inline: theme,
+            };
+            let inner_html = render_table_sections(header, rows, themes, diagnostics);
             let fallback = wrap_block_html("table", "", &inner_html);
             let context = json!({
                 "inner_html": inner_html,
@@ -148,48 +160,133 @@ fn render_block(
         MarkdownBlock::ThematicBreak => {
             render_with_optional_template(theme, "hr", &json!({}), "<hr />".to_owned(), diagnostics)
         }
-        MarkdownBlock::TightText { content } => render_inlines(content),
+        MarkdownBlock::TightText { content } => render_inlines(content, theme, diagnostics),
         MarkdownBlock::Html { html } => html.clone(),
     }
 }
 
 /// Renders the `<thead>` and `<tbody>` sections of a table.
 ///
-/// `thead` and `tbody` are fixed renderer wrappers, not theme templates:
-/// themes control table structure through `table`, `tr`, `th`, and `td`.
-fn render_inlines(inlines: &[MarkdownInline]) -> String {
-    inlines.iter().map(render_inline).collect()
+/// Renders inline content. `a`, `img`, `strong`, `em`, and `code` use the theme's
+/// template when it has one, so an element's `inner_html` can hold other
+/// templated elements.
+fn render_inlines(
+    inlines: &[MarkdownInline],
+    theme: Option<&ThemePackage>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    inlines
+        .iter()
+        .map(|inline| render_inline(inline, theme, diagnostics))
+        .collect()
 }
 
-fn render_inline(inline: &MarkdownInline) -> String {
+fn render_inline(
+    inline: &MarkdownInline,
+    theme: Option<&ThemePackage>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
     match inline {
-        MarkdownInline::Text(text) => escape_html(text),
-        MarkdownInline::Code(code) => format!("<code>{}</code>", escape_html(code)),
-        MarkdownInline::Emphasis(children) => format!("<em>{}</em>", render_inlines(children)),
+        MarkdownInline::Text(text) | MarkdownInline::EscapedHtml(text) => escape_html(text),
+        MarkdownInline::Code(code) => {
+            let inner_html = escape_html(code);
+            render_inline_element(
+                theme,
+                "code",
+                format!("<code>{inner_html}</code>"),
+                || json!({ "text": code, "inner_html": inner_html }),
+                diagnostics,
+            )
+        }
+        MarkdownInline::Emphasis(children) => {
+            render_styled_text("em", children, theme, diagnostics)
+        }
         MarkdownInline::Strong(children) => {
-            format!("<strong>{}</strong>", render_inlines(children))
+            render_styled_text("strong", children, theme, diagnostics)
         }
         MarkdownInline::Link {
             href,
             title,
             children,
-        } => format!(
-            "<a href=\"{}\"{}>{}</a>",
-            escape_html(href),
-            title_attr(title),
-            render_inlines(children)
-        ),
-        MarkdownInline::Image { src, alt, title } => format!(
-            "<img src=\"{}\" alt=\"{}\"{} />",
-            escape_html(src),
-            escape_html(alt),
-            title_attr(title)
+        } => {
+            let inner_html = render_inlines(children, theme, diagnostics);
+            render_inline_element(
+                theme,
+                "a",
+                format!(
+                    "<a href=\"{}\"{}>{inner_html}</a>",
+                    escape_html(href),
+                    title_attr(title)
+                ),
+                || {
+                    json!({
+                        "href": href,
+                        "title": title,
+                        "text": plain_text(children),
+                        "inner_html": inner_html,
+                    })
+                },
+                diagnostics,
+            )
+        }
+        MarkdownInline::Image { src, alt, title } => render_inline_element(
+            theme,
+            "img",
+            format!(
+                "<img src=\"{}\" alt=\"{}\"{} />",
+                escape_html(src),
+                escape_html(alt),
+                title_attr(title)
+            ),
+            || json!({ "src": src, "alt": alt, "title": title }),
+            diagnostics,
         ),
         MarkdownInline::SoftBreak => "\n".to_owned(),
         MarkdownInline::LineBreak => "<br />\n".to_owned(),
         MarkdownInline::WordBreak => "<wbr />".to_owned(),
         MarkdownInline::Html(html) => html.clone(),
     }
+}
+
+/// Renders `em` and `strong`, whose template key is also their built-in tag.
+fn render_styled_text(
+    tag: &str,
+    children: &[MarkdownInline],
+    theme: Option<&ThemePackage>,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    let inner_html = render_inlines(children, theme, diagnostics);
+    render_inline_element(
+        theme,
+        tag,
+        format!("<{tag}>{inner_html}</{tag}>"),
+        || json!({ "text": plain_text(children), "inner_html": inner_html }),
+        diagnostics,
+    )
+}
+
+/// Renders one inline element with its optional template. The context is only
+/// built when the theme has the template, because most themes have none and
+/// inline elements are frequent.
+fn render_inline_element(
+    theme: Option<&ThemePackage>,
+    template_key: &str,
+    fallback_html: String,
+    context: impl FnOnce() -> serde_json::Value,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
+    let Some(template) = theme.and_then(|theme| theme.templates.get(template_key)) else {
+        return fallback_html;
+    };
+    // Template files usually end with a newline, which would show up as a space
+    // in the middle of the text. Line breaks in the content itself are kept.
+    render_template_source(
+        template.trim_end_matches(['\r', '\n']),
+        template_key,
+        &context(),
+        fallback_html,
+        diagnostics,
+    )
 }
 
 fn title_attr(title: &str) -> String {
@@ -200,19 +297,21 @@ fn title_attr(title: &str) -> String {
     }
 }
 
+/// `thead` and `tbody` are fixed renderer wrappers, not theme templates:
+/// themes control table structure through `table`, `tr`, `th`, and `td`.
 fn render_table_sections(
     header: &[MarkdownTableCell],
     rows: &[Vec<MarkdownTableCell>],
-    theme: Option<&ThemePackage>,
+    themes: TableThemes<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
-    let header_row = render_table_row(header, "th", theme, diagnostics);
+    let header_row = render_table_row(header, "th", themes, diagnostics);
     let mut sections = vec![wrap_block_html("thead", "", &header_row)];
 
     if !rows.is_empty() {
         let body_rows = rows
             .iter()
-            .map(|row| render_table_row(row, "td", theme, diagnostics))
+            .map(|row| render_table_row(row, "td", themes, diagnostics))
             .collect::<Vec<_>>()
             .join("\n");
         sections.push(wrap_block_html("tbody", "", &body_rows));
@@ -232,19 +331,19 @@ fn wrap_block_html(tag: &str, attrs: &str, inner_html: &str) -> String {
 fn render_table_row(
     cells: &[MarkdownTableCell],
     cell_template_key: &str,
-    theme: Option<&ThemePackage>,
+    themes: TableThemes<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
     let inner_html = cells
         .iter()
-        .map(|cell| render_table_cell(cell, cell_template_key, theme, diagnostics))
+        .map(|cell| render_table_cell(cell, cell_template_key, themes, diagnostics))
         .collect::<Vec<_>>()
         .join("\n");
     let fallback = wrap_block_html("tr", "", &inner_html);
     let context = json!({
         "inner_html": inner_html,
     });
-    render_with_theme(theme, "tr", &context, fallback, diagnostics)
+    render_with_theme(themes.structure, "tr", &context, fallback, diagnostics)
         .trim_end()
         .to_owned()
 }
@@ -252,7 +351,7 @@ fn render_table_row(
 fn render_table_cell(
     cell: &MarkdownTableCell,
     template_key: &str,
-    theme: Option<&ThemePackage>,
+    themes: TableThemes<'_>,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
     let align_attr = if cell.align.is_empty() {
@@ -260,16 +359,22 @@ fn render_table_cell(
     } else {
         format!(" align=\"{}\"", escape_html(&cell.align))
     };
-    let inner_html = render_inlines(&cell.content);
+    let inner_html = render_inlines(&cell.content, themes.inline, diagnostics);
     let fallback = format!("<{template_key}{align_attr}>{inner_html}</{template_key}>");
     let context = json!({
         "align": cell.align,
         "inner_html": inner_html,
         "text": cell.text,
     });
-    render_with_theme(theme, template_key, &context, fallback, diagnostics)
-        .trim_end()
-        .to_owned()
+    render_with_theme(
+        themes.structure,
+        template_key,
+        &context,
+        fallback,
+        diagnostics,
+    )
+    .trim_end()
+    .to_owned()
 }
 
 fn render_list_items(
