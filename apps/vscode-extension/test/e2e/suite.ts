@@ -59,6 +59,7 @@ async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
       "  lang",
       "  extra",
       "}}",
+      "{{ } before }} {{ behind } }} {{ joined} }}",
       "<p>after</p>",
     ].join("\n"),
     "utf8",
@@ -104,6 +105,10 @@ async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
   assertToken("text", ["variable.other.hinagata", "comment.block"]);
   assertToken("lang", ["variable.other.hinagata", escaped]);
   assertToken("extra", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  assertToken("}", ["invalid.illegal.unsupported-syntax.hinagata", escaped]);
+  assertToken("before", ["invalid.illegal.unsupported-syntax.hinagata"]);
+  assertToken("behind", ["variable.other.hinagata", escaped]);
+  assertToken("joined}", ["invalid.illegal.unsupported-syntax.hinagata"]);
   assertToken("after", ["text.html.hinagata"], ["meta.interpolation"]);
 }
 

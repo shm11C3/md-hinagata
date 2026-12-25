@@ -81,12 +81,12 @@
           "patterns": [
             {
               "name": "invalid.illegal.unsupported-syntax.hinagata",
-              "match": "[^\\s}]+"
+              "match": "(?:[^\\s}]|\\}(?!\\}))+"
             }
           ]
         },
         {
-          "begin": "[^\\s}]+",
+          "begin": "(?:[^\\s}]|\\}(?!\\}))+",
           "beginCaptures": {
             "0": {
               "name": "invalid.illegal.unsupported-syntax.hinagata"
@@ -96,7 +96,7 @@
           "patterns": [
             {
               "name": "invalid.illegal.unsupported-syntax.hinagata",
-              "match": "[^\\s}]+"
+              "match": "(?:[^\\s}]|\\}(?!\\}))+"
             }
           ]
         }
