@@ -60,6 +60,8 @@ async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
       "  extra",
       "}}",
       "{{ } before }} {{ behind } }} {{ joined} }}",
+      "{{}} {{ }} {{{ }}} {{",
+      "}} {{{ inner }} }}}",
       "<p>after</p>",
     ].join("\n"),
     "utf8",
@@ -105,16 +107,18 @@ async function assertTemplateLanguageHighlightsInterpolation(): Promise<void> {
   assertToken("text", ["variable.other.hinagata", "comment.block"]);
   assertToken("lang", ["variable.other.hinagata", escaped]);
   assertToken("extra", ["invalid.illegal.unsupported-syntax.hinagata"]);
-  // One stray brace is before a name and one is after a name.
-  const strayBraces = tokens.filter((token) => token.c.trim() === "}");
-  assert.equal(strayBraces.length, 2);
-  for (const { t: scopes } of strayBraces) {
-    assert.ok(
-      scopes.includes("invalid.illegal.unsupported-syntax.hinagata") &&
-        scopes.includes(escaped),
-      `Stray braces should be invalid; got ${JSON.stringify(strayBraces)}.`,
-    );
-  }
+  // Stray braces before and after a name, and insertions without a name.
+  const countInvalid = (text: string, scope: string) =>
+    tokens.filter(
+      (token) =>
+        token.c.trim() === text &&
+        token.t.includes(scope) &&
+        token.t.includes("invalid.illegal.unsupported-syntax.hinagata"),
+    ).length;
+  assert.equal(countInvalid("}", escaped), 2);
+  assert.equal(countInvalid("}}", escaped), 3);
+  assert.equal(countInvalid("}}}", raw), 1);
+  assert.equal(countInvalid("}}", raw), 1);
   assertToken("before", ["invalid.illegal.unsupported-syntax.hinagata"]);
   assertToken("behind", ["variable.other.hinagata", escaped]);
   assertToken("joined}", ["invalid.illegal.unsupported-syntax.hinagata"]);
