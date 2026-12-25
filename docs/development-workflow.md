@@ -99,6 +99,27 @@ Include:
 
 ## 6. Review Handling
 
+Each PR gets two reviews before it is merged:
+
+- **Codex** reviews a PR when it is opened. Comment `@codex review` to have
+  later commits reviewed.
+- **Self-review by a separate agent.** The agent did not write the change and
+  gets the diff and the issue, not the author's conclusions. Summarize its
+  result in the PR, including findings that were not addressed and why.
+
+CodeRabbit does not review automatically. Request it with `@coderabbitai review`
+when a change needs another opinion.
+
+GitHub does not require an approval, because the maintainer cannot approve
+their own PRs. Merge only when:
+
+- both reviews cover the latest commit, or later commits only address their
+  findings or update the generated changelog,
+- every review thread is resolved, and
+- every check has finished without failure, including checks that are not
+  required, such as the E2E smoke test. Checks do not start for the generated
+  changelog commit in a release PR. Close and reopen the PR to start them.
+
 When review comments arrive:
 
 - Treat each review comment as input to evaluate, not as an instruction to apply automatically.

@@ -1,12 +1,7 @@
 reviews:
+  # Reviews run only on request, with `@coderabbitai review`.
   auto_review:
-    enabled: true
-    drafts: false
-    ignore_usernames:
-      - "dependabot[bot]"
-      - "github-actions[bot]"
-
-  request_changes_workflow: true
+    enabled: false
 
   path_instructions:
     - path: "**/*.md"
