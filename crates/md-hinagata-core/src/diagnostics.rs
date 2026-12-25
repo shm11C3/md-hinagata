@@ -28,6 +28,8 @@ pub enum DiagnosticSource {
     Renderer,
 }
 
+/// A position range in the file that the diagnostic is about. Lines and columns
+/// are one-based, columns count UTF-16 code units, and the end is exclusive.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiagnosticRange {
@@ -77,6 +79,11 @@ impl Diagnostic {
 
     pub fn with_source(mut self, source: DiagnosticSource) -> Self {
         self.source = Some(source);
+        self
+    }
+
+    pub fn with_range(mut self, range: DiagnosticRange) -> Self {
+        self.range = Some(range);
         self
     }
 }

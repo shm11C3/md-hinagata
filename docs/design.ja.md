@@ -1378,6 +1378,9 @@ template 内の interpolation token が 1 つでも invalid な場合、その t
 空文字や escaped text に置き換えず、対象要素全体を fallback する。
 `template-render-error` の diagnostic message には template key、短い理由、
 該当する value name または構文種別を含める。template 全文や Markdown 本文は含めない。
+長い構文や複数行の構文は、先頭行の始めだけを引用する。
+`range` には template file 内の位置を入れる。行と列は 1 始まり、列は UTF-16 code unit で数え、終端は含まない。
+範囲は delimiter を含む token 全体とし、閉じていない token では開始 delimiter だけとする。
 
 `0.1.0` で raw HTML は default off。
 

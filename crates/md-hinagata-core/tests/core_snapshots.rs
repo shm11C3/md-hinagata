@@ -333,6 +333,15 @@ fn reports_template_render_error_for_unknown_value_and_uses_element_fallback() {
         response.diagnostics[0].message,
         "Failed to render template 'h1': unknown template value 'titel'.",
     );
+    assert_eq!(
+        serde_json::to_value(&response.diagnostics[0].range).expect("range should serialize"),
+        serde_json::json!({
+            "startLine": 1,
+            "startColumn": 5,
+            "endLine": 1,
+            "endColumn": 14,
+        }),
+    );
 }
 
 #[test]
