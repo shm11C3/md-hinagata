@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -5,7 +6,7 @@ import type {
   DocumentTransformService,
   FullDocumentResult,
 } from "../services/documentTransformService.js";
-import { getErrorMessage } from "../utils/errors.js";
+import { getErrorMessage, isMissingFileError } from "../utils/errors.js";
 import { getFileUriDirectory } from "../utils/uri.js";
 
 /** A `src` or `href` that depends on the location of the page. */
@@ -49,7 +50,7 @@ export async function exportFullHtml(
     if (targetUri === undefined) {
       return false;
     }
-    if (targetUri === documentUri) {
+    if (await isSameFile(targetUri, documentUri)) {
       notifier.showErrorMessage(
         "Choose another file. The Markdown document would be overwritten.",
       );
@@ -83,6 +84,33 @@ export async function exportFullHtml(
       `Failed to export full HTML: ${getErrorMessage(error)}`,
     );
     return false;
+  }
+}
+
+/** Also recognizes links and names that differ only in letter case. */
+async function isSameFile(uri: string, otherUri: string): Promise<boolean> {
+  if (uri === otherUri) {
+    return true;
+  }
+  if (
+    getFileUriDirectory(uri) === undefined ||
+    getFileUriDirectory(otherUri) === undefined
+  ) {
+    return false;
+  }
+
+  try {
+    const [file, otherFile] = await Promise.all(
+      [uri, otherUri].map((value) =>
+        stat(fileURLToPath(value), { bigint: true }),
+      ),
+    );
+    return file?.dev === otherFile?.dev && file?.ino === otherFile?.ino;
+  } catch (error) {
+    if (isMissingFileError(error)) {
+      return false;
+    }
+    throw error;
   }
 }
 

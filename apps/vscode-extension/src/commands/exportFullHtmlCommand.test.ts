@@ -1,3 +1,8 @@
+import { link, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import type { FullDocumentResult } from "../services/documentTransformService.js";
@@ -57,6 +62,40 @@ describe("exportFullHtml", () => {
       "error: Choose another file. The Markdown document would be overwritten.",
     ]);
   });
+
+  it.each([
+    ["symbolic", symlink],
+    ["hard", link],
+  ])(
+    "never overwrites the Markdown document through a %s link",
+    async (_kind, createLink) => {
+      const directory = await mkdtemp(path.join(tmpdir(), "md-hinagata-html-"));
+      try {
+        const documentPath = path.join(directory, "article.md");
+        const linkPath = path.join(directory, "article.html");
+        const otherPath = path.join(directory, "other.html");
+        await writeFile(documentPath, "# Title");
+        await writeFile(otherPath, "old page");
+        await createLink(documentPath, linkPath);
+        const documentUri = pathToFileURL(documentPath).href;
+        const harness = createHarness({
+          html: "<html>",
+          pendingDiagramCount: 0,
+        });
+
+        const exportTo = (targetPath: string) =>
+          harness.run({
+            documentUri,
+            pickTarget: async () => pathToFileURL(targetPath).href,
+          });
+        expect(await exportTo(linkPath)).toBe(false);
+        expect(harness.events.join()).not.toContain("write:");
+        expect(await exportTo(otherPath)).toBe(true);
+      } finally {
+        await rm(directory, { force: true, recursive: true });
+      }
+    },
+  );
 
   it("writes nothing when the document is no longer current", async () => {
     const harness = createHarness(undefined);
