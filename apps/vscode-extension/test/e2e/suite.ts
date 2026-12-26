@@ -12,6 +12,7 @@ const COMMAND_IDS = [
   "md-hinagata.exportDiagramImages",
   "md-hinagata.exportFullHtml",
   "md-hinagata.validateTheme",
+  "md-hinagata.createMissingTemplate",
 ] as const;
 
 const PREVIEW_PANEL_TITLE = "md-hinagata Preview";
@@ -33,6 +34,7 @@ export async function run(): Promise<void> {
   await assertProblemsFollowThemeErrors();
   await assertThemeIsValidated();
   await assertThemeSchemaIsApplied();
+  await assertMissingTemplatesAreCreated();
   await assertTemplateLanguageHighlightsInterpolation();
   await assertDiagramImagesAreExported();
   await assertFullHtmlIsExported();
@@ -662,6 +664,49 @@ async function assertThemeSchemaIsApplied(): Promise<void> {
   assert.ok(
     labels.includes("mermaid_image"),
     `Template keys should be completed: ${labels.join(", ")}`,
+  );
+}
+
+async function assertMissingTemplatesAreCreated(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const themeUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    ".md-hinagata/themes/docs-clean",
+  );
+  const documentUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    "e2e-missing-template.md",
+  );
+  await writeFile(
+    documentUri.fsPath,
+    "---\nhinagata:\n  theme: docs-clean\n---\n\n| Head |\n|---|\n| Cell |\n",
+    "utf8",
+  );
+  await showMarkdownDocument(documentUri);
+  await waitForProblems(documentUri, 1);
+
+  const templateKeys = ["table", "tr", "th", "td"];
+  assert.deepEqual(
+    await vscode.commands.executeCommand("md-hinagata.createMissingTemplate", {
+      templateKeys,
+    }),
+    templateKeys,
+  );
+  await waitForProblems(documentUri, 0);
+  await vscode.commands.executeCommand("md-hinagata.copyGeneratedHtml");
+  assert.match(await vscode.env.clipboard.readText(), /<table class="/);
+  assert.equal(
+    await vscode.commands.executeCommand("md-hinagata.validateTheme"),
+    true,
+  );
+
+  await vscode.commands.executeCommand("md-hinagata.createMissingTemplate", {
+    templateKeys: ["hr"],
+  });
+  assert.equal(
+    vscode.window.activeTextEditor?.document.uri.fsPath,
+    vscode.Uri.joinPath(themeUri, "templates/hr.hinagata").fsPath,
   );
 }
 

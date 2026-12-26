@@ -360,6 +360,7 @@ md-hinagata.exportFullHtml
 
 ```txt
 md-hinagata.validateTheme
+md-hinagata.createMissingTemplate
 ```
 
 将来候補。
@@ -368,7 +369,6 @@ md-hinagata.validateTheme
 md-hinagata.openGeneratedHtml
 md-hinagata.openCurrentTheme
 md-hinagata.duplicateTheme
-md-hinagata.createMissingTemplate
 ```
 
 ### 4.4 Theme Manager View

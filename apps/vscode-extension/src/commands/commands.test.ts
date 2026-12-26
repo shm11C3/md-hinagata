@@ -82,6 +82,7 @@ describe("extension commands", () => {
   it("defines stable command ids", () => {
     expect(COMMAND_IDS).toEqual({
       copyGeneratedHtml: "md-hinagata.copyGeneratedHtml",
+      createMissingTemplate: "md-hinagata.createMissingTemplate",
       createThemeFromDefault: "md-hinagata.createThemeFromDefault",
       exportDiagramImages: "md-hinagata.exportDiagramImages",
       exportFullHtml: "md-hinagata.exportFullHtml",
@@ -2389,9 +2390,11 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
             source: "workspace" as const,
           },
         ],
+        readTheme: async () => undefined,
       },
       problemsPublisher: {
         getSaveCount: () => 0,
+        handleSavedFile: () => {},
         showThemeProblems: () => true,
       },
       themeValidationService: {

@@ -21,6 +21,7 @@ import {
 } from "./activeMarkdownDocument.js";
 import { COMMAND_IDS } from "./commandIds.js";
 import { copyGeneratedHtml } from "./copyGeneratedHtmlCommand.js";
+import { createMissingTemplate } from "./createMissingTemplateCommand.js";
 import { createThemeFromDefault } from "./createThemeFromDefaultCommand.js";
 import { exportDiagramImages } from "./exportDiagramImagesCommand.js";
 import { exportFullHtml } from "./exportFullHtmlCommand.js";
@@ -41,11 +42,14 @@ export interface CommandDependencies {
   previewPanel: Pick<PreviewPanel, "show">;
   problemsPublisher: Pick<
     ProblemsPublisher,
-    "getSaveCount" | "showThemeProblems"
+    "getSaveCount" | "handleSavedFile" | "showThemeProblems"
   >;
   themeResolver: Pick<
     ThemeResolver,
-    "canSelectTheme" | "getBundledThemeRoots" | "listSelectableThemes"
+    | "canSelectTheme"
+    | "getBundledThemeRoots"
+    | "listSelectableThemes"
+    | "readTheme"
   >;
   themeValidationService: Pick<ThemeValidationService, "validateTheme">;
   workspaceTrustService: WorkspaceTrustService;
@@ -286,6 +290,52 @@ export function registerCommandsWithApi(
         themeValidationService: dependencies.themeValidationService,
       });
     }),
+    vscodeApi.commands.registerCommand(
+      COMMAND_IDS.createMissingTemplate,
+      (args: unknown) => {
+        const documentUri = getCurrentMarkdownDocumentUri(
+          vscodeApi.window,
+          dependencies.documentStateService,
+        );
+        if (documentUri === undefined) {
+          vscodeApi.window.showInformationMessage(MARKDOWN_REQUIRED_MESSAGE);
+          return undefined;
+        }
+
+        prepareCurrentMarkdownDocument(
+          vscodeApi.window,
+          dependencies.documentStateService,
+        );
+        return createMissingTemplate({
+          args,
+          documentUri,
+          hasUnsavedChanges: (filePath) =>
+            vscodeApi.workspace.textDocuments.some(
+              ({ isDirty, uri }) => isDirty && uri.fsPath === filePath,
+            ),
+          isTrusted: dependencies.workspaceTrustService.isTrusted,
+          notifier: vscodeApi.window,
+          onManifestChanged: (manifestPath) =>
+            dependencies.problemsPublisher.handleSavedFile(manifestPath),
+          openFile: async (filePath) =>
+            vscodeApi.window.showTextDocument(
+              await vscodeApi.workspace.openTextDocument(
+                vscodeApi.Uri.file(filePath),
+              ),
+              { preview: false },
+            ),
+          pickTemplates: (items) =>
+            vscodeApi.window.showQuickPick(items, {
+              canPickMany: true,
+              placeHolder:
+                "Select the templates to copy from the default theme",
+            }),
+          refreshDocument: (uri) =>
+            dependencies.documentTransformService.refreshDocument(uri),
+          themeResolver: dependencies.themeResolver,
+        });
+      },
+    ),
     vscodeApi.commands.registerCommand(
       COMMAND_IDS.createThemeFromDefault,
       async (args: unknown) => {

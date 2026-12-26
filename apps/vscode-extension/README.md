@@ -117,7 +117,20 @@ hinagata:
 | `md-hinagata: Export Full HTML`          | Saves the current Markdown document as a complete HTML page.                                |
 | `md-hinagata: Select Theme`              | Updates the current Markdown document's `hinagata.theme` frontmatter.                       |
 | `md-hinagata: Validate Current Theme`    | Checks the whole theme of the current Markdown document.                                    |
+| `md-hinagata: Create Missing Template`   | Copies templates that a workspace theme lacks from the bundled default theme.               |
 | `md-hinagata: Create Theme from Default` | Copies the bundled default theme into the current workspace and opens the new `theme.json`. |
+
+### Missing Templates
+
+`md-hinagata: Create Missing Template` lists the templates of the bundled
+default theme that the current workspace theme does not have, such as `table` or
+`h4` in an older theme. It copies the ones you choose and adds them to
+`theme.json`.
+
+- Existing files are never overwritten, and `theme.json` keeps its formatting.
+- Only templates are copied. Add the CSS that the new HTML needs to your theme.
+- Choose `table`, `tr`, `th`, and `td` together. The others are not used without
+  `table`.
 
 ### Theme Validation
 

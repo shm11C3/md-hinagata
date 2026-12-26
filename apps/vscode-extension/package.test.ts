@@ -142,6 +142,7 @@ describe("extension manifest", () => {
       COMMAND_IDS.selectTheme,
       COMMAND_IDS.validateTheme,
       COMMAND_IDS.createThemeFromDefault,
+      COMMAND_IDS.createMissingTemplate,
     ]);
   });
 

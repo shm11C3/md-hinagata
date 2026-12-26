@@ -2,7 +2,7 @@ import { getFileUriDirectory } from "../utils/uri.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
 import {
   type CurrentDocumentState,
-  DEFAULT_THEME_ID,
+  getRequestedThemeId,
   transformDiagnosticToMessage,
 } from "./documentStateService.js";
 import type { ThemeResolver } from "./themeResolver.js";
@@ -32,7 +32,7 @@ export class ThemeValidationService {
     CurrentDocumentState,
     "frontmatter" | "uri"
   >): Promise<ThemeValidation> {
-    const themeId = frontmatter?.theme || DEFAULT_THEME_ID;
+    const themeId = getRequestedThemeId({ frontmatter });
     const theme = await this.themeResolver.readTheme(themeId, {
       documentDirectory: getFileUriDirectory(uri),
       isWorkspaceTrusted: this.workspaceTrustService.isTrusted,
