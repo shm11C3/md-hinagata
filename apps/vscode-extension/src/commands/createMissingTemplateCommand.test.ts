@@ -238,11 +238,9 @@ describe("createMissingTemplate", () => {
       ["h4", "hr"].map((key) => run({ args: { templateKeys: [key] } })),
     );
 
-    expect(Object.keys(JSON.parse(await readManifest()).templates)).toEqual([
-      "p",
-      "h4",
-      "hr",
-    ]);
+    expect(
+      Object.keys(JSON.parse(await readManifest()).templates).sort(),
+    ).toEqual(["h4", "hr", "p"]);
   });
 
   it("never overwrites a file that appears after the check", async () => {
