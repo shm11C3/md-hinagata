@@ -116,7 +116,23 @@ hinagata:
 | `md-hinagata: Export Diagram Images`     | Creates the diagram images of the current document and removes unused ones.                 |
 | `md-hinagata: Export Full HTML`          | Saves the current Markdown document as a complete HTML page.                                |
 | `md-hinagata: Select Theme`              | Updates the current Markdown document's `hinagata.theme` frontmatter.                       |
+| `md-hinagata: Validate Current Theme`    | Checks the whole theme of the current Markdown document.                                    |
 | `md-hinagata: Create Theme from Default` | Copies the bundled default theme into the current workspace and opens the new `theme.json`. |
+
+### Theme Validation
+
+`md-hinagata: Validate Current Theme` also checks templates that the current
+document does not use. It lists every problem in the Problems panel:
+
+- template syntax errors, and values that the template cannot insert
+- missing or invalid fields in `theme.json`, and unknown template keys
+- template and CSS files that are missing or outside the theme directory
+
+Elements without a template are fine. They use the built-in HTML.
+
+The command checks saved files, and only when you run it. When you save a theme
+file, the results for that file and for `theme.json` disappear. Saving
+`theme.json` removes all results. Run the command again to check the changes.
 
 ### Full HTML Export
 

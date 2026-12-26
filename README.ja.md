@@ -237,6 +237,7 @@ fallback になるため更新が必要です。
 - 生成されたHTMLのコピーコマンド。
 - 完全なHTMLページの書き出しコマンド。
 - テーママネージャーとVS Codeの「問題」パネルへの診断（Diagnostics）の表示。テンプレートのエラーを選ぶと、失敗した挿入の位置が開きます。
+- テーマのすべてのテンプレートを検査する `Validate Current Theme` コマンド。
 - `hinagata.cssMode` によるCSS出力モード。
 - `hinagata.lineBreakMode` による段落の改行モード。
 
@@ -437,7 +438,6 @@ md-hinagataはMarkdown、HTML、CSS、およびテンプレートを扱うため
 
 診断とテーマ作成。
 
-- テンプレート変数の検査と、テーマを検証するコマンド。
 - `theme.json` へのJSON Schemaの自動適用。
 - 不足しているテンプレートの作成。
 - 生成されたHTMLを開く。

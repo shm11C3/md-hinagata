@@ -18,7 +18,6 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 
 | テーマ | Issue |
 |---|---|
-| theme 全体の検証 (`Validate Current Theme`) | #203 |
 | `theme.json` への JSON Schema の自動適用 | #204 |
 | 不足 template の作成 (`Create Missing Template`) | #205 |
 | `Open Generated HTML` | #206 |

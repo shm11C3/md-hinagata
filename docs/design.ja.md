@@ -356,11 +356,16 @@ md-hinagata.exportDiagramImages
 md-hinagata.exportFullHtml
 ```
 
+`0.4.0` で追加する command。
+
+```txt
+md-hinagata.validateTheme
+```
+
 将来候補。
 
 ```txt
 md-hinagata.openGeneratedHtml
-md-hinagata.validateTheme
 md-hinagata.openCurrentTheme
 md-hinagata.duplicateTheme
 md-hinagata.createMissingTemplate
@@ -1773,6 +1778,15 @@ Preview Panel の diagnostics area
 Rust core が theme manifest に書かれた template path（theme directory からの相対 path）を設定し、
 extension が解決済みの theme file と照合する。一致しない場合は Markdown document に表示する。
 `range` は1始まり、終端を含まない、UTF-16 単位の列である。
+
+### 11.4 Theme 全体の検証
+
+`Validate Current Theme` は、document が使わない template も検証する。
+
+- Rust core の `validate_theme` が、すべての template のすべての error と、未知の template key（`unknown-template-key`）を返す。CLI からも使える。
+- 各 template key で使える値の一覧は `theme_validation.rs` に置く。renderer は debug build で、実際に渡す値が一覧と一致することを確認する。
+- `theme.json` の field と参照先の file は、extension の `ThemeResolver` が検証する。問題があっても途中で止めず、読めた範囲の template を core に渡す。
+- 同じ id の theme が複数ある場合は、最初に見つかった `theme.json` を検証する。壊れていても次の theme に切り替えない。
 
 ---
 
