@@ -71,6 +71,24 @@ export class Range {
   ) {}
 }
 
+export const DiagnosticSeverity = {
+  Error: 0,
+  Warning: 1,
+  Information: 2,
+  Hint: 3,
+} as const;
+
+export class Diagnostic {
+  public code: string | undefined;
+  public source: string | undefined;
+
+  public constructor(
+    public readonly range: Range,
+    public readonly message: string,
+    public readonly severity: number,
+  ) {}
+}
+
 export class CompletionItem {
   public detail: string | undefined;
   public insertText: unknown;
@@ -127,6 +145,7 @@ interface VscodeMockState {
   isTrusted: boolean;
   onDidChangeActiveTextEditor: Emitter<unknown>;
   onDidChangeTextDocument: Emitter<unknown>;
+  onDidCloseTextDocument: Emitter<unknown>;
   onDidSaveTextDocument: Emitter<unknown>;
   registeredCommands: Map<string, (...args: unknown[]) => unknown>;
   completionProviders: Array<{
@@ -146,6 +165,7 @@ function createState(): VscodeMockState {
     isTrusted: true,
     onDidChangeActiveTextEditor: createEmitter(),
     onDidChangeTextDocument: createEmitter(),
+    onDidCloseTextDocument: createEmitter(),
     onDidSaveTextDocument: createEmitter(),
     registeredCommands: new Map(),
     completionProviders: [],
@@ -228,17 +248,20 @@ export const window: WindowMock = {
 interface WorkspaceMock {
   getConfiguration: () => { get: (key: string) => unknown };
   onDidChangeConfiguration: (listener: Listener<unknown>) => Disposable;
+  readonly textDocuments: unknown[];
   readonly workspaceFolders: unknown;
   readonly isTrusted: boolean;
   openTextDocument: MockFn;
   applyEdit: MockFn;
   onDidChangeTextDocument: (listener: Listener<unknown>) => Disposable;
+  onDidCloseTextDocument: (listener: Listener<unknown>) => Disposable;
   onDidSaveTextDocument: (listener: Listener<unknown>) => Disposable;
 }
 
 export const workspace: WorkspaceMock = {
   getConfiguration: () => ({ get: () => undefined }),
   onDidChangeConfiguration: createEmitter<unknown>().event,
+  textDocuments: [],
   get workspaceFolders() {
     return state.workspaceFolders;
   },
@@ -249,6 +272,8 @@ export const workspace: WorkspaceMock = {
   applyEdit: vi.fn(async () => true),
   onDidChangeTextDocument: (listener) =>
     state.onDidChangeTextDocument.event(listener),
+  onDidCloseTextDocument: (listener) =>
+    state.onDidCloseTextDocument.event(listener),
   onDidSaveTextDocument: (listener) =>
     state.onDidSaveTextDocument.event(listener),
 };
@@ -274,6 +299,11 @@ export const commands: CommandsMock = {
 };
 
 interface LanguagesMock {
+  createDiagnosticCollection: (name: string) => {
+    clear: MockFn;
+    dispose: MockFn;
+    set: MockFn;
+  };
   registerCompletionItemProvider: (
     selector: unknown,
     provider: unknown,
@@ -282,6 +312,11 @@ interface LanguagesMock {
 }
 
 export const languages: LanguagesMock = {
+  createDiagnosticCollection: vi.fn(() => ({
+    clear: vi.fn(),
+    dispose: vi.fn(),
+    set: vi.fn(),
+  })),
   registerCompletionItemProvider: vi.fn(
     (selector: unknown, provider: unknown, ...triggers: string[]) => {
       state.completionProviders.push({ selector, provider, triggers });
@@ -321,6 +356,8 @@ export default {
   CompletionItemKind,
   Position,
   Range,
+  Diagnostic,
+  DiagnosticSeverity,
   CompletionItem,
   SnippetString,
   WorkspaceEdit,

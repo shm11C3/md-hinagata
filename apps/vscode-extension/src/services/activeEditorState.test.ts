@@ -115,4 +115,38 @@ describe("active editor state", () => {
     ).toBe(true);
     expect(refresh).toHaveBeenCalledOnce();
   });
+
+  it("keeps the document while a broken theme file is fixed", () => {
+    const documentStateService = new DocumentStateService();
+    const manifestPath = "/theme/theme.json";
+    documentStateService.setActiveDocument({
+      languageId: "markdown",
+      markdown: "# Title",
+      uri: "file:///article.md",
+    });
+    documentStateService.applyTransformResult(
+      {
+        diagnostics: [],
+        html: "<h1>Title</h1>",
+        resolvedCssMode: "style-tag",
+        resolvedLineBreakMode: "markdown",
+        resolvedThemeId: "default",
+      },
+      {
+        diagnostics: [
+          { file: manifestPath, message: "Invalid manifest.", source: "theme" },
+        ],
+      },
+    );
+
+    updateActiveEditorState(documentStateService, {
+      document: {
+        getText: () => "{",
+        languageId: "json",
+        uri: { fsPath: manifestPath, toString: () => `file://${manifestPath}` },
+      },
+    });
+
+    expect(documentStateService.getState().status).toBe("active");
+  });
 });

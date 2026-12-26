@@ -43,7 +43,10 @@ export class ThemeFileRefreshService {
   }
 }
 
-/** Whether the theme of the current Markdown document uses the file. */
+/**
+ * Whether the theme of the current Markdown document uses the file, or has a
+ * problem in it. A broken `theme.json` is not one of the resolved theme files.
+ */
 export function isCurrentThemeFile(
   state: DocumentState,
   filePath: string,
@@ -51,9 +54,13 @@ export function isCurrentThemeFile(
   const normalizedPath = normalizeFilePath(filePath);
   return (
     state.status === "active" &&
-    state.currentThemeFiles.some(
+    (state.currentThemeFiles.some(
       (file) => normalizeFilePath(file.path) === normalizedPath,
-    )
+    ) ||
+      state.diagnostics.some(
+        ({ file }) =>
+          file !== undefined && normalizeFilePath(file) === normalizedPath,
+      ))
   );
 }
 

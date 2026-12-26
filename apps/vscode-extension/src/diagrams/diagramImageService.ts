@@ -201,7 +201,8 @@ export class DiagramImageService {
     this.#currentFiles.set(location.directory, files);
     if (unrenderedCount > 0) {
       diagnostics.push({
-        message: `mermaid-not-rendered: ${unrenderedCount} ${unrenderedCount === 1 ? "diagram has" : "diagrams have"} no image yet. Open Preview to create the missing images.`,
+        code: "mermaid-not-rendered",
+        message: `${unrenderedCount} ${unrenderedCount === 1 ? "diagram has" : "diagrams have"} no image yet. Open Preview to create the missing images.`,
         severity: "info",
         source: "extension",
       });
@@ -412,7 +413,8 @@ function createUnavailableResolution(
         ? []
         : [
             {
-              message: `mermaid-images-unavailable: ${reason} Diagrams are shown as source.`,
+              code: "mermaid-images-unavailable",
+              message: `${reason} Diagrams are shown as source.`,
               severity: "info",
               source: "extension",
             },
@@ -443,7 +445,8 @@ function createRenderWarning(
 
 function createWarning(code: string, message: string): DiagnosticMessage {
   return {
-    message: `${code}: ${message}`,
+    code,
+    message,
     severity: "warning",
     source: "extension",
   };

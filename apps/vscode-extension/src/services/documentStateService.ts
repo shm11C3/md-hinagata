@@ -1,7 +1,12 @@
+import path from "node:path";
+
 import type { Disposable } from "vscode";
 
 import type { DiagramImageResolution } from "../diagrams/diagramImageService.js";
-import type { DiagnosticMessage } from "./diagnosticsService.js";
+import {
+  type DiagnosticMessage,
+  formatDiagnostic,
+} from "./diagnosticsService.js";
 import type { ThemeFileReference } from "./themeResolver.js";
 import type {
   CssOutputMode,
@@ -71,6 +76,8 @@ export interface ApplyTransformOptions {
   diagramImages?: DiagramImageState;
   expectedUri?: string;
   themeFiles?: readonly ThemeFileReference[];
+  /** Directory that the files of transform diagnostics are relative to. */
+  themeRootPath?: string;
   transformedAt?: number;
 }
 
@@ -153,7 +160,9 @@ export class DocumentStateService {
         : this.#state.currentTheme;
     const diagnostics = [
       ...(options.diagnostics ?? []),
-      ...result.diagnostics.map(transformDiagnosticToMessage),
+      ...result.diagnostics.map((diagnostic) =>
+        transformDiagnosticToMessage(diagnostic, options),
+      ),
     ];
 
     this.#state = {
@@ -230,11 +239,10 @@ export function asCurrentDocument(
 }
 
 export function createTransformError(
-  diagnostics: readonly { message: string }[],
+  diagnostics: readonly Pick<DiagnosticMessage, "code" | "message">[],
 ): Error {
   return new Error(
-    diagnostics.map(({ message }) => message).join(" ") ||
-      "The transform failed.",
+    diagnostics.map(formatDiagnostic).join(" ") || "The transform failed.",
   );
 }
 
@@ -245,8 +253,8 @@ export function getMissingDiagramMessages(
   return state.diagramImages === undefined
     ? []
     : state.diagnostics
-        .map(({ message }) => message)
-        .filter((message) => message.startsWith("mermaid-"));
+        .filter(({ code }) => code?.startsWith("mermaid-"))
+        .map(formatDiagnostic);
 }
 
 export function createActiveDocumentSnapshot(
@@ -293,12 +301,19 @@ function cloneDiagnosticMessage(
 
 function transformDiagnosticToMessage(
   diagnostic: TransformDiagnostic,
+  { themeFiles, themeRootPath }: ApplyTransformOptions,
 ): DiagnosticMessage {
+  const filePath =
+    diagnostic.file === undefined || themeRootPath === undefined
+      ? undefined
+      : path.resolve(themeRootPath, diagnostic.file);
+  const file = themeFiles?.find((themeFile) => themeFile.path === filePath);
   return {
-    message:
-      diagnostic.code === undefined
-        ? diagnostic.message
-        : `${diagnostic.code}: ${diagnostic.message}`,
+    code: diagnostic.code,
+    file: file?.path,
+    message: diagnostic.message,
+    // A position is only useful in the file that it belongs to.
+    range: file === undefined ? undefined : diagnostic.range,
     severity: diagnostic.severity,
     source: diagnostic.source === "theme" ? "theme" : "transform",
   };

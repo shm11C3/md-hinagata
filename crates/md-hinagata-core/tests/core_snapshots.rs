@@ -345,6 +345,39 @@ fn reports_template_render_error_for_unknown_value_and_uses_element_fallback() {
 }
 
 #[test]
+fn template_render_errors_name_the_template_file_of_the_manifest() {
+    // Block and inline templates are rendered on separate paths.
+    for (key, markdown) in [("h1", "# Title"), ("strong", "**Title**")] {
+        let mut theme = theme_package("default", [(key, "{{titel}}")]);
+        let file = format!("templates/{key}.hinagata");
+        theme.manifest = Some(ThemeManifest {
+            schema_version: None,
+            id: theme.id.clone(),
+            name: theme.name.clone(),
+            version: theme.version.clone(),
+            entry_css: "styles.css".to_owned(),
+            templates: BTreeMap::from([(key.to_owned(), file.clone())]),
+        });
+        let request = TransformRequest {
+            markdown: markdown.to_owned(),
+            themes: vec![theme],
+            default_theme_id: Some("default".to_owned()),
+            options: TransformOptions::default(),
+            diagram_images: Vec::new(),
+        };
+
+        let response = transform(request).expect("transform should succeed");
+
+        let diagnostic = response
+            .diagnostics
+            .iter()
+            .find(|diagnostic| diagnostic.code == TEMPLATE_RENDER_ERROR)
+            .expect("the template should fail");
+        assert_eq!(diagnostic.file, Some(file));
+    }
+}
+
+#[test]
 fn reports_template_render_error_for_disallowed_raw_value_and_uses_element_fallback() {
     let request = TransformRequest {
         markdown: "Body text.".to_owned(),

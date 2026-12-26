@@ -293,7 +293,8 @@ describe("DocumentTransformService.transformFullDocument", () => {
         resolve: async () => ({
           diagnostics: [
             {
-              message: "mermaid-render-failed: Diagram 2 failed.",
+              code: "mermaid-render-failed",
+              message: "Diagram 2 failed.",
               severity: "warning",
               source: "extension",
             },

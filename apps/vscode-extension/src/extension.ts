@@ -3,6 +3,7 @@ import mermaidPackage from "mermaid/package.json" with { type: "json" };
 import * as vscode from "vscode";
 
 import { registerCommands } from "./commands/index.js";
+import { ProblemsPublisher } from "./diagnostics/problemsPublisher.js";
 import { DiagramImageService } from "./diagrams/diagramImageService.js";
 import { registerFrontmatterCompletionProvider } from "./frontmatter/frontmatterCompletionProvider.js";
 import type { DiagramImageFormat } from "./panels/previewMessages.js";
@@ -94,6 +95,17 @@ export function activate(context: vscode.ExtensionContext): void {
     workspaceTrustService,
   );
 
+  const problemsCollection =
+    vscode.languages.createDiagnosticCollection("md-hinagata");
+  const problemsPublisher = new ProblemsPublisher(
+    documentStateService,
+    problemsCollection,
+    (uri) =>
+      vscode.workspace.textDocuments.some(
+        (document) => document.uri.toString() === uri,
+      ),
+  );
+
   registerCommands(context, {
     diagramImageService,
     documentStateService,
@@ -138,6 +150,9 @@ export function activate(context: vscode.ExtensionContext): void {
         refreshActiveDocument();
       }
     }),
+    vscode.workspace.onDidCloseTextDocument((document) => {
+      problemsPublisher.handleClosedDocument(document.uri.toString());
+    }),
     vscode.workspace.onDidSaveTextDocument((document) => {
       themeFileRefreshService.refreshIfCurrentThemeFile(document);
     }),
@@ -145,6 +160,8 @@ export function activate(context: vscode.ExtensionContext): void {
       THEME_MANAGER_VIEW_ID,
       themeEditorViewProvider,
     ),
+    problemsPublisher,
+    problemsCollection,
     documentStateService,
     diagnosticsService,
     themeResolver,

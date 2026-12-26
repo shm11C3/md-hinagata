@@ -275,12 +275,15 @@ fn render_inline_element(
     context: impl FnOnce() -> serde_json::Value,
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
-    let Some(template) = theme.and_then(|theme| theme.templates.get(template_key)) else {
+    let Some((theme, template)) =
+        theme.and_then(|theme| Some((theme, theme.templates.get(template_key)?)))
+    else {
         return fallback_html;
     };
     // Template files usually end with a newline, which would show up as a space
     // in the middle of the text. Line breaks in the content itself are kept.
     render_template_source(
+        theme,
         template.trim_end_matches(['\r', '\n']),
         template_key,
         &context(),

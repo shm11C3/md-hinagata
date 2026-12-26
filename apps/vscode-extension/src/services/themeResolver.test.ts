@@ -190,6 +190,7 @@ describe("ThemeResolver", () => {
     });
     expect(result.diagnostics).toEqual([
       {
+        file: path.join(themeRoot, "theme.json"),
         message:
           "Bundled theme 'default' is missing template 'templates/p.hinagata'.",
         source: "theme",
@@ -210,6 +211,7 @@ describe("ThemeResolver", () => {
     expect(result.theme).toBeUndefined();
     expect(result.diagnostics).toEqual([
       {
+        file: path.join(themeRoot, "theme.json"),
         message: expect.stringContaining("Invalid theme manifest"),
         source: "theme",
       },
@@ -417,6 +419,7 @@ describe("ThemeResolver", () => {
     expect(result.theme?.source).toBe("bundled");
     expect(result.diagnostics).toEqual([
       {
+        file: path.join(workspaceThemeRoot, "theme.json"),
         message: expect.stringContaining("Invalid theme manifest"),
         source: "theme",
       },

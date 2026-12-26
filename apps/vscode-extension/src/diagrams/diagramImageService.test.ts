@@ -12,6 +12,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { DiagramImageFormat } from "../panels/previewMessages.js";
+import { formatDiagnostic } from "../services/diagnosticsService.js";
 import { DiagramImageService } from "./diagramImageService.js";
 
 /** A black 40 x 20 pixel PNG, which is 20 x 10 CSS pixels at 2x. */
@@ -47,8 +48,9 @@ describe("DiagramImageService", () => {
     expect(first.pending.map(({ source }) => source)).toEqual(["A", "B"]);
     expect(first.diagnostics).toEqual([
       {
+        code: "mermaid-not-rendered",
         message:
-          "mermaid-not-rendered: 3 diagrams have no image yet. Open Preview to create the missing images.",
+          "3 diagrams have no image yet. Open Preview to create the missing images.",
         severity: "info",
         source: "extension",
       },
@@ -176,9 +178,10 @@ describe("DiagramImageService", () => {
     expect(second.pending).toEqual([]);
     expect(second.diagnostics).toEqual(
       [
-        "mermaid-render-failed: Diagram 1 could not be rendered: syntax error on line 3.",
-        "mermaid-render-failed: Diagram 2 could not be rendered: the image could not be created.",
+        "Diagram 1 could not be rendered: syntax error on line 3.",
+        "Diagram 2 could not be rendered: the image could not be created.",
       ].map((message) => ({
+        code: "mermaid-render-failed",
         message,
         severity: "warning",
         source: "extension",
@@ -199,7 +202,7 @@ describe("DiagramImageService", () => {
 
     const result = await service.resolve(documentUri, diagrams("A"));
     expect(result.pending).toEqual([]);
-    expect(result.diagnostics.map(({ message }) => message)).toEqual([
+    expect(result.diagnostics.map(formatDiagnostic)).toEqual([
       "mermaid-image-write-failed: The image of diagram 1 could not be written to 'my 記事.assets' (EEXIST).",
     ]);
   });

@@ -292,7 +292,24 @@ export class ThemeResolver {
     return result.theme !== undefined;
   }
 
+  /** Loads a theme. Its problems have to be fixed in or next to `theme.json`. */
   private async loadThemeFromRoot(
+    themeRoot: string,
+    source: ThemeSource,
+    requestedThemeId: string,
+  ): Promise<ThemeLoadResult> {
+    const result = await this.loadTheme(themeRoot, source, requestedThemeId);
+    const file = path.join(themeRoot, "theme.json");
+    return {
+      ...result,
+      diagnostics: result.diagnostics.map((diagnostic) => ({
+        ...diagnostic,
+        file,
+      })),
+    };
+  }
+
+  private async loadTheme(
     themeRoot: string,
     source: ThemeSource,
     requestedThemeId: string,
