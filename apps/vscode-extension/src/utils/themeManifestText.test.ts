@@ -50,10 +50,14 @@ describe("addManifestTemplates", () => {
     expect(addManifestTemplates(source, ADDED)).toBe(expected);
   });
 
-  it.each(["{", "[]", "{}", '{"templates": []}', '{"templates": "{}"}'])(
-    "refuses %s",
-    (source) => {
-      expect(addManifestTemplates(source, ADDED)).toBeUndefined();
-    },
-  );
+  it.each([
+    "{",
+    "[]",
+    "{}",
+    '{"templates": []}',
+    '{"templates": "{}"}',
+    '{"templates": {"hr": ""}}',
+  ])("refuses %s", (source) => {
+    expect(addManifestTemplates(source, ADDED)).toBeUndefined();
+  });
 });

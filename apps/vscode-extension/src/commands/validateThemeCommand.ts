@@ -13,7 +13,8 @@ const SHOW_PROBLEMS_ACTION = "Show Problems";
 
 export interface ValidateThemeOptions {
   documentUri: string;
-  getSaveCount(): number;
+  /** Changes when the document is edited or a file is saved. */
+  getRevision(): string;
   isTrusted: boolean;
   notifier: {
     showErrorMessage(message: string): unknown;
@@ -36,18 +37,20 @@ export async function validateTheme(
 ): Promise<boolean> {
   const { documentUri, notifier } = options;
   try {
-    const state = await options.refreshDocument(documentUri);
-    if (state !== undefined && isThemeUnknown(state)) {
-      notifier.showErrorMessage(THEME_UNKNOWN_MESSAGE);
-      return false;
-    }
-
     let validation: ThemeValidation | undefined;
-    let saveCount: number | undefined;
-    // A file that is saved meanwhile may have been read before.
-    while (state !== undefined && saveCount !== options.getSaveCount()) {
-      saveCount = options.getSaveCount();
-      validation = await options.themeValidationService.validateTheme(state);
+    let revision: string | undefined;
+    // An edit or a saved file can outdate what was read for the check.
+    while (revision !== options.getRevision()) {
+      revision = options.getRevision();
+      const state = await options.refreshDocument(documentUri);
+      if (state !== undefined && isThemeUnknown(state)) {
+        notifier.showErrorMessage(THEME_UNKNOWN_MESSAGE);
+        return false;
+      }
+      validation =
+        state === undefined
+          ? undefined
+          : await options.themeValidationService.validateTheme(state);
     }
     if (
       validation === undefined ||

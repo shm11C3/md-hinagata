@@ -37,7 +37,7 @@
       "description": "CSS file path relative to the theme directory."
     },
     "templates": {
-      "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes. Elements without a template use built-in HTML.",
+      "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes. Most elements without a template use built-in HTML.",
       "examples": [
         {
           "h2": "templates/h2.hinagata",
@@ -46,6 +46,9 @@
       ],
       "type": "object",
       "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1
+      },
       "additionalProperties": {
         "$ref": "#/$defs/templatePath"
       },
@@ -140,7 +143,7 @@
         },
         "mermaid": {
           "$ref": "#/$defs/templatePath",
-          "description": "Template file for a mermaid diagram that is shown as source. Values: code."
+          "description": "Template file for a mermaid diagram that is shown as source. Without it, the codeblock template is used. Values: code."
         },
         "mermaid_image": {
           "$ref": "#/$defs/templatePath",

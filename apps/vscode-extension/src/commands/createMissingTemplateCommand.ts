@@ -230,7 +230,9 @@ async function addTemplates(
     ),
   );
   if (updated === undefined) {
-    throw new CommandError("Fix 'templates' in theme.json first.");
+    throw new CommandError(
+      "The templates could not be added to theme.json. Check its 'templates' object and try again.",
+    );
   }
   for (const { filePath, relativePath } of templates) {
     if (await fileSystem.exists(filePath)) {

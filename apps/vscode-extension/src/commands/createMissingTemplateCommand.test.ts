@@ -199,7 +199,7 @@ describe("createMissingTemplate", () => {
 
   it.each([
     ["{", "It is not valid JSON"],
-    ['{ "id": "custom" }', "Fix 'templates' in theme.json"],
+    ['{ "id": "custom" }', "Check its 'templates' object"],
   ])("does not touch a theme.json with %s", async (manifest, message) => {
     await writeFile(manifestPath, manifest, "utf8");
     const files = await listFiles();

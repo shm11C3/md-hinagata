@@ -80,26 +80,25 @@ describe("validateTheme", () => {
     ]);
   });
 
-  it("checks again when a file was saved during the check", async () => {
+  it("checks the current theme again after a change during the check", async () => {
     const { messages, options } = createOptions();
-    let saveCount = 0;
+    let theme = "old";
     const valid = await options.themeValidationService.validateTheme();
-    const check = vi.fn(async () => {
-      if (check.mock.calls.length > 1) {
-        return valid;
-      }
-      saveCount += 1;
-      return { ...valid, diagnostics: [PROBLEM] };
+    const check = vi.fn(async (state: { frontmatter?: { theme?: string } }) => {
+      theme = "new";
+      return { ...valid, themeId: state.frontmatter?.theme ?? "" };
     });
 
     await validateTheme({
       ...options,
-      getSaveCount: () => saveCount,
+      getRevision: () => theme,
+      refreshDocument: async () =>
+        ({ diagnostics: [], frontmatter: { theme } }) as never,
       themeValidationService: { validateTheme: check },
     });
 
     expect(check).toHaveBeenCalledTimes(2);
-    expect(messages).toEqual(["info:Theme 'custom' has no problems."]);
+    expect(messages).toEqual(["info:Theme 'new' has no problems."]);
   });
 
   it("does not confirm a theme that could not be checked", async () => {
@@ -124,7 +123,7 @@ function createOptions(validation: Partial<ThemeValidation> = {}) {
   const messages: string[] = [];
   const options = {
     documentUri: URI,
-    getSaveCount: () => 0,
+    getRevision: () => "0",
     isTrusted: true,
     notifier: {
       showErrorMessage: (message) => messages.push(`error:${message}`),

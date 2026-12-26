@@ -13,7 +13,8 @@ interface ObjectLocation {
 
 /**
  * Appends entries to the `templates` object of a `theme.json` and keeps all
- * other text. Returns undefined when the file has no such object.
+ * other text. Returns undefined when the file has no such object, or
+ * already has one of the entries.
  */
 export function addManifestTemplates(
   source: string,
@@ -24,7 +25,11 @@ export function addManifestTemplates(
   const text = source.slice(byteOrderMark.length);
   const before = readTemplates(text);
   const location = locateTemplates(text);
-  if (before === undefined || location === undefined) {
+  if (
+    before === undefined ||
+    location === undefined ||
+    Object.keys(templates).some((key) => Object.hasOwn(before, key))
+  ) {
     return undefined;
   }
 

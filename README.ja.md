@@ -174,7 +174,7 @@ hinagata:
 }
 ```
 
-現在のドラフト版テーマJSON Schemaは [`schemas/theme.schema.json`](schemas/theme.schema.json) で管理します。VS Code拡張が `.md-hinagata/themes/` の `theme.json` に自動で適用するため、`$schema` は不要です。ファイルに `$schema` があるとそちらが優先され、VS Codeによるダウンロードが必要になります。
+現在のドラフト版テーマJSON Schemaは [`schemas/theme.schema.json`](schemas/theme.schema.json) で管理します。VS Code拡張が `.md-hinagata/themes/` の `theme.json` に自動で適用するため、`$schema` は不要です。ファイルに `$schema` があるとそちらが優先され、VS Codeで場所を信頼したうえでのダウンロードが必要になります。
 
 ### テンプレートには Template Interpolation を使用
 

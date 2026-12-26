@@ -5,11 +5,7 @@ import { fileURLToPath } from "node:url";
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
 const extensionDir = path.join(repoRoot, "apps", "vscode-extension");
-const generatedAssetFiles = [
-  "LICENSE-MIT",
-  "LICENSE-APACHE",
-  "schemas/theme.schema.json",
-];
+const licenseFiles = ["LICENSE-MIT", "LICENSE-APACHE"];
 const generatedAssetDirectories = ["themes"];
 
 export function prepareVscodeExtensionPackage({
@@ -20,16 +16,15 @@ export function prepareVscodeExtensionPackage({
     fail(`Extension directory not found: ${packageExtensionDir}`);
   }
 
-  for (const filename of generatedAssetFiles) {
+  for (const filename of licenseFiles) {
     const source = path.join(packageRepoRoot, filename);
     const destination = path.join(packageExtensionDir, filename);
 
     if (!existsSync(source)) {
-      fail(`Bundled extension asset not found: ${source}`);
+      fail(`License file not found: ${source}`);
     }
 
     try {
-      mkdirSync(path.dirname(destination), { recursive: true });
       copyFileSync(source, destination);
     } catch (error) {
       fail(
