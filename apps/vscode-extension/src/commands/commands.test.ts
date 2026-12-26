@@ -143,25 +143,56 @@ describe("extension commands", () => {
 
     runtime.setActiveDocument(markdown);
     expect(await runtime.execute(COMMAND_IDS.openGeneratedHtml)).toBe(true);
+    expect(dependencies.viewRefreshCount()).toBe(1);
+    runtime.setVisibleDocuments([markdown]);
+    await runtime.execute(COMMAND_IDS.openGeneratedHtml);
+    // The tab can be hidden behind another one of its group.
+    runtime.tabGroups.all = [
+      { tabs: [{ input: { uri: markdown.uri } }, {}], viewColumn: 1 },
+      { tabs: [{}, { input: { uri: view.uri } }], viewColumn: 2 },
+    ];
     // The focused view keeps the current document, whatever else is visible.
     runtime.setActiveDocument(view);
     runtime.setVisibleDocuments([other, view]);
     await runtime.execute(COMMAND_IDS.openGeneratedHtml);
 
-    expect(dependencies.refreshSnapshots.map(({ uri }) => uri)).toEqual([
-      "file:///docs/article.md",
-      "file:///docs/article.md",
-    ]);
-    expect(runtime.shownDocuments).toEqual([
-      {
-        options: { preserveFocus: true, preview: false, viewColumn: -2 },
+    expect(dependencies.refreshSnapshots.map(({ uri }) => uri)).toEqual(
+      Array(3).fill("file:///docs/article.md"),
+    );
+    expect(runtime.shownDocuments).toEqual(
+      [-2, 4, 2].map((viewColumn) => ({
+        options: { preserveFocus: true, preview: false, viewColumn },
         uri: GENERATED_HTML_URI,
-      },
-      {
-        options: { preserveFocus: true, preview: false, viewColumn: 3 },
-        uri: GENERATED_HTML_URI,
-      },
-    ]);
+      })),
+    );
+  });
+
+  it("finds the visible Markdown while the view has no current document", () => {
+    const markdown = createMutableDocument("file:///a.md", "markdown", "# A");
+    const view = createMutableDocument(GENERATED_HTML_URI, "html", "");
+
+    expect(
+      getCurrentMarkdownDocumentUri(
+        {
+          activeTextEditor: { document: view },
+          visibleTextEditors: [{ document: markdown }, { document: view }],
+        },
+        new DocumentStateService(),
+      ),
+    ).toBe("file:///a.md");
+  });
+
+  it("registered Open Generated HTML works in untrusted workspaces", async () => {
+    const markdown = createMutableDocument("file:///a.md", "markdown", "# A");
+    const view = createMutableDocument(GENERATED_HTML_URI, "html", "");
+    const runtime = createRegisteredCommandRuntime([markdown, view]);
+    registerCommandsWithApi(runtime.vscode, runtime.context, {
+      ...createCommandDependencies(new DocumentStateService()).value,
+      workspaceTrustService: { isTrusted: false } as never,
+    });
+    runtime.setActiveDocument(markdown);
+
+    expect(await runtime.execute(COMMAND_IDS.openGeneratedHtml)).toBe(true);
   });
 
   it("registered Create Missing Template respects trust and open editors", async () => {
@@ -2321,7 +2352,11 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     showWarningMessage: (message: string) => {
       messages.push(`warning:${message}`);
     },
-    visibleTextEditors: [] as { document: MutableDocument }[],
+    tabGroups: { all: [] as unknown[] },
+    visibleTextEditors: [] as {
+      document: MutableDocument;
+      viewColumn: number;
+    }[],
   };
 
   class TestRange {
@@ -2416,6 +2451,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     messages,
     openedUris,
     shownDocuments,
+    tabGroups: windowApi.tabGroups,
     saveDialog,
     saveDialogDefaults,
     writtenFiles,
@@ -2453,6 +2489,7 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
     uri: string | undefined;
   }[] = [];
   let previewShowCount = 0;
+  let viewRefreshCount = 0;
 
   const refreshActiveDocument = async () => {
     const state = documentStateService.getState();
@@ -2470,6 +2507,7 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
 
   return {
     previewShowCount: () => previewShowCount,
+    viewRefreshCount: () => viewRefreshCount,
     refreshSnapshots,
     value: {
       documentStateService,
@@ -2487,6 +2525,11 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
       diagramImageService: {
         clearFailures: () => {},
         removeUnusedImages: async () => 0,
+      },
+      generatedHtmlView: {
+        refresh: () => {
+          viewRefreshCount += 1;
+        },
       },
       previewPanel: {
         show: () => {

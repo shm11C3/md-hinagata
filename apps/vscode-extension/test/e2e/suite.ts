@@ -734,6 +734,16 @@ async function assertGeneratedHtmlIsShown(): Promise<void> {
       ({ document }) => document.uri.scheme === "md-hinagata-html",
     );
   assert.equal(getView()?.document.languageId, "html");
+  const waitForText = async (pattern: RegExp): Promise<void> => {
+    const deadline = Date.now() + 5_000;
+    while (Date.now() < deadline) {
+      if (pattern.test(getView()?.document.getText() ?? "")) {
+        return;
+      }
+      await delay(25);
+    }
+    assert.match(getView()?.document.getText() ?? "", pattern);
+  };
 
   for (const cssMode of ["style-tag", "inline", "separate", "none"]) {
     const pattern = new RegExp(`Mode ${cssMode}\\s*<`);
@@ -745,13 +755,7 @@ async function assertGeneratedHtmlIsShown(): Promise<void> {
     );
     await vscode.workspace.applyEdit(edit);
     // The view has to follow the edit before a command refreshes the document.
-    const deadline = Date.now() + 5_000;
-    while (
-      getView()?.document.getText().match(pattern) == null &&
-      Date.now() < deadline
-    ) {
-      await delay(25);
-    }
+    await waitForText(pattern);
     const shownHtml = getView()?.document.getText();
     assert.equal(
       vscode.window.activeTextEditor?.document.uri.toString(),
@@ -759,8 +763,20 @@ async function assertGeneratedHtmlIsShown(): Promise<void> {
     );
     await vscode.commands.executeCommand("md-hinagata.copyGeneratedHtml");
     assert.equal(shownHtml, await vscode.env.clipboard.readText());
-    assert.match(shownHtml ?? "", pattern);
   }
+
+  const templatePath = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    ".md-hinagata/themes/basic/templates/h1.hinagata",
+  );
+  const template = await readFile(templatePath.fsPath, "utf8");
+  await replaceAndSave(
+    templatePath,
+    template.replace("{{text}}", "Changed {{text}}"),
+  );
+  await waitForText(/Changed Mode none/);
+  await replaceAndSave(templatePath, template);
+  await waitForText(/^\s*Mode none/m);
 
   // Focusing the view keeps its content, and closing it does not ask to save.
   const view = getView();

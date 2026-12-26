@@ -15,6 +15,7 @@ import { getFileUriDirectory } from "../utils/uri.js";
 import {
   GENERATED_HTML_SCHEME,
   GENERATED_HTML_URI,
+  type GeneratedHtmlView,
 } from "../views/generatedHtmlView.js";
 import {
   getCurrentMarkdownDocumentUri,
@@ -44,6 +45,7 @@ export interface CommandDependencies {
     DocumentTransformService,
     "refreshActiveDocument" | "refreshDocument" | "transformFullDocument"
   >;
+  generatedHtmlView: Pick<GeneratedHtmlView, "refresh">;
   previewPanel: Pick<PreviewPanel, "show">;
   problemsPublisher: Pick<
     ProblemsPublisher,
@@ -137,19 +139,16 @@ export function registerCommandsWithApi(
         refreshDocument: (uri) =>
           dependencies.documentTransformService.refreshDocument(uri),
         showGeneratedHtml: async () => {
-          const openEditor = vscodeApi.window.visibleTextEditors.find(
-            ({ document }) => document.uri.scheme === GENERATED_HTML_SCHEME,
+          const document = await vscodeApi.workspace.openTextDocument(
+            vscodeApi.Uri.parse(GENERATED_HTML_URI),
           );
-          await vscodeApi.window.showTextDocument(
-            await vscodeApi.workspace.openTextDocument(
-              vscodeApi.Uri.parse(GENERATED_HTML_URI),
-            ),
-            {
-              preserveFocus: true,
-              preview: false,
-              viewColumn: openEditor?.viewColumn ?? vscodeApi.ViewColumn.Beside,
-            },
-          );
+          // VS Code ignores changes that happen while the document opens.
+          dependencies.generatedHtmlView.refresh();
+          await vscodeApi.window.showTextDocument(document, {
+            preserveFocus: true,
+            preview: false,
+            viewColumn: getGeneratedHtmlColumn(vscodeApi, documentUri),
+          });
         },
       });
     }),
@@ -449,4 +448,26 @@ export function registerCommandsWithApi(
       },
     ),
   );
+}
+
+/** The group that has the view, or the one beside the Markdown editor. */
+function getGeneratedHtmlColumn(
+  { ViewColumn, window }: VscodeCommandApi,
+  documentUri: string,
+): vscode.ViewColumn {
+  const openGroup = window.tabGroups.all.find(({ tabs }) =>
+    tabs.some(
+      ({ input }) =>
+        isRecord(input) &&
+        isRecord(input.uri) &&
+        input.uri.scheme === GENERATED_HTML_SCHEME,
+    ),
+  );
+  if (openGroup !== undefined) {
+    return openGroup.viewColumn;
+  }
+  const markdownColumn = window.visibleTextEditors.find(
+    ({ document }) => document.uri.toString() === documentUri,
+  )?.viewColumn;
+  return markdownColumn === undefined ? ViewColumn.Beside : markdownColumn + 1;
 }

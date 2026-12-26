@@ -1630,6 +1630,7 @@ Preview と Copy Generated HTML は同じ `DocumentState.generatedHtml` を使�
 Preview は active generated HTML に含まれる `<style>` tag と `style` 属性を CSP で許可し、Copy Generated HTML と同じ自己完結 fragment の見た目を確認できるようにする。
 `cssMode: inline` も同じ flow を使い、Copy command 専用の後処理ではなく `TransformResponse.html` の生成形式として扱う。
 
+theme の file が CRLF でも、Rust core は HTML と CSS を LF で返す。
 `Open Generated HTML` は `TextDocumentContentProvider` による仮想 document を1つだけ使う。
 この editor に focus しても、現在の Markdown document は変わらない。
 

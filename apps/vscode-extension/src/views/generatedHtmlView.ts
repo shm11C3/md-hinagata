@@ -19,7 +19,7 @@ export class GeneratedHtmlView {
       DocumentStateService,
       "getState" | "subscribe"
     >,
-    onChange: () => void,
+    private readonly onChange: () => void,
   ) {
     this.#html = documentStateService.getState().generatedHtml;
     this.#subscription = this.documentStateService.subscribe((state) => {
@@ -27,8 +27,13 @@ export class GeneratedHtmlView {
         return;
       }
       this.#html = state.generatedHtml;
-      onChange();
+      this.refresh();
     });
+  }
+
+  /** Makes VS Code read the content again. */
+  public refresh(): void {
+    this.onChange();
   }
 
   public provideTextDocumentContent(): string {

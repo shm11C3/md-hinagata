@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 
 import { resetVscodeMock, vscodeMock } from "../test/vscode.mock.js";
 import { activate, deactivate } from "./extension.js";
+import { TransformService } from "./services/transformService.js";
 
 function createContext() {
   return {
@@ -105,6 +106,40 @@ describe("extension activation", () => {
     vscodeMock.state.textDocuments = [];
     vscodeMock.state.onDidCloseTextDocument.fire(markdown);
     expect(problems.size).toBe(0);
+  });
+
+  it("provides the generated HTML and reports its changes", async () => {
+    vscodeMock.state.activeTextEditor = {
+      document: {
+        getText: () => "# Title",
+        languageId: "markdown",
+        uri: vscode.Uri.file("/article.md"),
+      },
+    };
+    vi.spyOn(TransformService.prototype, "transform").mockResolvedValue({
+      diagnostics: [],
+      html: "<h1>Title</h1>",
+      resolvedCssMode: "style-tag",
+      resolvedLineBreakMode: "markdown",
+      resolvedThemeId: "default",
+    });
+    activate(createContext() as never);
+    const [scheme, provider] = vi.mocked(
+      vscode.workspace.registerTextDocumentContentProvider,
+    ).mock.calls[0] as unknown as [string, vscode.TextDocumentContentProvider];
+    const changedUris: string[] = [];
+    provider.onDidChange?.((uri) => changedUris.push(uri.toString()));
+
+    await vi.waitFor(() => expect(changedUris).toHaveLength(1));
+
+    expect(changedUris[0]?.startsWith(`${scheme}:`)).toBe(true);
+    expect(
+      provider.provideTextDocumentContent(
+        undefined as never,
+        undefined as never,
+      ),
+    ).toBe("<h1>Title</h1>");
+    vi.restoreAllMocks();
   });
 
   it("deactivate is a no-op", () => {

@@ -122,6 +122,7 @@ export function activate(context: vscode.ExtensionContext): void {
     diagramImageService,
     documentStateService,
     documentTransformService,
+    generatedHtmlView,
     previewPanel,
     problemsPublisher,
     themeResolver,
