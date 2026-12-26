@@ -507,9 +507,12 @@ Markdown 本文の編集は VS Code 標準エディタに任せる。独自 Mark
 | `md-hinagata: Export Diagram Images` | `hinagata.diagrams: image` の文書の図をすべて画像に書き出し、使われなくなった画像を削除する。 |
 | `md-hinagata: Export Full HTML` | 現在の Markdown を完全な HTML page として保存する。 |
 | `md-hinagata: Select Theme` | 現在の Markdown の `hinagata.theme` を更新する。 |
+| `md-hinagata: Validate Current Theme` | 現在の Markdown が使う theme 全体を検証する。 |
 | `md-hinagata: Create Theme from Default` | bundled default theme を複製し、workspace theme を作成する。 |
 
-`Open Current Theme` と `Validate Current Theme` は `0.2.0` 以降の Theme Manager / diagnostics 強化で扱う。
+`Open Current Theme` は `0.2.0` 以降の Theme Manager 強化で扱う。
+
+`Validate Current Theme` は `0.4.0` で追加する。保存済みの file を対象に、command の実行時だけ検証する。template がない要素は built-in HTML を使うため、問題として扱わない。CSS の内容は検証しない。
 
 `0.2.0` の初期 CSS output modes 対応では、`Copy Generated HTML` だけを提供する。`Copy HTML with Style Tag` や `Copy HTML with Inlined CSS` のような一時出力 command は追加しない。
 
@@ -886,6 +889,11 @@ project/
 - `theme.json` と、そこから参照される file の問題は `theme.json` に表示する。
 - その他は Markdown document に表示する。
 - 問題が解消したとき、document が閉じられたとき、別の document に切り替わったときに消す。
+
+`Validate Current Theme` の結果も同じ場所に表示する。
+
+- theme file を保存したとき、その file と `theme.json` の結果を消す。`theme.json` を保存したときは、すべての結果を消す。
+- 別の document に切り替わったときに消す。document を閉じただけでは消さない。
 
 ---
 

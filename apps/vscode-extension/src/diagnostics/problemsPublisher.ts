@@ -1,3 +1,4 @@
+import path from "node:path";
 import * as vscode from "vscode";
 
 import type { DiagnosticMessage } from "../services/diagnosticsService.js";
@@ -5,15 +6,26 @@ import type {
   DocumentState,
   DocumentStateService,
 } from "../services/documentStateService.js";
+import type { ThemeValidation } from "../services/themeValidationService.js";
 
 const DIAGNOSTIC_SOURCE = "md-hinagata";
+const NO_THEME_PROBLEMS: ThemeProblems = {
+  diagnostics: [],
+  manifestPath: undefined,
+};
+
+type ThemeProblems = Pick<ThemeValidation, "diagnostics" | "manifestPath">;
 
 /**
  * Shows the diagnostics of the current Markdown document in the Problems panel,
- * at the file where the author has to fix them.
+ * at the file where the author has to fix them. The results of a theme
+ * validation are shown next to them until another document becomes current.
  */
 export class ProblemsPublisher implements vscode.Disposable {
-  #documentUri: string | undefined;
+  #currentUri: string | undefined;
+  #documentProblems: readonly DiagnosticMessage[] = [];
+  #saveCount = 0;
+  #themeProblems = NO_THEME_PROBLEMS;
   readonly #subscription: vscode.Disposable;
 
   public constructor(
@@ -28,9 +40,52 @@ export class ProblemsPublisher implements vscode.Disposable {
   }
 
   public handleClosedDocument(uri: string): void {
-    if (uri === this.#documentUri) {
-      this.clear();
+    if (uri === this.#currentUri) {
+      this.#documentProblems = [];
+      this.publish();
     }
+  }
+
+  /** Changes when a file is saved, which can outdate a running validation. */
+  public getSaveCount(): number {
+    return this.#saveCount;
+  }
+
+  /** Returns false when the document is no longer the current one. */
+  public showThemeProblems(uri: string, problems: ThemeProblems): boolean {
+    if (uri !== this.#currentUri) {
+      return false;
+    }
+    this.#themeProblems = problems;
+    this.publish();
+    return true;
+  }
+
+  /**
+   * A validation runs only on request, so results that a saved theme file may
+   * have fixed are removed. Any theme file can fix a problem of `theme.json`,
+   * and `theme.json` can change every template.
+   */
+  public handleSavedFile(filePath: string): void {
+    this.#saveCount += 1;
+    const { diagnostics, manifestPath } = this.#themeProblems;
+    const savedPath = path.normalize(filePath);
+    if (
+      manifestPath === undefined ||
+      !savedPath.startsWith(`${path.dirname(manifestPath)}${path.sep}`)
+    ) {
+      return;
+    }
+    this.#themeProblems = {
+      diagnostics:
+        savedPath === manifestPath
+          ? []
+          : diagnostics.filter(
+              ({ file }) => file !== savedPath && file !== manifestPath,
+            ),
+      manifestPath,
+    };
+    this.publish();
   }
 
   public dispose(): void {
@@ -40,31 +95,48 @@ export class ProblemsPublisher implements vscode.Disposable {
 
   private update(state: DocumentState): void {
     const { diagnostics, isStale, status, uri } = state;
-    if (status !== "active" || uri === undefined || !this.isDocumentOpen(uri)) {
+    if (status !== "active" || uri === undefined) {
       this.clear();
       return;
     }
-    if (uri !== this.#documentUri) {
+    if (uri !== this.#currentUri) {
       this.clear();
-      this.#documentUri = uri;
+      this.#currentUri = uri;
     }
-    // Keep the previous problems until the new result, so they do not flicker.
-    if (isStale) {
+    if (!this.isDocumentOpen(uri)) {
+      this.#documentProblems = [];
+    } else if (isStale) {
+      // Keep the previous problems until the new result, so they do not flicker.
       return;
+    } else {
+      this.#documentProblems = diagnostics;
     }
+    this.publish();
+  }
 
+  private publish(): void {
+    const uri = this.#currentUri;
     this.collection.clear();
-    for (const [target, problems] of groupByFile(diagnostics)) {
+    if (uri === undefined) {
+      return;
+    }
+    const problems = [
+      ...this.#documentProblems,
+      ...this.#themeProblems.diagnostics,
+    ];
+    for (const [target, fileProblems] of groupByFile(problems)) {
       this.collection.set(
         target === undefined ? vscode.Uri.parse(uri) : vscode.Uri.file(target),
-        problems.map(toProblem),
+        fileProblems.map(toProblem),
       );
     }
   }
 
   private clear(): void {
-    this.#documentUri = undefined;
-    this.collection.clear();
+    this.#currentUri = undefined;
+    this.#documentProblems = [];
+    this.#themeProblems = NO_THEME_PROBLEMS;
+    this.publish();
   }
 }
 

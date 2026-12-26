@@ -74,8 +74,23 @@ export interface ThemeResolution {
 }
 
 interface ThemeLoadResult extends ThemeResolution {
+  /** Everything that could be read, even when the theme is not usable. */
+  contents?: ResolvedTheme;
   manifestFound: boolean;
 }
+
+/** A theme as it is on disk, with all of its problems. */
+export interface ThemeOnDisk {
+  /** Undefined when `theme.json` is not a JSON object. */
+  contents: ResolvedTheme | undefined;
+  diagnostics: readonly DiagnosticMessage[];
+  manifestPath: string;
+  source: ThemeSource;
+}
+
+/** Values of `theme.json`. Invalid ones are undefined, and invalid paths "". */
+type ThemeManifestValues = Partial<ThemeManifest> &
+  Pick<ThemeManifest, "templates">;
 
 interface ThemeFileReadResult {
   missing: boolean;
@@ -191,6 +206,40 @@ export class ThemeResolver {
     }
 
     return { diagnostics };
+  }
+
+  /**
+   * Reads the theme with this id that `resolveTheme` looks at first, without
+   * falling back to another one when it has problems.
+   */
+  public async readTheme(
+    themeId: string,
+    options: ThemeResolutionOptions,
+  ): Promise<ThemeOnDisk | undefined> {
+    if (!isValidThemeId(themeId)) {
+      return undefined;
+    }
+
+    const candidates = [
+      ...this.getWorkspaceThemeRoots(options).map((root) => ({
+        root,
+        source: "workspace" as const,
+      })),
+      ...this.#bundledThemeRoots.map((root) => ({
+        root,
+        source: "bundled" as const,
+      })),
+    ];
+    for (const { root, source } of candidates) {
+      const themeRoot = path.join(root, themeId);
+      const { contents, diagnostics, manifestFound } =
+        await this.loadThemeFromRoot(themeRoot, source, themeId);
+      if (manifestFound) {
+        const manifestPath = path.join(themeRoot, "theme.json");
+        return { contents, diagnostics, manifestPath, source };
+      }
+    }
+    return undefined;
   }
 
   public dispose(): void {}
@@ -329,28 +378,25 @@ export class ThemeResolver {
       };
     }
 
-    const manifest = parseThemeManifest(
+    const parsedManifest = parseThemeManifest(
       manifestRead.text,
       manifestPath,
       diagnostics,
     );
-    if (manifest === undefined) {
+    if (parsedManifest === undefined) {
       return {
         diagnostics,
         manifestFound: true,
       };
     }
+    const { isValid: isValidManifest, manifest } = parsedManifest;
 
-    if (manifest.id !== requestedThemeId) {
+    if (manifest.id !== undefined && manifest.id !== requestedThemeId) {
       diagnostics.push(
         themeDiagnostic(
           `${capitalize(source)} theme '${requestedThemeId}' has manifest id '${manifest.id}'.`,
         ),
       );
-      return {
-        diagnostics,
-        manifestFound: true,
-      };
     }
 
     const files: ThemeFileReference[] = [
@@ -360,13 +406,17 @@ export class ThemeResolver {
         path: manifestPath,
       },
     ];
-    const css = await this.readThemeAsset(
-      themeRoot,
-      manifest.entryCss,
-      diagnostics,
-      `${capitalize(source)} theme '${manifest.id}' is missing stylesheet '${manifest.entryCss}'.`,
-    );
-    if (css !== undefined) {
+    const themeLabel = `${capitalize(source)} theme '${requestedThemeId}'`;
+    const css =
+      manifest.entryCss === undefined
+        ? undefined
+        : await this.readThemeAsset(
+            themeRoot,
+            manifest.entryCss,
+            diagnostics,
+            `${themeLabel} is missing stylesheet '${manifest.entryCss}'.`,
+          );
+    if (css !== undefined && manifest.entryCss !== undefined) {
       files.push({
         kind: "stylesheet",
         label: path.basename(manifest.entryCss),
@@ -380,11 +430,14 @@ export class ThemeResolver {
     for (const [templateKey, templatePath] of Object.entries(
       manifest.templates,
     )) {
+      if (templatePath === "") {
+        continue;
+      }
       const template = await this.readThemeAsset(
         themeRoot,
         templatePath,
         diagnostics,
-        `${capitalize(source)} theme '${manifest.id}' is missing template '${templatePath}'.`,
+        `${themeLabel} is missing template '${templatePath}'.`,
       );
 
       if (template === undefined) {
@@ -409,23 +462,35 @@ export class ThemeResolver {
       });
     }
 
+    const completeManifest: ThemeManifest = {
+      ...manifest,
+      entryCss: manifest.entryCss ?? "",
+      id: manifest.id ?? requestedThemeId,
+      name: manifest.name ?? "",
+      version: manifest.version ?? "",
+    };
+    const contents: ResolvedTheme = {
+      files: files.filter((file) => file.path.length > 0),
+      rootPath: themeRoot,
+      source,
+      themePackage: {
+        css,
+        id: completeManifest.id,
+        manifest: completeManifest,
+        name: completeManifest.name,
+        source,
+        templates,
+        version: completeManifest.version,
+      },
+    };
     return {
+      contents,
       diagnostics,
       manifestFound: true,
-      theme: {
-        files: files.filter((file) => file.path.length > 0),
-        rootPath: themeRoot,
-        source,
-        themePackage: {
-          css,
-          id: manifest.id,
-          manifest,
-          name: manifest.name,
-          source,
-          templates,
-          version: manifest.version,
-        },
-      },
+      theme:
+        isValidManifest && manifest.id === requestedThemeId
+          ? contents
+          : undefined,
     };
   }
 
@@ -498,7 +563,7 @@ function parseThemeManifest(
   manifestText: string,
   manifestPath: string,
   diagnostics: DiagnosticMessage[],
-): ThemeManifest | undefined {
+): { isValid: boolean; manifest: ThemeManifestValues } | undefined {
   let value: unknown;
   try {
     value = JSON.parse(manifestText);
@@ -544,23 +609,21 @@ function parseThemeManifest(
     diagnostics,
   );
 
-  if (
-    templates === undefined ||
-    id === undefined ||
-    name === undefined ||
-    version === undefined ||
-    entryCss === undefined
-  ) {
-    return undefined;
-  }
-
   return {
-    entryCss,
-    id,
-    name,
-    schemaVersion,
-    templates,
-    version,
+    isValid:
+      templates.isValid &&
+      id !== undefined &&
+      name !== undefined &&
+      version !== undefined &&
+      entryCss !== undefined,
+    manifest: {
+      entryCss,
+      id,
+      name,
+      schemaVersion,
+      templates: templates.paths,
+      version,
+    },
   };
 }
 
@@ -568,17 +631,18 @@ function parseTemplateMap(
   value: unknown,
   manifestPath: string,
   diagnostics: DiagnosticMessage[],
-): Record<string, string> | undefined {
+): { isValid: boolean; paths: Record<string, string> } {
   if (!isRecord(value)) {
     diagnostics.push(
       themeDiagnostic(
         `Invalid theme manifest '${manifestPath}': templates must be an object.`,
       ),
     );
-    return undefined;
+    return { isValid: false, paths: {} };
   }
 
-  const templates: Record<string, string> = {};
+  let isValid = true;
+  const paths: Record<string, string> = {};
   for (const [key, templatePath] of Object.entries(value)) {
     if (typeof templatePath !== "string" || templatePath.trim().length === 0) {
       diagnostics.push(
@@ -586,13 +650,15 @@ function parseTemplateMap(
           `Invalid theme manifest '${manifestPath}': templates.${key} must be a non-empty string.`,
         ),
       );
-      return undefined;
+      isValid = false;
+      paths[key] = "";
+      continue;
     }
 
-    templates[key] = templatePath;
+    paths[key] = templatePath;
   }
 
-  return templates;
+  return { isValid, paths };
 }
 
 function readRequiredString(

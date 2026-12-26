@@ -8,6 +8,7 @@ use crate::{
         plain_text, safe_url,
     },
     template::{render_template, render_template_source},
+    theme_validation::template_values,
 };
 
 /// Inputs shared by every block in one render pass.
@@ -280,13 +281,15 @@ fn render_inline_element(
     else {
         return fallback_html;
     };
+    let context = context();
+    debug_assert_documented_values(template_key, &context);
     // Template files usually end with a newline, which would show up as a space
     // in the middle of the text. Line breaks in the content itself are kept.
     render_template_source(
         theme,
         template.trim_end_matches(['\r', '\n']),
         template_key,
-        &context(),
+        &context,
         fallback_html,
         diagnostics,
     )
@@ -508,8 +511,8 @@ fn render_mermaid(
     match theme.filter(|theme| theme.templates.contains_key(MERMAID_TEMPLATE)) {
         Some(theme) => {
             let context = json!({ "code": code });
-            render_template(
-                theme,
+            render_with_theme(
+                Some(theme),
                 MERMAID_TEMPLATE,
                 &context,
                 code_block_fallback(code, MERMAID_LANGUAGE),
@@ -550,6 +553,19 @@ fn render_with_optional_template(
     render_with_theme(theme, template_key, context, fallback_html, diagnostics)
 }
 
+/// Theme validation relies on the listed values, so they must not get outdated.
+fn debug_assert_documented_values(template_key: &str, context: &serde_json::Value) {
+    debug_assert!(
+        context.as_object().is_some_and(|context| {
+            template_values(template_key).is_some_and(|values| {
+                values.len() == context.len()
+                    && values.iter().all(|value| context.contains_key(*value))
+            })
+        }),
+        "the values of template '{template_key}' differ from TEMPLATE_VALUES"
+    );
+}
+
 fn render_with_theme(
     theme: Option<&ThemePackage>,
     template_key: &str,
@@ -558,7 +574,10 @@ fn render_with_theme(
     diagnostics: &mut Vec<Diagnostic>,
 ) -> String {
     match theme {
-        Some(theme) => render_template(theme, template_key, context, fallback_html, diagnostics),
+        Some(theme) => {
+            debug_assert_documented_values(template_key, context);
+            render_template(theme, template_key, context, fallback_html, diagnostics)
+        }
         None => fallback_html,
     }
 }

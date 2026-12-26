@@ -1,4 +1,5 @@
 import type * as vscode from "vscode";
+import type { ProblemsPublisher } from "../diagnostics/problemsPublisher.js";
 import type { DiagramImageService } from "../diagrams/diagramImageService.js";
 import type { PreviewPanel } from "../panels/previewPanel.js";
 import {
@@ -7,6 +8,7 @@ import {
 } from "../services/documentStateService.js";
 import type { DocumentTransformService } from "../services/documentTransformService.js";
 import type { ThemeResolver } from "../services/themeResolver.js";
+import type { ThemeValidationService } from "../services/themeValidationService.js";
 import type { WorkspaceTrustService } from "../services/workspaceTrustService.js";
 import { isRecord } from "../utils/errors.js";
 import { getFileUriDirectory } from "../utils/uri.js";
@@ -24,6 +26,7 @@ import { exportDiagramImages } from "./exportDiagramImagesCommand.js";
 import { exportFullHtml } from "./exportFullHtmlCommand.js";
 import { openThemeFile } from "./openThemeFileCommand.js";
 import { selectTheme } from "./selectThemeCommand.js";
+import { validateTheme } from "./validateThemeCommand.js";
 
 export interface CommandDependencies {
   diagramImageService: Pick<
@@ -36,10 +39,15 @@ export interface CommandDependencies {
     "refreshActiveDocument" | "refreshDocument" | "transformFullDocument"
   >;
   previewPanel: Pick<PreviewPanel, "show">;
+  problemsPublisher: Pick<
+    ProblemsPublisher,
+    "getSaveCount" | "showThemeProblems"
+  >;
   themeResolver: Pick<
     ThemeResolver,
     "canSelectTheme" | "getBundledThemeRoots" | "listSelectableThemes"
   >;
+  themeValidationService: Pick<ThemeValidationService, "validateTheme">;
   workspaceTrustService: WorkspaceTrustService;
 }
 
@@ -250,6 +258,37 @@ export function registerCommandsWithApi(
         });
       },
     ),
+    vscodeApi.commands.registerCommand(COMMAND_IDS.validateTheme, () => {
+      const documentUri = getCurrentMarkdownDocumentUri(
+        vscodeApi.window,
+        dependencies.documentStateService,
+      );
+      if (documentUri === undefined) {
+        vscodeApi.window.showInformationMessage(MARKDOWN_REQUIRED_MESSAGE);
+        return undefined;
+      }
+
+      prepareCurrentMarkdownDocument(
+        vscodeApi.window,
+        dependencies.documentStateService,
+      );
+      return validateTheme({
+        documentUri,
+        getRevision: () => {
+          const { markdown } = dependencies.documentStateService.getState();
+          return `${dependencies.problemsPublisher.getSaveCount()}:${markdown}`;
+        },
+        isTrusted: dependencies.workspaceTrustService.isTrusted,
+        notifier: vscodeApi.window,
+        openProblems: () =>
+          vscodeApi.commands.executeCommand("workbench.actions.view.problems"),
+        refreshDocument: (uri) =>
+          dependencies.documentTransformService.refreshDocument(uri),
+        showThemeProblems: (uri, validation) =>
+          dependencies.problemsPublisher.showThemeProblems(uri, validation),
+        themeValidationService: dependencies.themeValidationService,
+      });
+    }),
     vscodeApi.commands.registerCommand(
       COMMAND_IDS.createThemeFromDefault,
       async (args: unknown) => {

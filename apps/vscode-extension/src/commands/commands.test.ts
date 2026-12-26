@@ -88,7 +88,33 @@ describe("extension commands", () => {
       openThemeFile: "md-hinagata.openThemeFile",
       openPreview: "md-hinagata.openPreview",
       selectTheme: "md-hinagata.selectTheme",
+      validateTheme: "md-hinagata.validateTheme",
     });
+  });
+
+  it("registered Validate Current Theme checks the current document", async () => {
+    const markdown = createMutableDocument(
+      "file:///docs/article.md",
+      "markdown",
+      "# Title",
+    );
+    const runtime = createRegisteredCommandRuntime([markdown]);
+    const dependencies = createCommandDependencies(new DocumentStateService());
+    registerCommandsWithApi(
+      runtime.vscode,
+      runtime.context,
+      dependencies.value,
+    );
+
+    await runtime.execute(COMMAND_IDS.validateTheme);
+    runtime.setActiveDocument(markdown);
+    await runtime.execute(COMMAND_IDS.validateTheme);
+
+    expect(runtime.messages).toEqual([
+      `info:${MARKDOWN_REQUIRED_MESSAGE}`,
+      "info:Bundled theme 'default' has no problems.",
+    ]);
+    expect(dependencies.refreshSnapshots).toHaveLength(1);
   });
 
   it("registered Export Full HTML writes the page to the chosen file", async () => {
@@ -2362,6 +2388,18 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
             source: "workspace" as const,
           },
         ],
+      },
+      problemsPublisher: {
+        getSaveCount: () => 0,
+        showThemeProblems: () => true,
+      },
+      themeValidationService: {
+        validateTheme: async () => ({
+          diagnostics: [],
+          manifestPath: "/themes/default/theme.json",
+          source: "bundled" as const,
+          themeId: "default",
+        }),
       },
       workspaceTrustService: new WorkspaceTrustService(() => true),
     },

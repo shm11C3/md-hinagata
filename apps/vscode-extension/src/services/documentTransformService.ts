@@ -8,6 +8,7 @@ import {
   asCurrentDocument,
   type CurrentDocumentState,
   createTransformError,
+  DEFAULT_THEME_ID,
   type DocumentStateService,
   getMissingDiagramMessages,
 } from "./documentStateService.js";
@@ -19,7 +20,6 @@ import type {
 } from "./transformService.js";
 import type { WorkspaceTrustService } from "./workspaceTrustService.js";
 
-const DEFAULT_THEME_ID = "default";
 const TRANSFORM_OPTIONS = {
   allowRawHtml: false,
 } as const;

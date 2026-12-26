@@ -19,6 +19,7 @@ import { DocumentStateService } from "./services/documentStateService.js";
 import { DocumentTransformService } from "./services/documentTransformService.js";
 import { ThemeFileRefreshService } from "./services/themeFileRefreshService.js";
 import { ThemeResolver } from "./services/themeResolver.js";
+import { ThemeValidationService } from "./services/themeValidationService.js";
 import {
   createWasmModuleLoader,
   TransformService,
@@ -112,7 +113,13 @@ export function activate(context: vscode.ExtensionContext): void {
     documentStateService,
     documentTransformService,
     previewPanel,
+    problemsPublisher,
     themeResolver,
+    themeValidationService: new ThemeValidationService(
+      themeResolver,
+      transformService,
+      workspaceTrustService,
+    ),
     workspaceTrustService,
   });
   registerFrontmatterCompletionProvider(context, {
@@ -164,6 +171,7 @@ export function activate(context: vscode.ExtensionContext): void {
       problemsPublisher.handleClosedDocument(document.uri.toString());
     }),
     vscode.workspace.onDidSaveTextDocument((document) => {
+      problemsPublisher.handleSavedFile(document.uri.fsPath);
       themeFileRefreshService.refreshIfCurrentThemeFile(document);
     }),
     vscode.window.registerWebviewViewProvider(
