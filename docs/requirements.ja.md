@@ -508,10 +508,13 @@ Markdown 本文の編集は VS Code 標準エディタに任せる。独自 Mark
 | `md-hinagata: Select Theme` | 現在の Markdown の `hinagata.theme` を更新する。 |
 | `md-hinagata: Validate Current Theme` | 現在の Markdown が使う theme 全体を検証する。 |
 | `md-hinagata: Create Theme from Default` | bundled default theme を複製し、workspace theme を作成する。 |
+| `md-hinagata: Create Missing Template` | workspace theme にない template を bundled default theme から複製する。 |
 
 `Open Current Theme` は `0.2.0` 以降の Theme Manager 強化で扱う。
 
 `Validate Current Theme` は `0.4.0` で追加する。保存済みの file を対象に、command の実行時だけ検証する。template がない要素は built-in HTML を使うため、問題として扱わない。CSS の内容は検証しない。
+
+`Create Missing Template` は `0.4.0` で追加する。既存の file は上書きせず、`theme.json` は書式を保って項目だけを追加する。CSS は複製しない。Preview が使えない theme は変更しない。失敗したときは、作成した file を削除し、`theme.json` を元に戻す。
 
 `0.2.0` の初期 CSS output modes 対応では、`Copy Generated HTML` だけを提供する。`Copy HTML with Style Tag` や `Copy HTML with Inlined CSS` のような一時出力 command は追加しない。
 

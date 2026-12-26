@@ -1,4 +1,8 @@
-import type { CurrentDocumentState } from "../services/documentStateService.js";
+import {
+  type CurrentDocumentState,
+  isThemeUnknown,
+  THEME_UNKNOWN_MESSAGE,
+} from "../services/documentStateService.js";
 import type {
   ThemeValidation,
   ThemeValidationService,
@@ -39,14 +43,8 @@ export async function validateTheme(
     while (revision !== options.getRevision()) {
       revision = options.getRevision();
       const state = await options.refreshDocument(documentUri);
-      if (
-        state !== undefined &&
-        state.frontmatter === undefined &&
-        state.diagnostics.some(({ code }) => code === "invalid-frontmatter")
-      ) {
-        notifier.showErrorMessage(
-          "The frontmatter of the document is invalid, so its theme is unknown.",
-        );
+      if (state !== undefined && isThemeUnknown(state)) {
+        notifier.showErrorMessage(THEME_UNKNOWN_MESSAGE);
         return false;
       }
       validation =

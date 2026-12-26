@@ -238,6 +238,27 @@ export function asCurrentDocument(
   return state as CurrentDocumentState;
 }
 
+export const THEME_UNKNOWN_MESSAGE =
+  "The frontmatter of the document is invalid, so its theme is unknown.";
+
+/** Whether invalid frontmatter hides the theme that the author asks for. */
+export function isThemeUnknown({
+  diagnostics,
+  frontmatter,
+}: Pick<DocumentState, "diagnostics" | "frontmatter">): boolean {
+  return (
+    frontmatter === undefined &&
+    diagnostics.some(({ code }) => code === "invalid-frontmatter")
+  );
+}
+
+/** The theme that the document asks for, even when it cannot be used. */
+export function getRequestedThemeId({
+  frontmatter,
+}: Pick<DocumentState, "frontmatter">): string {
+  return frontmatter?.theme || DEFAULT_THEME_ID;
+}
+
 export function createTransformError(
   diagnostics: readonly Pick<DiagnosticMessage, "code" | "message">[],
 ): Error {

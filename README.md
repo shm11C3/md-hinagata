@@ -241,6 +241,7 @@ Supported interpolation examples:
 - Bundled `default` theme.
 - Workspace themes under `.md-hinagata/themes/{themeId}`.
 - Create Theme from Default command.
+- Create Missing Template command.
 - Preview updates when Markdown changes.
 - Preview updates when theme files are saved.
 - Copy Generated HTML command.
@@ -476,7 +477,6 @@ The plans below can change.
 
 Diagnostics and theme authoring.
 
-- Create missing templates.
 - Open Generated HTML.
 
 ### 0.5.x
