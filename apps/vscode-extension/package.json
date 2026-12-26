@@ -46,6 +46,7 @@
     "package.json",
     "resources/md-hinagata.png",
     "resources/md-hinagata.svg",
+    "schemas/theme.schema.json",
     "syntaxes/hinagata.tmLanguage.json",
     "themes/**",
     "wasm/md_hinagata_wasm.js",
@@ -93,6 +94,12 @@
         "tokenTypes": {
           "meta.tag string.quoted": "other"
         }
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": "/.md-hinagata/themes/*/theme.json",
+        "url": "./schemas/theme.schema.json"
       }
     ],
     "commands": [

@@ -49,6 +49,7 @@ jobs:
               - '.github/scripts/**'
             javascript:
               - 'apps/vscode-extension/**'
+              - 'schemas/**'
               - 'themes/**'
               - 'scripts/build-wasm.mjs'
               - 'scripts/copy-wasm-to-extension.mjs'
@@ -71,6 +72,7 @@ jobs:
             rust:
               - 'crates/**'
               - 'examples/**'
+              - 'schemas/**'
               - 'scripts/refresh-commonmark-fixture.mjs'
               - 'Cargo.toml'
               - 'Cargo.lock'

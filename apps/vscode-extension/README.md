@@ -179,7 +179,6 @@ A theme manifest looks like this:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/shm11C3/md-hinagata/main/schemas/theme.schema.json",
   "schemaVersion": "0.1",
   "id": "company-blog",
   "name": "Company Blog",
@@ -198,6 +197,10 @@ A theme manifest looks like this:
   }
 }
 ```
+
+In `.md-hinagata/themes/`, VS Code completes, describes, and validates the
+fields of `theme.json`. Remove `$schema` from older theme files to use this
+without network access.
 
 Themes can also have these templates:
 

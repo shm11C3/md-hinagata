@@ -111,6 +111,7 @@ describe("extension manifest", () => {
       "package.json",
       "resources/md-hinagata.png",
       "resources/md-hinagata.svg",
+      "schemas/theme.schema.json",
       "syntaxes/hinagata.tmLanguage.json",
       "themes/**",
       "wasm/md_hinagata_wasm.js",

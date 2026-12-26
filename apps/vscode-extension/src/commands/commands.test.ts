@@ -1655,6 +1655,7 @@ describe("extension commands", () => {
       version: string;
     };
 
+    expect(manifest).not.toHaveProperty("$schema");
     expect(manifest).toMatchObject({
       entryCss: "styles.css",
       id: "company-blog",

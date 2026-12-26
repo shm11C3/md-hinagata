@@ -162,6 +162,28 @@ mod tests {
         }
     }
 
+    /// Editors complete the keys and show the values from the schema.
+    #[test]
+    fn schema_lists_the_same_keys_and_values() {
+        let schema: serde_json::Value =
+            serde_json::from_str(include_str!("../../../schemas/theme.schema.json"))
+                .expect("valid schema");
+        let keys = schema["properties"]["templates"]["properties"]
+            .as_object()
+            .expect("template keys");
+
+        assert_eq!(keys.len(), TEMPLATE_VALUES.len());
+        for (key, values) in TEMPLATE_VALUES {
+            let expected = if values.is_empty() {
+                "It has no values.".to_owned()
+            } else {
+                format!("Values: {}.", values.join(", "))
+            };
+            let description = keys[*key]["description"].as_str().expect("description");
+            assert!(description.ends_with(&expected), "{key}: {description}");
+        }
+    }
+
     #[test]
     fn reports_every_error_of_every_template_with_its_position() {
         let theme = theme(&[

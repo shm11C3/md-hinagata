@@ -12,7 +12,7 @@ import test from "node:test";
 
 import { prepareVscodeExtensionPackage } from "./prepare-vscode-extension-package.mjs";
 
-test("syncs Marketplace licenses and bundled themes into the extension package", () => {
+test("syncs licenses, the theme schema, and bundled themes into the extension package", () => {
   const temporaryRoot = mkdtempSync(
     path.join(tmpdir(), "md-hinagata-prepare-test-"),
   );
@@ -26,6 +26,11 @@ test("syncs Marketplace licenses and bundled themes into the extension package",
     mkdirSync(path.join(extensionDir, "themes"), { recursive: true });
 
     writeFileSync(path.join(temporaryRoot, "LICENSE-MIT"), "mit license\n");
+    mkdirSync(path.join(temporaryRoot, "schemas"));
+    writeFileSync(
+      path.join(temporaryRoot, "schemas", "theme.schema.json"),
+      '{"type":"object"}\n',
+    );
     writeFileSync(
       path.join(temporaryRoot, "LICENSE-APACHE"),
       "apache license\n",
@@ -55,6 +60,13 @@ test("syncs Marketplace licenses and bundled themes into the extension package",
     assert.equal(
       readFileSync(path.join(extensionDir, "LICENSE-APACHE"), "utf8"),
       "apache license\n",
+    );
+    assert.equal(
+      readFileSync(
+        path.join(extensionDir, "schemas", "theme.schema.json"),
+        "utf8",
+      ),
+      '{"type":"object"}\n',
     );
     assert.equal(
       readFileSync(
