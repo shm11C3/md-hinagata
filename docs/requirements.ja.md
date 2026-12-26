@@ -577,6 +577,7 @@ Preview は以下の場合に更新される。
 
 Preview は `TransformResponse.html` をそのまま表示する。Preview 専用に `TransformResponse.css` を別注入してはならない。`Copy Generated HTML` も同じ `TransformResponse.html` を clipboard にコピーする。
 Preview Webview は、active generated HTML に含まれる `<style>` tag と `style` 属性を反映できる CSP にする。
+VS Code 設定 `md-hinagata.previewBackground` は、theme が色を指定しない領域の Preview 背景色だけを変える。theme CSS の `body` 背景指定を優先し(`html` / `:root` の背景指定は対象外)、`TransformResponse.html` は変えない。CSS color ではない値は無視する。
 
 `0.2.0` の CSS output modes でもこの契約を維持する。`cssMode: inline` は Copy command 専用の後処理ではなく、Preview と Copy が共有する generated HTML の出力形式として扱う。
 `cssMode: separate` では `TransformResponse.html` に document root を含めるが `<style>` tag は含めず、CSS は `TransformResponse.css` に残す。

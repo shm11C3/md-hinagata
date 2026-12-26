@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as vscode from "vscode";
 
+import { createPreviewPanelFixture } from "../test/previewFixture.js";
 import { resetVscodeMock, vscodeMock } from "../test/vscode.mock.js";
 import { activate, deactivate } from "./extension.js";
 
@@ -70,6 +71,34 @@ describe("extension activation", () => {
         getText: () => "",
       }),
     ).not.toThrow();
+  });
+
+  it("updates an open preview when its background setting changes", async () => {
+    const panel = createPreviewPanelFixture();
+    vi.mocked(vscode.window.createWebviewPanel).mockReturnValueOnce(
+      panel as never,
+    );
+    vscodeMock.state.activeTextEditor = {
+      document: {
+        languageId: "markdown",
+        uri: vscode.Uri.file("/article.md"),
+        getText: () => "# Title",
+      },
+    };
+    activate(createContext() as never);
+    await vscodeMock.state.registeredCommands.get(
+      "md-hinagata.openPreview",
+    )?.();
+    expect(panel.webview.html).toContain("<body>");
+    expect(panel.webview.html).not.toContain("background-color");
+
+    vscodeMock.changeConfiguration("md-hinagata.previewBackground", "#1b232e");
+
+    expect(panel.webview.html).toContain("body { background-color: #1b232e; }");
+    // The document selects the folder whose settings apply.
+    const [, scope] =
+      vi.mocked(vscode.workspace.getConfiguration).mock.lastCall ?? [];
+    expect(String(scope)).toBe("file:///article.md");
   });
 
   it("shows problems only while the document is open as Markdown", async () => {

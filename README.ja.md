@@ -80,7 +80,7 @@ This action cannot be undone.
 
 `hinagata.output: fragment` はHTMLフラグメントを生成します。デフォルトでは、解決されたテーマが `entryCss` を持つ場合、生成HTMLには `<style>` タグとしてそのCSSが含まれ、その後にテーマ適用済みのdocument rootとMarkdown本文の変換結果が続きます。
 
-Preview webviewは、`md-hinagata: Copy Generated HTML` がコピーする生成HTMLと同じHTMLを表示します。Preview専用の別経路でテーマCSSを適用することはしません。
+Preview webviewは、`md-hinagata: Copy Generated HTML` がコピーする生成HTMLと同じHTMLを表示します。Preview専用の別経路でテーマCSSを適用することはしません。`md-hinagata.previewBackground` 設定で変わるのはその背後の背景色だけで、テーマCSSに `body` の背景指定があればそちらを優先します。
 
 `hinagata.cssMode` がテーマCSSの出力形式を制御します。この値はフロントマターの値を正とします。
 

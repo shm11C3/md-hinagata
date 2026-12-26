@@ -29,6 +29,10 @@ export const PREVIEW_BASE_OPTIONS = {
  */
 const PREVIEW_IMAGE_STYLE = ":where(img) { height: auto; }";
 
+/** Matches the `pattern` of the setting in `package.json`, without "empty". */
+export const CSS_COLOR_PATTERN =
+  /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]+|[a-zA-Z-]+\([^(){};"'<>\\]*\))$/;
+
 export interface PreviewWebview {
   asWebviewUri(uri: vscode.Uri): vscode.Uri;
   cspSource: string;
@@ -63,6 +67,8 @@ export interface PreviewPanelHost {
   createPanel(): PreviewWebviewPanel;
   diagrams: PreviewDiagramHost;
   fileUri(fsPath: string): vscode.Uri;
+  /** Raw value of the setting. The Preview ignores anything but a CSS color. */
+  getBackground(documentUri: string | undefined): string;
   /** Path of the bundled `diagram-renderer.js`. */
   rendererScriptPath: string;
   revealPanel(panel: PreviewWebviewPanel): void;
@@ -128,7 +134,8 @@ export class PreviewPanel {
     return panel;
   }
 
-  private render(): void {
+  /** Updates an open Preview from the document state and the settings. */
+  public render(): void {
     const panel = this.#panel;
     if (panel === undefined) {
       return;
@@ -141,6 +148,9 @@ export class PreviewPanel {
       : `<main class="mh-preview-placeholder"><p>${escapeHtml("Preview will render here.")}</p></main>`;
     const imageDirectory = state.diagramImages?.directory;
     const pending = state.diagramImages?.pending ?? [];
+    const backgroundStyles = createBackgroundStyles(
+      this.host.getBackground(state.uri),
+    );
 
     // Setting `html` reloads the webview. Skipping unchanged content keeps the
     // scroll position and a running diagram rendering while the author types.
@@ -149,6 +159,7 @@ export class PreviewPanel {
       bodyHtml,
       imageDirectory,
       state.uri,
+      backgroundStyles,
       pending.map(({ key }) => key),
     ]);
     if (content === this.#renderedContent) {
@@ -176,7 +187,7 @@ export class PreviewPanel {
           : `${this.toWebviewUri(webview, path.dirname(imageDirectory))}/`,
       bodyHtml,
       cspSource: webview.cspSource,
-      inlineStyles: [PREVIEW_IMAGE_STYLE],
+      inlineStyles: [PREVIEW_IMAGE_STYLE, ...backgroundStyles],
       script: needsRenderer
         ? {
             // PNG conversion draws each SVG through a `data:` URL.
@@ -262,4 +273,16 @@ export class PreviewPanel {
     await Promise.allSettled(rendering.writes);
     this.host.diagrams.refresh();
   }
+}
+
+/**
+ * The layer comes after the one of the VS Code default styles and before the
+ * theme CSS, so any `body` background of the theme overrides the setting, even
+ * in a layer or with `:where()`.
+ */
+function createBackgroundStyles(background: string): string[] {
+  const color = background.trim();
+  return CSS_COLOR_PATTERN.test(color)
+    ? [`@layer md-hinagata-preview { body { background-color: ${color}; } }`]
+    : [];
 }

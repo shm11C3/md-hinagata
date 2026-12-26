@@ -1616,6 +1616,7 @@ TransformResponse.html
 
 Theme CSS は Rust core が `TransformResponse.html` 内の `<style>` tag として組み込む。
 Preview と Copy Generated HTML は同じ `DocumentState.generatedHtml` を使い、Preview-only styling context を持たない。
+例外は VS Code 設定 `md-hinagata.previewBackground` の背景色で、PreviewPanel が generated HTML より前に `body` の rule を `@layer` に入れて置く。theme CSS の `body` 背景指定は `@layer` や `:where()` の中でも優先され、generated HTML は変わらない。
 Preview は active generated HTML に含まれる `<style>` tag と `style` 属性を CSP で許可し、Copy Generated HTML と同じ自己完結 fragment の見た目を確認できるようにする。
 `cssMode: inline` も同じ flow を使い、Copy command 専用の後処理ではなく `TransformResponse.html` の生成形式として扱う。
 
