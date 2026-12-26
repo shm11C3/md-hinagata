@@ -78,6 +78,14 @@ describe("ThemeResolver", () => {
     expect(result.theme?.themePackage.templates.p).toBe("source");
   });
 
+  it("uses only its own themes when installed", () => {
+    const installed = path.join(extensionRoot, "shm11c3.md-hinagata-0.3.0");
+
+    expect(
+      new ThemeResolver({ fsPath: installed }).getBundledThemeRoots(),
+    ).toEqual([path.join(installed, "themes")]);
+  });
+
   it("loads the repository bundled default theme when injected for local development", async () => {
     const extensionPackageRoot = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
