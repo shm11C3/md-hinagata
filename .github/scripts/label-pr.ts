@@ -157,7 +157,7 @@ async function inferLabels(
     return labels;
   }
 
-  addTitleLabel(labels, inferTitleTypeLabel(pullRequest.title));
+  addTitleLabel(labels, pullRequest.title);
 
   if (
     labels.has("area:docs") &&
@@ -226,24 +226,6 @@ function inferPathLabels(filename: string): string[] {
   }
 
   return labels;
-}
-
-function inferTitleTypeLabel(title: string): string | undefined {
-  const prefix = title.match(/^([a-z]+)(\([^)]+\))?:/i)?.[1].toLowerCase();
-  switch (prefix) {
-    case "feat":
-      return "type:feature";
-    case "fix":
-      return "type:bug";
-    case "docs":
-      return "type:docs";
-    case "test":
-      return "type:test";
-    case "refactor":
-      return "type:refactor";
-    default:
-      return undefined;
-  }
 }
 
 function hasChangelogCategoryTypeLabel(labels: ReadonlySet<string>): boolean {

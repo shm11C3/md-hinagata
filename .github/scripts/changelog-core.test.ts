@@ -89,32 +89,37 @@ test("keeps a manual skip label without contradicting categories", () => {
   );
 });
 
-test("keeps the category of a feature that also changes a workflow", () => {
-  const labels = new Set(["area:docs", "area:extension", "area:release"]);
-  addTitleLabel(labels, "type:feature");
-
-  assert.deepEqual(
-    [...labels],
-    ["area:docs", "area:extension", "type:feature"],
-  );
-  const classification = classifyChangelogPullRequest(
-    createPullRequest({ labels: [...labels] }),
-  );
-  assert.equal(
-    classification.kind === "included" && classification.category,
-    "Added",
-  );
-});
-
-for (const [areas, titleLabel] of [
-  [["area:release"], "type:bug"],
-  [["area:extension", "area:release"], "type:refactor"],
-  [["area:extension", "area:security"], "type:bug"],
-  [["area:extension"], undefined],
+for (const [area, title, typeLabel, category] of [
+  ["area:extension", "feat(vscode): add", "type:feature", "Added"],
+  ["area:rust-core", "fix: repair", "type:bug", "Fixed"],
+  ["area:theme", "fix(theme)!: repair", "type:bug", "Fixed"],
+  ["area:wasm", "feat!: add", "type:feature", "Added"],
 ] as const) {
-  test(`keeps ${areas.join(" and ")} without ${titleLabel}`, () => {
+  test(`lists "${title}" with a workflow change under ${category}`, () => {
+    const labels = new Set<string>([area, "area:release"]);
+    addTitleLabel(labels, title);
+
+    assert.deepEqual([...labels], [area, typeLabel]);
+    const classification = classifyChangelogPullRequest(
+      createPullRequest({ labels: [...labels] }),
+    );
+    assert.equal(
+      classification.kind === "included" && classification.category,
+      category,
+    );
+  });
+}
+
+for (const [areas, title] of [
+  [["area:release"], "fix: repair"],
+  [["area:extension", "area:release"], "fix(ci): repair"],
+  [["area:extension", "area:release"], "fix(release)!: repair"],
+  [["area:extension", "area:release"], "refactor: move"],
+  [["area:extension"], "Update the extension"],
+] as const) {
+  test(`keeps ${areas.join(" and ")} for "${title}"`, () => {
     const labels = new Set<string>(areas);
-    addTitleLabel(labels, titleLabel);
+    addTitleLabel(labels, title);
 
     assert.deepEqual([...labels], areas);
   });

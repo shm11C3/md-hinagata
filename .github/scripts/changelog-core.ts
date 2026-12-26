@@ -55,7 +55,6 @@ const SKIPPABLE_CATEGORY_LABELS = new Set([
   "type:refactor",
 ]);
 
-/** Areas whose changes reach the users of the extension. */
 const PRODUCT_AREA_LABELS = [
   "area:extension",
   "area:rust-core",
@@ -63,21 +62,32 @@ const PRODUCT_AREA_LABELS = [
   "area:wasm",
 ];
 
+const TITLE_LABELS = new Map([
+  ["feat", "type:feature"],
+  ["fix", "type:bug"],
+  ["docs", "type:docs"],
+  ["test", "type:test"],
+  ["refactor", "type:refactor"],
+]);
+
 /**
  * Adds the type label from the pull request title to the labels from its paths.
  * A changelog entry has one category, and `area:release` is one of them. It
- * gives way to a feature or fix of the product that also changes a workflow.
+ * gives way to a feature or fix of the product, unless the title has the scope
+ * `ci` or `release`.
  */
-export function addTitleLabel(
-  labels: Set<string>,
-  titleLabel: string | undefined,
-): void {
+export function addTitleLabel(labels: Set<string>, title: string): void {
+  const [, type = "", scope = ""] =
+    title.toLowerCase().match(/^([a-z]+)(?:\(([^)]+)\))?!?:/) ?? [];
+  const titleLabel = TITLE_LABELS.get(type);
   if (titleLabel === undefined || labels.has("area:security")) {
     return;
   }
   if (labels.has("area:release")) {
     const isProductChange =
-      (titleLabel === "type:feature" || titleLabel === "type:bug") &&
+      (type === "feat" || type === "fix") &&
+      scope !== "ci" &&
+      scope !== "release" &&
       PRODUCT_AREA_LABELS.some((label) => labels.has(label));
     if (!isProductChange) {
       return;
