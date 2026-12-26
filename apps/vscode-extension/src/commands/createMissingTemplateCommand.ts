@@ -277,8 +277,18 @@ async function addTemplates(
         `Failed to write theme.json, and it could not be restored. Check it before you continue: ${getErrorMessage(error)}`,
       );
     }
+    const remainingFiles: string[] = [];
     for (const filePath of createdPaths) {
-      await fileSystem.removeFile(filePath);
+      try {
+        await fileSystem.removeFile(filePath);
+      } catch {
+        remainingFiles.push(path.basename(filePath));
+      }
+    }
+    if (remainingFiles.length > 0) {
+      throw new CommandError(
+        `Failed to create templates. Delete these new files before you try again: ${remainingFiles.join(", ")}. ${getErrorMessage(error)}`,
+      );
     }
     throw error;
   }
@@ -292,9 +302,14 @@ async function restoreManifest(
 ): Promise<boolean> {
   try {
     // A file that cannot be written usually still has its content.
-    if ((await fileSystem.readFile(manifestPath)) !== source) {
-      await fileSystem.writeFile(manifestPath, source);
+    if ((await fileSystem.readFile(manifestPath)) === source) {
+      return true;
     }
+  } catch {
+    // A write that stopped inside a character leaves invalid UTF-8.
+  }
+  try {
+    await fileSystem.writeFile(manifestPath, source);
     return true;
   } catch {
     return false;

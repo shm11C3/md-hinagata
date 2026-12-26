@@ -271,6 +271,88 @@ describe("createMissingTemplate", () => {
     },
   );
 
+  it("restores a theme.json that was cut inside a character", async () => {
+    const source = MANIFEST.replace("Custom", "日本");
+    await writeFile(manifestPath, source, "utf8");
+    let isFirstWrite = true;
+
+    const { messages } = await run({
+      fileSystem: {
+        ...nodeFileSystem,
+        writeFile: async (filePath, content) => {
+          if (isFirstWrite) {
+            isFirstWrite = false;
+            const bytes = Buffer.from(content);
+            await writeFile(
+              filePath,
+              bytes.subarray(0, bytes.indexOf("日") + 1),
+            );
+            throw new Error("Disk full.");
+          }
+          await nodeFileSystem.writeFile(filePath, content);
+        },
+      },
+    });
+
+    expect(messages).toEqual(["error:Failed to create templates: Disk full."]);
+    expect(await readManifest()).toBe(source);
+  });
+
+  it("names the new files that could not be removed", async () => {
+    const { messages } = await run({
+      fileSystem: {
+        ...nodeFileSystem,
+        removeFile: async (filePath) => {
+          if (filePath.endsWith("h4.hinagata")) {
+            throw new Error("Busy.");
+          }
+          await nodeFileSystem.removeFile(filePath);
+        },
+        writeFile: async () => {
+          throw new Error("Disk full.");
+        },
+      },
+    });
+
+    expect(messages).toEqual([
+      expect.stringMatching(/try again: h4\.hinagata\. Disk full\.$/),
+    ]);
+    expect(await listFiles()).not.toContain(path.join("t", "hr.hinagata"));
+  });
+
+  it("removes a template that was only partly written", async () => {
+    const filePath = path.join(themeRoot, "partial.hinagata");
+    const unwritable = Symbol("content") as unknown as string;
+
+    await expect(
+      nodeFileSystem.createFile(filePath, unwritable),
+    ).rejects.toThrow();
+    expect(await listFiles()).not.toContain("partial.hinagata");
+  });
+
+  it("keeps the byte order mark of theme.json", async () => {
+    await writeFile(manifestPath, `\uFEFF${MANIFEST}`, "utf8");
+
+    expect((await run()).keys).toEqual(["h4", "hr"]);
+    expect((await readManifest()).startsWith("\uFEFF{")).toBe(true);
+  });
+
+  it("never changes the bundled theme that replaces a broken one", async () => {
+    const broken = path.join(root, ".md-hinagata/themes/default");
+    await writeTheme(broken, '{ "id": "default" }', {});
+    const bundledRoot = path.join(root, "extension/themes/default");
+    const before = await readFile(path.join(bundledRoot, "theme.json"), "utf8");
+
+    const { messages } = await run({}, "default");
+
+    expect(messages).toEqual([
+      expect.stringContaining("error:Fix theme 'default' first."),
+    ]);
+    expect(await readFile(path.join(bundledRoot, "theme.json"), "utf8")).toBe(
+      before,
+    );
+  });
+
   it("keeps the files when theme.json may already list them", async () => {
     const removeFile = vi.fn(async () => {});
     let content = MANIFEST;
