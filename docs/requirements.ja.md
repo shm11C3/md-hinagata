@@ -90,11 +90,8 @@ md-hinagata は `0.x.x` 系として開発する。
 0.1.x
   バグ修正、小改善、MVP 安定化。
 
-0.2.0
-  テーマ管理、validation、workspace theme、diagnostics 強化。
-
-0.3.0 以降
-  CLI、theme package、syntax highlight、preview inspector などを拡張。
+0.2.0 以降
+  機能を minor version ごとに拡張。計画は README.ja.md の「ロードマップ」を参照。
 
 1.0.0
   theme schema、frontmatter schema、template variables、CLI interface を安定化した正式版。
