@@ -1,9 +1,6 @@
 import path from "node:path";
 
-import type {
-  DocumentState,
-  DocumentStateService,
-} from "./documentStateService.js";
+import type { DocumentStateService } from "./documentStateService.js";
 
 export interface ThemeFileDocumentSnapshot {
   uri: {
@@ -43,17 +40,22 @@ export class ThemeFileRefreshService {
   }
 }
 
+export interface CurrentThemeFilesState {
+  currentThemeFiles?: readonly { path: string }[];
+  status: "active" | "inactive";
+}
+
 /** Whether the theme of the current Markdown document uses the file. */
 export function isCurrentThemeFile(
-  state: DocumentState,
+  state: CurrentThemeFilesState,
   filePath: string,
 ): boolean {
   const normalizedPath = normalizeFilePath(filePath);
   return (
     state.status === "active" &&
-    state.currentThemeFiles.some(
+    state.currentThemeFiles?.some(
       (file) => normalizeFilePath(file.path) === normalizedPath,
-    )
+    ) === true
   );
 }
 

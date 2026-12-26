@@ -1,7 +1,13 @@
+import {
+  type CurrentThemeFilesState,
+  isCurrentThemeFile,
+} from "../services/themeFileRefreshService.js";
+
 export interface TextDocumentLike {
   getText(): string;
   languageId: string;
   uri: {
+    fsPath?: string;
     toString(): string;
   };
 }
@@ -20,9 +26,8 @@ export interface ActiveWindowLike<
   showInformationMessage(message: string): unknown;
 }
 
-export interface CurrentMarkdownState {
+export interface CurrentMarkdownState extends CurrentThemeFilesState {
   markdown?: string;
-  status: "active" | "inactive";
   uri?: string;
 }
 
@@ -86,6 +91,24 @@ export function getVisibleMarkdownDocument<
   return [...markdownDocumentsByUri.values()][0];
 }
 
+/**
+ * The visible Markdown document, unless a theme file of the current document is
+ * focused. Then Preview still shows the current document, so commands use it.
+ */
+function getUnfocusedMarkdownDocument<TDocument extends TextDocumentLike>(
+  window: Pick<
+    ActiveWindowLike<TDocument>,
+    "activeTextEditor" | "visibleTextEditors"
+  >,
+  stateService: CurrentMarkdownStateService,
+): TDocument | undefined {
+  const focusedPath = window.activeTextEditor?.document.uri.fsPath;
+  return focusedPath !== undefined &&
+    isCurrentThemeFile(stateService.getState(), focusedPath)
+    ? undefined
+    : getVisibleMarkdownDocument(window);
+}
+
 export function hasCurrentMarkdownDocument(
   window: Pick<ActiveWindowLike, "activeTextEditor" | "visibleTextEditors">,
   stateService: CurrentMarkdownStateService,
@@ -104,7 +127,7 @@ export function getCurrentMarkdownDocumentUri(
 ): string | undefined {
   const document =
     getOptionalActiveMarkdownDocument(window) ??
-    getVisibleMarkdownDocument(window);
+    getUnfocusedMarkdownDocument(window, stateService);
   if (document !== undefined) {
     return document.uri.toString();
   }
@@ -128,7 +151,7 @@ export async function openCurrentMarkdownDocument<
     return activeDocument;
   }
 
-  const visibleDocument = getVisibleMarkdownDocument(window);
+  const visibleDocument = getUnfocusedMarkdownDocument(window, stateService);
   if (visibleDocument !== undefined) {
     return visibleDocument;
   }
@@ -178,7 +201,7 @@ export function prepareCurrentMarkdownDocument<
     return true;
   }
 
-  const visibleDocument = getVisibleMarkdownDocument(window);
+  const visibleDocument = getUnfocusedMarkdownDocument(window, stateService);
   if (visibleDocument !== undefined) {
     stateService.setActiveDocument(createDocumentSnapshot(visibleDocument));
     return true;

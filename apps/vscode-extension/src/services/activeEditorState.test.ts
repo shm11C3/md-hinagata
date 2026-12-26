@@ -114,5 +114,11 @@ describe("active editor state", () => {
       ).refreshIfCurrentThemeFile(template),
     ).toBe(true);
     expect(refresh).toHaveBeenCalledOnce();
+
+    // Commands use a focused Markdown editor, so Preview follows it as well.
+    updateActiveEditorState(documentStateService, {
+      document: { ...template, languageId: "markdown" },
+    });
+    expect(documentStateService.getState().uri).toBe(template.uri.toString());
   });
 });
