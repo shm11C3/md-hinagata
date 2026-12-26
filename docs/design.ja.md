@@ -1014,7 +1014,6 @@ md-hinagata/
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/shm11C3/md-hinagata/main/schemas/theme.schema.json",
   "schemaVersion": "0.1",
   "id": "default",
   "name": "Default",
@@ -1033,6 +1032,12 @@ md-hinagata/
   }
 }
 ```
+
+JSON Schema は `schemas/theme.schema.json` で管理する。`0.4.0` 以降の extension は build のたびに
+`dist/` へ copy して VSIX に同梱し、
+`contributes.jsonValidation` で `.md-hinagata/themes/*/theme.json` に適用する。`$schema` があると VS Code は
+そちらを優先して download するため、bundled theme と example theme には書かない。
+template key と値の一覧が Rust core と一致することは、core の test で確認する。
 
 ### 7.3 Template key
 

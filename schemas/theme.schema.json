@@ -8,30 +8,36 @@
   "properties": {
     "$schema": {
       "type": "string",
-      "format": "uri-reference"
+      "format": "uri-reference",
+      "description": "Only needed in editors that do not know md-hinagata themes."
     },
     "schemaVersion": {
       "type": "string",
-      "const": "0.1"
+      "const": "0.1",
+      "description": "Version of the theme.json format."
     },
     "id": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Theme ID. It must match the name of the theme directory."
     },
     "name": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Name of the theme."
     },
     "version": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "Version of the theme."
     },
     "entryCss": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "CSS file path relative to the theme directory."
     },
     "templates": {
-      "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes. Keys: h1-h6, p, hr, codeblock, blockquote, ul, ol, li, table, tr, th, td, a, img, strong, em, code, mermaid, mermaid_image.",
+      "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes. Most elements without a template use built-in HTML.",
       "examples": [
         {
           "h2": "templates/h2.hinagata",
@@ -44,9 +50,112 @@
         "minLength": 1
       },
       "additionalProperties": {
-        "type": "string",
-        "minLength": 1
+        "$ref": "#/$defs/templatePath"
+      },
+      "properties": {
+        "h1": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a level 1 heading. Values: id, inner_html, level, text."
+        },
+        "h2": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a level 2 heading. Values: id, inner_html, level, text."
+        },
+        "h3": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a level 3 heading. Values: id, inner_html, level, text."
+        },
+        "h4": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a level 4 heading. Values: id, inner_html, level, text."
+        },
+        "h5": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a level 5 heading. Values: id, inner_html, level, text."
+        },
+        "h6": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a level 6 heading. Values: id, inner_html, level, text."
+        },
+        "p": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a paragraph. Values: inner_html, text."
+        },
+        "hr": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a thematic break. It has no values."
+        },
+        "codeblock": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a code block. Values: code, lang, raw."
+        },
+        "blockquote": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a blockquote. Values: inner_html."
+        },
+        "ul": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a bulleted list. Values: inner_html, ordered, start."
+        },
+        "ol": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a numbered list. Values: inner_html, ordered, start."
+        },
+        "li": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a list item. Values: inner_html."
+        },
+        "table": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a table. Without it, `tr`, `th`, and `td` are not used. Values: inner_html."
+        },
+        "tr": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a table row. Values: inner_html."
+        },
+        "th": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a table header cell. Values: align, inner_html, text."
+        },
+        "td": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a table cell. Values: align, inner_html, text."
+        },
+        "a": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a link. Values: href, title, text, inner_html."
+        },
+        "img": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for an image. Values: src, alt, title."
+        },
+        "strong": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for strong text. Values: inner_html, text."
+        },
+        "em": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for emphasized text. Values: inner_html, text."
+        },
+        "code": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for inline code. Values: inner_html, text."
+        },
+        "mermaid": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a mermaid diagram that is shown as source. Without it, the codeblock template is used. Values: code."
+        },
+        "mermaid_image": {
+          "$ref": "#/$defs/templatePath",
+          "description": "Template file for a mermaid diagram that is shown as an image. Values: code, src, alt, width, height."
+        }
       }
+    }
+  },
+  "$defs": {
+    "templatePath": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }

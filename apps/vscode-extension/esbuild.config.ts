@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { type BuildOptions, build, context } from "esbuild";
@@ -38,6 +38,10 @@ const bundles = [
 ] as const satisfies readonly BuildOptions[];
 
 await writeMermaidLicenses();
+await copyFile(
+  path.join(configDirectory, "../../schemas/theme.schema.json"),
+  path.join(configDirectory, "dist/theme.schema.json"),
+);
 if (watch) {
   for (const options of bundles) {
     const buildContext = await context(options);

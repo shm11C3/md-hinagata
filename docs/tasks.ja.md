@@ -18,7 +18,6 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 
 | テーマ | Issue |
 |---|---|
-| `theme.json` への JSON Schema の自動適用 | #204 |
 | 不足 template の作成 (`Create Missing Template`) | #205 |
 | `Open Generated HTML` | #206 |
 | code block highlighting | #103, #104, #105, #106, #107 |

@@ -105,6 +105,7 @@ describe("extension manifest", () => {
       "LICENSE-MIT",
       "README.md",
       "dist/extension.js",
+      "dist/theme.schema.json",
       "dist/webview/diagram-renderer.LICENSES.txt",
       "dist/webview/diagram-renderer.js",
       "language-configuration.json",

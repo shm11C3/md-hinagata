@@ -369,7 +369,6 @@ YAML が壊れている場合は、自動更新しない。warning を表示し�
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/shm11C3/md-hinagata/main/schemas/theme.schema.json",
   "schemaVersion": "0.1",
   "id": "company-blog",
   "name": "Company Blog",
@@ -393,9 +392,9 @@ YAML が壊れている場合は、自動更新しない。warning を表示し�
 
 | Field | Type | Required | Description |
 |---|---|---:|---|
-| `$schema` | string | no | JSON Schema URL。 |
+| `$schema` | string | no | JSON Schema URL。VS Code では `0.4.0` 以降、拡張が schema を自動で適用するため不要。 |
 | `schemaVersion` | string | no | Theme schema version。`0.1` を想定。 |
-| `id` | string | yes | Theme ID。directory name と一致することが望ましい。 |
+| `id` | string | yes | Theme ID。directory name と一致する必要がある。 |
 | `name` | string | yes | 表示名。 |
 | `version` | string | yes | Theme version。 |
 | `entryCss` | string | no | 生成 HTML と Preview に適用する CSS path。`0.1.0` では `<style>` tag として生成 HTML に含める。 |

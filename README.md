@@ -165,7 +165,6 @@ A `theme.json` file describes the theme:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/shm11C3/md-hinagata/main/schemas/theme.schema.json",
   "schemaVersion": "0.1",
   "id": "company-blog",
   "name": "Company Blog",
@@ -185,7 +184,7 @@ A `theme.json` file describes the theme:
 }
 ```
 
-The current draft theme JSON Schema is tracked at [`schemas/theme.schema.json`](schemas/theme.schema.json).
+The current draft theme JSON Schema is tracked at [`schemas/theme.schema.json`](schemas/theme.schema.json). The VS Code extension applies it to `theme.json` files in `.md-hinagata/themes/`, so they do not need `$schema`. A `$schema` in the file takes precedence, and VS Code then has to download it after you trust its location.
 
 ### Templates use Template Interpolation
 
@@ -248,6 +247,7 @@ Supported interpolation examples:
 - Export Full HTML command.
 - Diagnostics in the Theme Manager and the VS Code Problems panel. Selecting a template error opens the template at the failing insertion.
 - Validate Current Theme command, which checks every template of a theme.
+- Completion, descriptions, and validation in workspace `theme.json` files.
 - CSS output modes through `hinagata.cssMode`.
 - Paragraph line break modes through `hinagata.lineBreakMode`.
 
@@ -476,7 +476,6 @@ The plans below can change.
 
 Diagnostics and theme authoring.
 
-- Apply the JSON Schema to `theme.json` automatically.
 - Create missing templates.
 - Open Generated HTML.
 

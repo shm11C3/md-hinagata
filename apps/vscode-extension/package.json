@@ -40,6 +40,7 @@
     "LICENSE-MIT",
     "README.md",
     "dist/extension.js",
+    "dist/theme.schema.json",
     "dist/webview/diagram-renderer.LICENSES.txt",
     "dist/webview/diagram-renderer.js",
     "language-configuration.json",
@@ -93,6 +94,12 @@
         "tokenTypes": {
           "meta.tag string.quoted": "other"
         }
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": "/.md-hinagata/themes/*/theme.json",
+        "url": "./dist/theme.schema.json"
       }
     ],
     "commands": [

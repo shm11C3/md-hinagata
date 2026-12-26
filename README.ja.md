@@ -155,7 +155,6 @@ hinagata:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/shm11C3/md-hinagata/main/schemas/theme.schema.json",
   "schemaVersion": "0.1",
   "id": "company-blog",
   "name": "Company Blog",
@@ -175,7 +174,7 @@ hinagata:
 }
 ```
 
-現在のドラフト版テーマJSON Schemaは [`schemas/theme.schema.json`](schemas/theme.schema.json) で管理します。
+現在のドラフト版テーマJSON Schemaは [`schemas/theme.schema.json`](schemas/theme.schema.json) で管理します。VS Code拡張が `.md-hinagata/themes/` の `theme.json` に自動で適用するため、`$schema` は不要です。ファイルに `$schema` があるとそちらが優先され、VS Codeで場所を信頼したうえでのダウンロードが必要になります。
 
 ### テンプレートには Template Interpolation を使用
 
@@ -238,6 +237,7 @@ fallback になるため更新が必要です。
 - 完全なHTMLページの書き出しコマンド。
 - テーママネージャーとVS Codeの「問題」パネルへの診断（Diagnostics）の表示。テンプレートのエラーを選ぶと、失敗した挿入の位置が開きます。
 - テーマのすべてのテンプレートを検査する `Validate Current Theme` コマンド。
+- ワークスペースの `theme.json` での補完、説明、検証。
 - `hinagata.cssMode` によるCSS出力モード。
 - `hinagata.lineBreakMode` による段落の改行モード。
 
@@ -438,7 +438,6 @@ md-hinagataはMarkdown、HTML、CSS、およびテンプレートを扱うため
 
 診断とテーマ作成。
 
-- `theme.json` へのJSON Schemaの自動適用。
 - 不足しているテンプレートの作成。
 - 生成されたHTMLを開く。
 

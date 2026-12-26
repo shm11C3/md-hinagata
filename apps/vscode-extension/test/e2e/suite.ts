@@ -32,6 +32,7 @@ export async function run(): Promise<void> {
   await assertCreateThemeFromDefaultCommandRuns();
   await assertProblemsFollowThemeErrors();
   await assertThemeIsValidated();
+  await assertThemeSchemaIsApplied();
   await assertTemplateLanguageHighlightsInterpolation();
   await assertDiagramImagesAreExported();
   await assertFullHtmlIsExported();
@@ -622,6 +623,48 @@ async function assertThemeIsValidated(): Promise<void> {
   assert.equal(await validate(), true);
 }
 
+async function assertThemeSchemaIsApplied(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const themeUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    ".md-hinagata/themes/e2e-theme/theme.json",
+  );
+  const otherUri = vscode.Uri.joinPath(workspaceFolder.uri, "theme.json");
+  const manifest = await readFile(themeUri.fsPath, "utf8");
+  const invalid = manifest.replace('"version": "', '"version": 1, "x": "');
+  assert.notEqual(invalid, manifest);
+  await writeFile(otherUri.fsPath, invalid, "utf8");
+
+  // VS Code sets no source for schema problems.
+  const isJsonProblem = ({ source }: vscode.Diagnostic) =>
+    source !== "md-hinagata";
+  await vscode.window.showTextDocument(otherUri);
+  await replaceAndSave(themeUri, invalid);
+  const [problem] = await waitForProblems(themeUri, 1, isJsonProblem);
+  const document = await vscode.workspace.openTextDocument(themeUri);
+  assert.equal(document.getText(problem?.range), "1");
+  await waitForProblems(otherUri, 0, isJsonProblem);
+
+  await replaceAndSave(themeUri, manifest);
+  await waitForProblems(themeUri, 0, isJsonProblem);
+  const keys = '"templates": {';
+  const position = document.positionAt(manifest.indexOf(keys) + keys.length);
+  const completions =
+    await vscode.commands.executeCommand<vscode.CompletionList>(
+      "vscode.executeCompletionItemProvider",
+      themeUri,
+      position,
+    );
+  const labels = completions.items.map(({ label }) =>
+    typeof label === "string" ? label : label.label,
+  );
+  assert.ok(
+    labels.includes("mermaid_image"),
+    `Template keys should be completed: ${labels.join(", ")}`,
+  );
+}
+
 async function replaceAndSave(uri: vscode.Uri, text: string): Promise<void> {
   const document = await vscode.workspace.openTextDocument(uri);
   const editor = await vscode.window.showTextDocument(document);
@@ -637,13 +680,12 @@ async function replaceAndSave(uri: vscode.Uri, text: string): Promise<void> {
 async function waitForProblems(
   uri: vscode.Uri,
   count: number,
+  isExpected = ({ source }: vscode.Diagnostic) => source === "md-hinagata",
 ): Promise<vscode.Diagnostic[]> {
   const deadline = Date.now() + 5_000;
   let problems: vscode.Diagnostic[] = [];
   while (Date.now() < deadline) {
-    problems = vscode.languages
-      .getDiagnostics(uri)
-      .filter(({ source }) => source === "md-hinagata");
+    problems = vscode.languages.getDiagnostics(uri).filter(isExpected);
     if (problems.length === count) {
       return problems;
     }
