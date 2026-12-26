@@ -213,7 +213,8 @@ A theme manifest looks like this:
 ```
 
 `entryCss` and `schemaVersion` are optional. Leave out `entryCss` for a theme
-without CSS.
+without CSS. In the default `style-tag` mode, its HTML then has no surrounding
+`<main class="mh-document">` element. Set `hinagata.cssMode: none` to keep it.
 
 In `.md-hinagata/themes/`, VS Code completes, describes, and validates the
 fields of `theme.json`. Remove `$schema` from older theme files to use this

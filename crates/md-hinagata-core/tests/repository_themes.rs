@@ -21,6 +21,7 @@ fn repository_themes_have_no_problems() {
     for root in themes {
         let theme = read_theme(&root).expect("readable theme");
         assert_eq!(validate_theme(&theme), [], "{}", root.display());
+        assert!(theme.css.is_some(), "{} has CSS", root.display());
     }
 }
 

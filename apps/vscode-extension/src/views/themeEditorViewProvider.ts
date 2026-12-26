@@ -169,6 +169,14 @@ function getLineBreakModeLabel(state: DocumentState): string {
 }
 
 function getGeneratedHtmlContract(state: DocumentState): string {
+  const { currentThemeFiles } = state;
+  if (
+    currentThemeFiles.length > 0 &&
+    !currentThemeFiles.some(({ kind }) => kind === "stylesheet")
+  ) {
+    return "fragment without theme CSS";
+  }
+
   switch (state.resolvedCssMode) {
     case "style-tag":
       return "fragment with style tag";
