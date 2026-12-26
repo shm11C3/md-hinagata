@@ -366,8 +366,6 @@ async function rewriteThemeManifest(
     throw new Error("Default theme manifest must be a JSON object.");
   }
 
-  // An explicit schema replaces the bundled one and needs network access.
-  delete manifestValue.$schema;
   manifestValue.id = themeId;
   manifestValue.name = createThemeDisplayName(themeId);
   await fileSystem.writeTextFile(

@@ -184,7 +184,7 @@ A `theme.json` file describes the theme:
 }
 ```
 
-The current draft theme JSON Schema is tracked at [`schemas/theme.schema.json`](schemas/theme.schema.json). The VS Code extension applies it to `theme.json` files in `.md-hinagata/themes/`, so they do not need `$schema`. A `$schema` in the file takes precedence, and VS Code then has to download it.
+The current draft theme JSON Schema is tracked at [`schemas/theme.schema.json`](schemas/theme.schema.json). The VS Code extension applies it to `theme.json` files in `.md-hinagata/themes/`, so they do not need `$schema`. A `$schema` in the file takes precedence, and VS Code then has to download it after you trust its location.
 
 ### Templates use Template Interpolation
 
