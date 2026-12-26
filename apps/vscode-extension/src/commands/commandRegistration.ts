@@ -274,7 +274,10 @@ export function registerCommandsWithApi(
       );
       return validateTheme({
         documentUri,
-        getSaveCount: () => dependencies.problemsPublisher.getSaveCount(),
+        getRevision: () => {
+          const { markdown } = dependencies.documentStateService.getState();
+          return `${dependencies.problemsPublisher.getSaveCount()}:${markdown}`;
+        },
         isTrusted: dependencies.workspaceTrustService.isTrusted,
         notifier: vscodeApi.window,
         openProblems: () =>
