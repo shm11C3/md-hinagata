@@ -19,7 +19,7 @@ All notable changes to the md-hinagata VS Code extension are documented in this 
 
 ### Fixed
 
-- Keep unicode letters in heading ids and deduplicate them. ([#177](https://github.com/shm11C3/md-hinagata/pull/177))
+- Keep Unicode letters in heading ids and make repeated ids unique. Existing links to non-ASCII or repeated headings may need an update. ([#177](https://github.com/shm11C3/md-hinagata/pull/177))
 - Keep the Preview content when a diagram image export is refused. ([#208](https://github.com/shm11C3/md-hinagata/pull/208))
 
 ### Documentation

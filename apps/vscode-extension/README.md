@@ -15,8 +15,11 @@ It is for writers and teams who want to keep authoring in Markdown while control
 - Complete `hinagata` frontmatter keys and supported values in Markdown files.
 - Preview the generated themed HTML in a side panel.
 - Copy the generated HTML fragment to the clipboard.
+- Export the document as a complete HTML page.
+- Render mermaid diagrams as image files.
 - Inspect the current theme files from the md-hinagata sidebar.
 - Use workspace themes from `.md-hinagata/themes/{themeId}`.
+- Edit `.hinagata` template files with syntax highlighting.
 - Refresh the preview when Markdown or active theme files are saved.
 
 ## Getting Started
@@ -180,6 +183,14 @@ A theme manifest looks like this:
 }
 ```
 
+Themes can also have these templates:
+
+- `h4`, `h5`, `h6`, `hr`, `a`, `img`, `strong`, `em`, `code`, `mermaid`, and
+  `mermaid_image`. Without them, md-hinagata uses built-in HTML, or the
+  `codeblock` template for `mermaid`.
+- `table`, `tr`, `th`, and `td`. Without them, tables use built-in HTML and a
+  missing `table` template is reported as a warning.
+
 Template files use the `.hinagata` extension. They are HTML with md-hinagata
 Template Interpolation, not full Handlebars:
 
@@ -207,8 +218,9 @@ Workspace themes are loaded only in trusted workspaces. In untrusted workspaces,
 ## Current Scope
 
 md-hinagata is in early `0.x.x` development. The current release line
-focuses on Markdown headings, paragraphs, code blocks, blockquotes, lists,
-themed preview, CSS output modes, workspace themes, and copying HTML fragments.
+covers Markdown headings, paragraphs, code blocks, blockquotes, lists, tables,
+inline elements, mermaid diagram images, themed preview, CSS output modes,
+workspace themes, copying HTML fragments, and exporting complete HTML pages.
 
 The current extension is not a CMS publisher, static site generator, WYSIWYG editor, or full Markdown preview replacement.
 
