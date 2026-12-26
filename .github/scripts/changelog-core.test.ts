@@ -8,6 +8,7 @@ import {
   classifyChangelogPullRequest,
   extractChangelogOverride,
   formatPullRequestTitle,
+  mergeInferredLabels,
   renderChangelogEntry,
   selectPreviousVersionTag,
   updateChangelogEntry,
@@ -57,6 +58,44 @@ test("rejects skip with a non-release category label", () => {
         createPullRequest({ labels: ["type:bug", CHANGELOG_SKIP_LABEL] }),
       ),
     /changelog:skip and changelog category/,
+  );
+});
+
+const MANAGED_LABELS = new Set([
+  CHANGELOG_SKIP_LABEL,
+  "area:docs",
+  "area:release",
+  "type:bug",
+  "type:docs",
+]);
+
+test("keeps a manual skip label without contradicting categories", () => {
+  const labels = mergeInferredLabels(
+    [CHANGELOG_SKIP_LABEL, "type:docs", "priority:P1"],
+    new Set(["area:docs", "area:release", "type:docs"]),
+    MANAGED_LABELS,
+  );
+
+  assert.deepEqual(labels, [
+    "area:docs",
+    "area:release",
+    CHANGELOG_SKIP_LABEL,
+    "priority:P1",
+  ]);
+  assert.deepEqual(
+    classifyChangelogPullRequest(createPullRequest({ labels })),
+    { kind: "skipped" },
+  );
+});
+
+test("replaces outdated managed labels", () => {
+  assert.deepEqual(
+    mergeInferredLabels(
+      ["type:docs", "priority:P1"],
+      new Set(["type:bug"]),
+      MANAGED_LABELS,
+    ),
+    ["priority:P1", "type:bug"],
   );
 });
 

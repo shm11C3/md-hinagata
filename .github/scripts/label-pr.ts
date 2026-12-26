@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import { CHANGELOG_SKIP_LABEL } from "./changelog-core.ts";
+import { CHANGELOG_SKIP_LABEL, mergeInferredLabels } from "./changelog-core.ts";
 import {
   createGitHubClientFromEnv,
   type GitHubClient,
@@ -82,22 +82,17 @@ async function main(): Promise<void> {
 
   await ensureLabels(client, labels);
   const currentLabels = await fetchCurrentLabels(client, pullRequestNumber);
-  const nextLabels = new Set(
-    currentLabels.filter((label) => !MANAGED_LABELS.has(label)),
-  );
-  for (const label of labels) {
-    nextLabels.add(label);
-  }
+  const nextLabels = mergeInferredLabels(currentLabels, labels, MANAGED_LABELS);
 
   await client.request(
     "PUT",
     client.repoPath(`/issues/${pullRequestNumber}/labels`),
     {
-      body: { labels: [...nextLabels].sort() },
+      body: { labels: nextLabels },
     },
   );
   console.log(
-    `Updated inferred labels on PR #${pullRequestNumber}: ${labels.size === 0 ? "(none)" : [...labels].sort().join(", ")}`,
+    `Updated labels on PR #${pullRequestNumber}: ${nextLabels.length === 0 ? "(none)" : nextLabels.join(", ")}`,
   );
 }
 

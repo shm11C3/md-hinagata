@@ -48,6 +48,34 @@ const CATEGORY_LABELS = new Map<string, ChangelogCategory>([
 
 const SKIP_COMPATIBLE_CATEGORY_LABELS = new Set(["area:release"]);
 
+/**
+ * Replaces the managed labels with the inferred ones. An existing skip label
+ * stays, because a maintainer may have set it by hand, and the category labels
+ * that contradict it are left out.
+ */
+export function mergeInferredLabels(
+  currentLabels: readonly string[],
+  inferredLabels: ReadonlySet<string>,
+  managedLabels: ReadonlySet<string>,
+): string[] {
+  const unmanagedLabels = currentLabels.filter(
+    (label) => !managedLabels.has(label),
+  );
+  const labels = new Set([...unmanagedLabels, ...inferredLabels]);
+  if (currentLabels.includes(CHANGELOG_SKIP_LABEL)) {
+    labels.add(CHANGELOG_SKIP_LABEL);
+    for (const label of inferredLabels) {
+      if (
+        CATEGORY_LABELS.has(label) &&
+        !SKIP_COMPATIBLE_CATEGORY_LABELS.has(label)
+      ) {
+        labels.delete(label);
+      }
+    }
+  }
+  return [...labels].sort();
+}
+
 export function classifyChangelogPullRequest(
   pullRequest: ChangelogPullRequest,
 ): ChangelogClassification {
