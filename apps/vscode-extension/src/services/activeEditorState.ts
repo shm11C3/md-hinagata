@@ -22,6 +22,7 @@ export function updateActiveEditorState(
 
   // Saving a theme file updates Preview, so editing one keeps the document.
   if (
+    editor.document.languageId !== "markdown" &&
     isCurrentThemeFile(
       documentStateService.getState(),
       editor.document.uri.fsPath,

@@ -114,11 +114,24 @@ describe("active editor state", () => {
       ).refreshIfCurrentThemeFile(template),
     ).toBe(true);
     expect(refresh).toHaveBeenCalledOnce();
+
+    // Commands use a focused Markdown editor, so Preview follows it as well.
+    updateActiveEditorState(documentStateService, {
+      document: { ...template, languageId: "markdown" },
+    });
+    expect(documentStateService.getState().uri).toBe(template.uri.toString());
   });
 
-  it("keeps the document while a broken theme file is fixed", () => {
+  it("keeps the document while a theme with a problem is fixed", () => {
     const documentStateService = new DocumentStateService();
-    const manifestPath = "/theme/theme.json";
+    const focus = (filePath: string) =>
+      updateActiveEditorState(documentStateService, {
+        document: {
+          getText: () => "",
+          languageId: "plaintext",
+          uri: { fsPath: filePath, toString: () => `file://${filePath}` },
+        },
+      });
     documentStateService.setActiveDocument({
       languageId: "markdown",
       markdown: "# Title",
@@ -134,19 +147,20 @@ describe("active editor state", () => {
       },
       {
         diagnostics: [
-          { file: manifestPath, message: "Invalid manifest.", source: "theme" },
+          {
+            file: "/themes/custom/theme.json",
+            message: "Invalid manifest.",
+            source: "theme",
+          },
         ],
       },
     );
 
-    updateActiveEditorState(documentStateService, {
-      document: {
-        getText: () => "{",
-        languageId: "json",
-        uri: { fsPath: manifestPath, toString: () => `file://${manifestPath}` },
-      },
-    });
-
+    focus("/themes/custom/theme.json");
+    focus("/themes/custom/templates/missing.hinagata");
     expect(documentStateService.getState().status).toBe("active");
+
+    focus("/themes/custom-2/theme.json");
+    expect(documentStateService.getState().status).toBe("inactive");
   });
 });

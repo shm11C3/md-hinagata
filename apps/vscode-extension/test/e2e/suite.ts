@@ -29,6 +29,7 @@ export async function run(): Promise<void> {
   await assertCommandsUseLastMarkdownWhenNoEditorIsActive();
   await assertLargePreviewUpdatePerformance();
   await assertCreateThemeFromDefaultCommandRuns();
+  await assertProblemsFollowThemeErrors();
   await assertTemplateLanguageHighlightsInterpolation();
   await assertDiagramImagesAreExported();
   await assertFullHtmlIsExported();
@@ -512,6 +513,86 @@ async function assertCreateThemeFromDefaultCommandRuns(): Promise<void> {
   });
   assert.match(generatedHtml, /mh-heading--h1/);
   assert.match(generatedHtml, /mh-codeblock/);
+}
+
+/** Breaks and repairs a theme in editors, as a theme author does. */
+async function assertProblemsFollowThemeErrors(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const themeUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    ".md-hinagata/themes/e2e-theme",
+  );
+  const manifestUri = vscode.Uri.joinPath(themeUri, "theme.json");
+  const templateUri = vscode.Uri.joinPath(themeUri, "templates/h2.hinagata");
+  const documentUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    "e2e-problems.md",
+  );
+  await writeFile(
+    documentUri.fsPath,
+    "---\nhinagata:\n  theme: e2e-theme\n  cssMode: unknown\n---\n\n## One\n\n## Two\n",
+    "utf8",
+  );
+
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  await showMarkdownDocument(documentUri);
+  const [cssMode] = await waitForProblems(documentUri, 1);
+  assert.equal(cssMode?.code, "unsupported-css-mode");
+  assert.equal(cssMode.severity, vscode.DiagnosticSeverity.Warning);
+
+  // Both headings fail, but the template has one problem to fix.
+  const template = await readFile(templateUri.fsPath, "utf8");
+  await replaceAndSave(templateUri, "<h2>\n  日本😀 {{titel}}\n</h2>\n");
+  const [templateError] = await waitForProblems(templateUri, 1);
+  assert.equal(templateError?.code, "template-render-error");
+  assert.equal(templateError.severity, vscode.DiagnosticSeverity.Error);
+  const templateDocument = await vscode.workspace.openTextDocument(templateUri);
+  assert.equal(templateDocument.getText(templateError.range), "{{titel}}");
+  await replaceAndSave(templateUri, template);
+  await waitForProblems(templateUri, 0);
+
+  const manifest = await readFile(manifestUri.fsPath, "utf8");
+  await replaceAndSave(manifestUri, "{");
+  await waitForProblems(manifestUri, 1);
+  await replaceAndSave(manifestUri, manifest);
+  await waitForProblems(manifestUri, 0);
+  await waitForProblems(documentUri, 1);
+
+  await openBasicSample();
+  await waitForProblems(documentUri, 0);
+}
+
+async function replaceAndSave(uri: vscode.Uri, text: string): Promise<void> {
+  const document = await vscode.workspace.openTextDocument(uri);
+  const editor = await vscode.window.showTextDocument(document);
+  const end = document.positionAt(document.getText().length);
+  assert.ok(
+    await editor.edit((edit) => {
+      edit.replace(new vscode.Range(new vscode.Position(0, 0), end), text);
+    }),
+  );
+  assert.ok(await document.save());
+}
+
+async function waitForProblems(
+  uri: vscode.Uri,
+  count: number,
+): Promise<vscode.Diagnostic[]> {
+  const deadline = Date.now() + 5_000;
+  let problems: vscode.Diagnostic[] = [];
+  while (Date.now() < deadline) {
+    problems = vscode.languages
+      .getDiagnostics(uri)
+      .filter(({ source }) => source === "md-hinagata");
+    if (problems.length === count) {
+      return problems;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.fail(
+    `Expected ${count} problems in ${uri.fsPath}: ${JSON.stringify(problems)}`,
+  );
 }
 
 async function assertDiagramImagesAreExported(): Promise<void> {

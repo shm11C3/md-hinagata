@@ -19,6 +19,7 @@ import {
 import { WorkspaceTrustService } from "../services/workspaceTrustService.js";
 import {
   getActiveMarkdownDocument,
+  getCurrentMarkdownDocumentUri,
   getVisibleMarkdownDocument,
   hasCurrentMarkdownDocument,
   MARKDOWN_REQUIRED_MESSAGE,
@@ -776,6 +777,55 @@ describe("extension commands", () => {
       status: "active",
       uri: "file:///visible.md",
     });
+  });
+
+  it("uses the document in Preview while one of its theme files is focused", async () => {
+    const documentStateService = new DocumentStateService();
+    const templatePath = "/theme/templates/p.hinagata";
+    const createDocument = (languageId: string, filePath: string) => ({
+      getText: () => "",
+      languageId,
+      uri: { fsPath: filePath, toString: () => `file://${filePath}` },
+    });
+    const previewed = createDocument("markdown", "/previewed.md");
+    documentStateService.setActiveDocument({
+      languageId: "markdown",
+      markdown: "# Previewed",
+      uri: "file:///previewed.md",
+    });
+    documentStateService.applyTransformResult(
+      {
+        diagnostics: [],
+        html: "",
+        resolvedCssMode: "style-tag",
+        resolvedLineBreakMode: "markdown",
+        resolvedThemeId: "default",
+      },
+      {
+        themeFiles: [
+          { kind: "template", label: "p.hinagata", path: templatePath },
+        ],
+      },
+    );
+    const window = {
+      activeTextEditor: { document: createDocument("hinagata", templatePath) },
+      visibleTextEditors: [
+        { document: createDocument("markdown", "/other.md") },
+      ],
+    };
+
+    expect(prepareCurrentMarkdownDocument(window, documentStateService)).toBe(
+      true,
+    );
+    expect(documentStateService.getState().uri).toBe("file:///previewed.md");
+    expect(getCurrentMarkdownDocumentUri(window, documentStateService)).toBe(
+      "file:///previewed.md",
+    );
+    await expect(
+      openCurrentMarkdownDocument(window, documentStateService, {
+        openTextDocument: async () => previewed,
+      }),
+    ).resolves.toBe(previewed);
   });
 
   it("keeps stored state as a fallback when no Markdown editor is visible", () => {

@@ -880,7 +880,12 @@ project/
 - Theme Manager sidebar。
 - Preview panel 内の warning area。
 
-`0.2.0` 以降で VS Code Problems 連携を追加する。
+`0.4.0` 以降では VS Code Problems にも、現在の Markdown document の diagnostics を表示する。
+
+- template の render error は template file の該当位置に表示する。
+- `theme.json` と、そこから参照される file の問題は `theme.json` に表示する。
+- その他は Markdown document に表示する。
+- 問題が解消したとき、document が閉じられたとき、別の document に切り替わったときに消す。
 
 ---
 
