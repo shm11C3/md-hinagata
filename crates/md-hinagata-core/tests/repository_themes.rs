@@ -37,7 +37,7 @@ fn read_theme(root: &Path) -> Result<ThemePackage, Box<dyn Error>> {
         name: manifest.name.clone(),
         version: manifest.version.clone(),
         source: None,
-        css: Some(read(&manifest.entry_css)?),
+        css: manifest.entry_css.as_deref().map(read).transpose()?,
         templates,
         manifest: Some(manifest),
     })

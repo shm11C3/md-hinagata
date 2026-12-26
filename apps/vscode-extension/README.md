@@ -212,6 +212,9 @@ A theme manifest looks like this:
 }
 ```
 
+`entryCss` and `schemaVersion` are optional. Leave out `entryCss` for a theme
+without CSS.
+
 In `.md-hinagata/themes/`, VS Code completes, describes, and validates the
 fields of `theme.json`. Remove `$schema` from older theme files to use this
 without network access.

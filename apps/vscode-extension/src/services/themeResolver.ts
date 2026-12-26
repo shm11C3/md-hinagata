@@ -464,7 +464,6 @@ export class ThemeResolver {
 
     const completeManifest: ThemeManifest = {
       ...manifest,
-      entryCss: manifest.entryCss ?? "",
       id: manifest.id ?? requestedThemeId,
       name: manifest.name ?? "",
       version: manifest.version ?? "",
@@ -597,7 +596,7 @@ function parseThemeManifest(
     manifestPath,
     diagnostics,
   );
-  const entryCss = readRequiredString(
+  const entryCss = readOptionalString(
     value,
     "entryCss",
     manifestPath,
@@ -616,7 +615,7 @@ function parseThemeManifest(
       id !== undefined &&
       name !== undefined &&
       version !== undefined &&
-      entryCss !== undefined,
+      (value.entryCss === undefined || entryCss !== undefined),
     manifest: {
       entryCss,
       id,

@@ -37,6 +37,7 @@ export async function run(): Promise<void> {
   await assertThemeSchemaIsApplied();
   await assertMissingTemplatesAreCreated();
   await assertGeneratedHtmlIsShown();
+  await assertThemeWithoutCssIsUsed();
   await assertTemplateLanguageHighlightsInterpolation();
   await assertDiagramImagesAreExported();
   await assertFullHtmlIsExported();
@@ -789,6 +790,48 @@ async function assertGeneratedHtmlIsShown(): Promise<void> {
   assert.equal(view.document.isDirty, false);
   await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
   assert.equal(getView(), undefined);
+}
+
+async function assertThemeWithoutCssIsUsed(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const themeUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    ".md-hinagata/themes/plain",
+  );
+  await vscode.workspace.fs.createDirectory(themeUri);
+  await writeFile(
+    vscode.Uri.joinPath(themeUri, "theme.json").fsPath,
+    JSON.stringify({
+      id: "plain",
+      name: "Plain",
+      version: "1",
+      templates: { p: "p.hinagata" },
+    }),
+    "utf8",
+  );
+  await writeFile(
+    vscode.Uri.joinPath(themeUri, "p.hinagata").fsPath,
+    '<p class="plain">{{{inner_html}}}</p>',
+    "utf8",
+  );
+  const documentUri = vscode.Uri.joinPath(workspaceFolder.uri, "e2e-plain.md");
+  await writeFile(
+    documentUri.fsPath,
+    "---\nhinagata:\n  theme: plain\n---\n\nText\n",
+    "utf8",
+  );
+  await showMarkdownDocument(documentUri);
+
+  assert.equal(
+    await vscode.commands.executeCommand("md-hinagata.validateTheme"),
+    true,
+  );
+  await vscode.commands.executeCommand("md-hinagata.copyGeneratedHtml");
+  assert.equal(
+    await vscode.env.clipboard.readText(),
+    '<p class="plain">Text</p>',
+  );
 }
 
 async function replaceAndSave(uri: vscode.Uri, text: string): Promise<void> {

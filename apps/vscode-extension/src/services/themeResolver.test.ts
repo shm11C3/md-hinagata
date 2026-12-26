@@ -223,6 +223,41 @@ describe("ThemeResolver", () => {
     ]);
   });
 
+  it("loads a theme without a stylesheet", async () => {
+    const themeRoot = path.join(bundledThemeRoot, "default");
+    await writeTheme(themeRoot, { templates: { p: "<p>" } });
+    const manifestPath = path.join(themeRoot, "theme.json");
+    const { entryCss, ...manifest } = JSON.parse(
+      await readFile(manifestPath, "utf8"),
+    );
+    expect(entryCss).toBe("styles.css");
+    const resolver = new ThemeResolver({ fsPath: extensionRoot });
+    const resolve = () =>
+      resolver.resolveTheme("default", { isWorkspaceTrusted: false });
+
+    await writeFile(manifestPath, JSON.stringify(manifest), "utf8");
+    const { diagnostics, theme } = await resolve();
+    expect(diagnostics).toEqual([]);
+    expect(theme?.themePackage.css).toBeUndefined();
+    expect(theme?.files.map(({ kind }) => kind)).toEqual([
+      "manifest",
+      "template",
+    ]);
+
+    for (const invalidValue of ["", null, 1]) {
+      await writeFile(
+        manifestPath,
+        JSON.stringify({ ...manifest, entryCss: invalidValue }),
+        "utf8",
+      );
+      const result = await resolve();
+      expect(result.theme).toBeUndefined();
+      expect(result.diagnostics[0]?.message).toMatch(
+        /entryCss must be a non-empty string when present\.$/,
+      );
+    }
+  });
+
   it("reads theme files without a byte order mark", async () => {
     const themeRoot = path.join(bundledThemeRoot, "default");
     await writeTheme(themeRoot, { templates: { h1: "<h1>{{text}}</h1>" } });

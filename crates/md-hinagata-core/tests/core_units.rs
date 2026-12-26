@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use md_hinagata_core::error::CoreError;
 use md_hinagata_core::theme::{find_theme, resolve_theme};
 use md_hinagata_core::{
-    Diagnostic, ParsedMarkdown, ThemeManifest, ThemePackage, parse_frontmatter,
+    Diagnostic, ParsedMarkdown, ThemeManifest, ThemePackage, parse_frontmatter, transform,
 };
 
 fn theme(id: &str) -> ThemePackage {
@@ -115,13 +115,48 @@ fn find_theme_matches_by_id() {
 }
 
 #[test]
+fn theme_without_a_stylesheet_is_used() {
+    for css_mode in ["style-tag", "inline", "separate", "none"] {
+        let request = serde_json::from_value(serde_json::json!({
+            "markdown": format!("---\nhinagata:\n  theme: plain\n  cssMode: {css_mode}\n---\n\nText"),
+            "themes": [{
+                "id": "plain",
+                "name": "Plain",
+                "version": "1",
+                "templates": { "p": "<p class=\"plain\">{{{inner_html}}}</p>" },
+                "manifest": {
+                    "id": "plain",
+                    "name": "Plain",
+                    "version": "1",
+                    "templates": { "p": "p.hinagata" }
+                }
+            }]
+        }))
+        .expect("entryCss should be optional");
+        let response = transform(request).expect("transform should return a response");
+
+        assert_eq!(response.resolved_theme_id, "plain");
+        let text = "<p class=\"plain\">Text</p>";
+        // The default mode adds the document root only together with CSS.
+        let expected = if css_mode == "style-tag" {
+            text.to_owned()
+        } else {
+            format!("<main class=\"mh-document\">\n{text}\n</main>")
+        };
+        assert_eq!(response.html, expected, "{css_mode}");
+        assert_eq!(response.css, None);
+        assert!(response.diagnostics.is_empty());
+    }
+}
+
+#[test]
 fn theme_manifest_equality_is_structural() {
     let make = || ThemeManifest {
         schema_version: Some("0.1".to_owned()),
         id: "eq".to_owned(),
         name: "Eq".to_owned(),
         version: "0.1.0".to_owned(),
-        entry_css: "styles.css".to_owned(),
+        entry_css: Some("styles.css".to_owned()),
         templates: BTreeMap::new(),
     };
     assert_eq!(make(), make());

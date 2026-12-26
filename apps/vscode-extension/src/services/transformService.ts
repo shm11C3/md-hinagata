@@ -22,7 +22,7 @@ export interface ThemeManifest {
   id: string;
   name: string;
   version: string;
-  entryCss: string;
+  entryCss?: string;
   templates: Record<string, string>;
 }
 
