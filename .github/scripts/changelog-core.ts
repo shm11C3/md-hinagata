@@ -55,6 +55,38 @@ const SKIPPABLE_CATEGORY_LABELS = new Set([
   "type:refactor",
 ]);
 
+/** Areas whose changes reach the users of the extension. */
+const PRODUCT_AREA_LABELS = [
+  "area:extension",
+  "area:rust-core",
+  "area:theme",
+  "area:wasm",
+];
+
+/**
+ * Adds the type label from the pull request title to the labels from its paths.
+ * A changelog entry has one category, and `area:release` is one of them. It
+ * gives way to a feature or fix of the product that also changes a workflow.
+ */
+export function addTitleLabel(
+  labels: Set<string>,
+  titleLabel: string | undefined,
+): void {
+  if (titleLabel === undefined || labels.has("area:security")) {
+    return;
+  }
+  if (labels.has("area:release")) {
+    const isProductChange =
+      (titleLabel === "type:feature" || titleLabel === "type:bug") &&
+      PRODUCT_AREA_LABELS.some((label) => labels.has(label));
+    if (!isProductChange) {
+      return;
+    }
+    labels.delete("area:release");
+  }
+  labels.add(titleLabel);
+}
+
 /**
  * Replaces the managed labels with the inferred ones. An existing skip label
  * stays, because a maintainer may have set it by hand. Features and fixes keep

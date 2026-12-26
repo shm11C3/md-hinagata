@@ -1,6 +1,10 @@
 import { Buffer } from "node:buffer";
 
-import { CHANGELOG_SKIP_LABEL, mergeInferredLabels } from "./changelog-core.ts";
+import {
+  addTitleLabel,
+  CHANGELOG_SKIP_LABEL,
+  mergeInferredLabels,
+} from "./changelog-core.ts";
 import {
   createGitHubClientFromEnv,
   type GitHubClient,
@@ -153,12 +157,7 @@ async function inferLabels(
     return labels;
   }
 
-  if (!labels.has("area:release") && !labels.has("area:security")) {
-    const titleLabel = inferTitleTypeLabel(pullRequest.title);
-    if (titleLabel !== undefined) {
-      labels.add(titleLabel);
-    }
-  }
+  addTitleLabel(labels, inferTitleTypeLabel(pullRequest.title));
 
   if (
     labels.has("area:docs") &&

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  addTitleLabel,
   CHANGELOG_SKIP_LABEL,
   type ChangelogPullRequest,
   ChangelogValidationError,
@@ -87,6 +88,37 @@ test("keeps a manual skip label without contradicting categories", () => {
     { kind: "skipped" },
   );
 });
+
+test("keeps the category of a feature that also changes a workflow", () => {
+  const labels = new Set(["area:docs", "area:extension", "area:release"]);
+  addTitleLabel(labels, "type:feature");
+
+  assert.deepEqual(
+    [...labels],
+    ["area:docs", "area:extension", "type:feature"],
+  );
+  const classification = classifyChangelogPullRequest(
+    createPullRequest({ labels: [...labels] }),
+  );
+  assert.equal(
+    classification.kind === "included" && classification.category,
+    "Added",
+  );
+});
+
+for (const [areas, titleLabel] of [
+  [["area:release"], "type:bug"],
+  [["area:extension", "area:release"], "type:refactor"],
+  [["area:extension", "area:security"], "type:bug"],
+  [["area:extension"], undefined],
+] as const) {
+  test(`keeps ${areas.join(" and ")} without ${titleLabel}`, () => {
+    const labels = new Set<string>(areas);
+    addTitleLabel(labels, titleLabel);
+
+    assert.deepEqual([...labels], areas);
+  });
+}
 
 test("does not hide a fix behind an existing skip label", () => {
   const labels = mergeInferredLabels(

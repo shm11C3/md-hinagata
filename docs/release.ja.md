@@ -151,6 +151,8 @@ new 0.2.1 -> previous v0.2.0
 category label がない PR、複数 category label を持つ PR、または `changelog:skip` と
 category label を併用する PR は workflow で失敗する。
 
+workflow の file も変更する `feat` / `fix` の PR のうち、extension、Rust core、WASM、theme を変更するものには、`area:release` ではなく `type:feature` / `type:bug` を自動で付ける。
+
 例外として、release preparation PR は `area:release` と `changelog:skip` の併用を許可する。
 release preparation PR 自身は、その release の Extension Changelog には載せない。
 
