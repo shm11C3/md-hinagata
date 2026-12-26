@@ -22,15 +22,7 @@ export class ThemeFileRefreshService {
     document: ThemeFileDocumentSnapshot,
   ): boolean {
     const state = this.documentStateService.getState();
-    if (state.status !== "active") {
-      return false;
-    }
-
-    const savedFilePath = normalizeFilePath(document.uri.fsPath);
-    const isCurrentThemeFile = state.currentThemeFiles.some(
-      (file) => normalizeFilePath(file.path) === savedFilePath,
-    );
-    if (!isCurrentThemeFile) {
+    if (!isCurrentThemeFile(state, document.uri.fsPath)) {
       return false;
     }
 
@@ -46,6 +38,25 @@ export class ThemeFileRefreshService {
     }
     return true;
   }
+}
+
+export interface CurrentThemeFilesState {
+  currentThemeFiles?: readonly { path: string }[];
+  status: "active" | "inactive";
+}
+
+/** Whether the theme of the current Markdown document uses the file. */
+export function isCurrentThemeFile(
+  state: CurrentThemeFilesState,
+  filePath: string,
+): boolean {
+  const normalizedPath = normalizeFilePath(filePath);
+  return (
+    state.status === "active" &&
+    state.currentThemeFiles?.some(
+      (file) => normalizeFilePath(file.path) === normalizedPath,
+    ) === true
+  );
 }
 
 function normalizeFilePath(filePath: string): string {
