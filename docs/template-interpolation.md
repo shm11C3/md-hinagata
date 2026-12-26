@@ -26,7 +26,7 @@ If `name` exists in the template context, md-hinagata inserts its scalar value a
 {{{ name }}}
 ```
 
-If `name` is an allowlisted raw template value, md-hinagata inserts it as HTML without escaping. In the `0.2.x` line, the only allowlisted raw template value is `inner_html`. Future raw values, such as `highlighted_html`, must be added to the allowlist explicitly.
+If `name` is an allowlisted raw template value, md-hinagata inserts it as HTML without escaping. The only allowlisted raw template value is `inner_html`. Future raw values, such as `highlighted_html`, must be added to the allowlist explicitly.
 
 ### Literal Interpolation Delimiter
 

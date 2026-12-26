@@ -2,6 +2,39 @@
 
 All notable changes to the md-hinagata VS Code extension are documented in this file.
 
+## 0.3.0
+
+### Added
+
+- Add paragraph line break modes. ([#175](https://github.com/shm11C3/md-hinagata/pull/175))
+- Support GFM tables with theme templates. ([#178](https://github.com/shm11C3/md-hinagata/pull/178))
+- Recognize mermaid blocks and accept rendered diagram images. ([#184](https://github.com/shm11C3/md-hinagata/pull/184))
+- Adopt .hinagata as canonical template files. ([#192](https://github.com/shm11C3/md-hinagata/pull/192))
+- Add hr and h4-h6 theme templates. ([#193](https://github.com/shm11C3/md-hinagata/pull/193))
+- Add theme templates for inline elements. ([#194](https://github.com/shm11C3/md-hinagata/pull/194))
+- Add .hinagata template language support. ([#195](https://github.com/shm11C3/md-hinagata/pull/195))
+- Report the line and column of errors in template files. ([#199](https://github.com/shm11C3/md-hinagata/pull/199))
+- Render mermaid diagrams as image files with `hinagata.diagrams: image` (the extension package grows by about 0.9 MB). ([#198](https://github.com/shm11C3/md-hinagata/pull/198))
+- Export the current document as a complete HTML page. ([#201](https://github.com/shm11C3/md-hinagata/pull/201))
+
+### Fixed
+
+- Keep Unicode letters in heading ids and make repeated ids unique. Existing links to non-ASCII or repeated headings may need an update. ([#177](https://github.com/shm11C3/md-hinagata/pull/177))
+- Keep the Preview content when a diagram image export is refused. ([#208](https://github.com/shm11C3/md-hinagata/pull/208))
+
+### Documentation
+
+- Record ADR 0009 for mermaid diagram support. ([#179](https://github.com/shm11C3/md-hinagata/pull/179))
+- Refresh the roadmap and version plans. ([#209](https://github.com/shm11C3/md-hinagata/pull/209))
+
+### Maintenance
+
+- Remove unused extension code and duplicated helpers. ([#186](https://github.com/shm11C3/md-hinagata/pull/186))
+- Render blocks through a single path. ([#188](https://github.com/shm11C3/md-hinagata/pull/188))
+- Strengthen Clippy and Biome quality guards. ([#191](https://github.com/shm11C3/md-hinagata/pull/191))
+- Publish every version as stable. ([#196](https://github.com/shm11C3/md-hinagata/pull/196))
+- Keep feature labels on pull requests that touch the extension manifest. ([#197](https://github.com/shm11C3/md-hinagata/pull/197))
+
 ## 0.2.6
 
 ### Fixed
