@@ -107,6 +107,68 @@ describe("ProblemsPublisher", () => {
     harness.apply(diagnostics);
     expect(harness.problems.size).toBe(0);
   });
+
+  describe("theme validation results", () => {
+    const manifestPath = "/theme/theme.json";
+    const other = "/theme/templates/img.hinagata";
+    const inFile = (file: string): DiagnosticMessage => ({
+      file,
+      message: "Problem.",
+      source: "transform",
+    });
+    const validate = (harness: ReturnType<typeof createHarness>) =>
+      harness.publisher.showThemeProblems(URI, {
+        diagnostics: [inFile(manifestPath), inFile(TEMPLATE), inFile(other)],
+        manifestPath,
+      });
+    const files = (harness: ReturnType<typeof createHarness>) =>
+      [...harness.problems.keys()].map((uri) => uri.replace("file://", ""));
+
+    it("are shown with the problems of the document, without duplicates", () => {
+      const harness = createHarness();
+      harness.apply([inFile(TEMPLATE)]);
+
+      expect(validate(harness)).toBe(true);
+      expect(files(harness)).toEqual([TEMPLATE, manifestPath, other]);
+      expect(harness.problems.get(`file://${TEMPLATE}`)).toHaveLength(1);
+
+      harness.stateService.updateMarkdown(URI, "# Edited");
+      harness.apply([]);
+      expect(files(harness)).toEqual([manifestPath, TEMPLATE, other]);
+    });
+
+    it("are removed when a saved theme file may have fixed them", () => {
+      const harness = createHarness();
+      harness.apply([]);
+      validate(harness);
+
+      harness.publisher.handleSavedFile("/theme-2/theme.json");
+      harness.publisher.handleSavedFile(URI);
+      expect(files(harness)).toHaveLength(3);
+
+      harness.publisher.handleSavedFile(TEMPLATE);
+      expect(files(harness)).toEqual([other]);
+
+      validate(harness);
+      harness.publisher.handleSavedFile(manifestPath);
+      expect(files(harness)).toEqual([]);
+    });
+
+    it("stay when the document is closed, until another one is current", () => {
+      const harness = createHarness();
+      harness.apply([]);
+      validate(harness);
+      harness.openDocuments.delete(URI);
+      harness.publisher.handleClosedDocument(URI);
+      harness.apply([]);
+      expect(files(harness)).toHaveLength(3);
+
+      harness.open("file:///docs/other.md");
+      expect(files(harness)).toEqual([]);
+      expect(validate(harness)).toBe(false);
+      expect(files(harness)).toEqual([]);
+    });
+  });
 });
 
 function createHarness() {

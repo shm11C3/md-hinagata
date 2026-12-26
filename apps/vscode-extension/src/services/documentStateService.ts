@@ -16,7 +16,7 @@ import type {
   TransformResponse,
 } from "./transformService.js";
 
-const DEFAULT_THEME_ID = "default";
+export const DEFAULT_THEME_ID = "default";
 
 export type DocumentStateStatus = "active" | "inactive";
 
@@ -299,9 +299,12 @@ function cloneDiagnosticMessage(
   return { ...diagnostic };
 }
 
-function transformDiagnosticToMessage(
+export function transformDiagnosticToMessage(
   diagnostic: TransformDiagnostic,
-  { themeFiles, themeRootPath }: ApplyTransformOptions,
+  {
+    themeFiles,
+    themeRootPath,
+  }: Pick<ApplyTransformOptions, "themeFiles" | "themeRootPath">,
 ): DiagnosticMessage {
   const filePath =
     diagnostic.file === undefined || themeRootPath === undefined

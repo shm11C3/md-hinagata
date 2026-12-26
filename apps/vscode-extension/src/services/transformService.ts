@@ -117,6 +117,11 @@ export interface WasmTransformModule {
   transformMarkdownJson(
     request: TransformRequest,
   ): TransformResponse | PromiseLike<TransformResponse>;
+  validateThemeJson(
+    theme: ThemePackage,
+  ):
+    | readonly TransformDiagnostic[]
+    | PromiseLike<readonly TransformDiagnostic[]>;
 }
 
 export type WasmTransformModuleLoader = () => Promise<WasmTransformModule>;
@@ -155,6 +160,19 @@ export class TransformService {
     } catch (error) {
       this.#modulePromise = undefined;
       return createErrorResponse(request, error);
+    }
+  }
+
+  /** Checks every template of a theme. Rejects when the check cannot run. */
+  public async validateTheme(
+    theme: ThemePackage,
+  ): Promise<readonly TransformDiagnostic[]> {
+    try {
+      return await (await this.getModule()).validateThemeJson(theme);
+    } catch (error) {
+      this.#modulePromise = undefined;
+      // WASM errors are plain strings.
+      throw error instanceof Error ? error : new Error(getErrorMessage(error));
     }
   }
 
@@ -200,26 +218,25 @@ function createErrorResponse(
 }
 
 function normalizeWasmModule(moduleValue: unknown): WasmTransformModule {
-  const moduleCandidate = moduleValue as {
-    default?: unknown;
-    transformMarkdownJson?: unknown;
-  };
-  const defaultCandidate = moduleCandidate.default as
-    | { transformMarkdownJson?: unknown }
-    | undefined;
-  const transformMarkdownJson =
-    typeof moduleCandidate.transformMarkdownJson === "function"
-      ? moduleCandidate.transformMarkdownJson
-      : defaultCandidate?.transformMarkdownJson;
-
-  if (typeof transformMarkdownJson !== "function") {
-    throw new Error("WASM module does not export transformMarkdownJson.");
-  }
-
   return {
-    transformMarkdownJson: (request) =>
-      transformMarkdownJson(request) as
-        | TransformResponse
-        | PromiseLike<TransformResponse>,
+    transformMarkdownJson: readWasmFunction(
+      moduleValue,
+      "transformMarkdownJson",
+    ),
+    validateThemeJson: readWasmFunction(moduleValue, "validateThemeJson"),
   };
+}
+
+function readWasmFunction<TName extends keyof WasmTransformModule>(
+  moduleValue: unknown,
+  name: TName,
+): WasmTransformModule[TName] {
+  const module = moduleValue as Partial<WasmTransformModule> & {
+    default?: Partial<WasmTransformModule>;
+  };
+  const candidate = module[name] ?? module.default?.[name];
+  if (typeof candidate !== "function") {
+    throw new Error(`WASM module does not export ${name}.`);
+  }
+  return candidate as WasmTransformModule[TName];
 }

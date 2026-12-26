@@ -122,6 +122,11 @@
         "category": "md-hinagata"
       },
       {
+        "command": "md-hinagata.validateTheme",
+        "title": "Validate Current Theme",
+        "category": "md-hinagata"
+      },
+      {
         "command": "md-hinagata.createThemeFromDefault",
         "title": "Create Theme from Default",
         "category": "md-hinagata"

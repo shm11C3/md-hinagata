@@ -139,6 +139,7 @@ describe("extension manifest", () => {
       COMMAND_IDS.exportDiagramImages,
       COMMAND_IDS.exportFullHtml,
       COMMAND_IDS.selectTheme,
+      COMMAND_IDS.validateTheme,
       COMMAND_IDS.createThemeFromDefault,
     ]);
   });

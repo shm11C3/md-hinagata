@@ -141,13 +141,25 @@ where
     match render_interpolation(template, &context) {
         Ok(html) => html,
         Err(error) => {
-            diagnostics.push(
-                render_error(theme, template_key, error.reason)
-                    .with_range(diagnostic_range(template, error.span)),
-            );
+            diagnostics.push(template_error_diagnostic(
+                theme,
+                template_key,
+                template,
+                error,
+            ));
             fallback_html
         }
     }
+}
+
+fn template_error_diagnostic(
+    theme: &ThemePackage,
+    template_key: &str,
+    template: &str,
+    error: TemplateError,
+) -> Diagnostic {
+    render_error(theme, template_key, error.reason)
+        .with_range(diagnostic_range(template, error.span))
 }
 
 fn render_error(theme: &ThemePackage, template_key: &str, reason: impl fmt::Display) -> Diagnostic {
@@ -190,59 +202,123 @@ fn render_interpolation(template: &str, context: &Value) -> Result<String, Templ
     let mut output = String::with_capacity(template.len());
     let mut index = 0;
 
-    while index < template.len() {
-        let remaining = &template[index..];
-
-        if remaining.starts_with("\\{{{") {
-            output.push_str("{{{");
-            index += "\\{{{".len();
-            continue;
+    while let Some((part, next)) = read_part(template, index)? {
+        index = next;
+        match part {
+            TemplatePart::Literal(text) => output.push_str(text),
+            TemplatePart::Insertion(insertion) => output.push_str(&insertion.resolve(context)?),
         }
-
-        if remaining.starts_with("\\{{") {
-            output.push_str("{{");
-            index += "\\{{".len();
-            continue;
-        }
-
-        if remaining.starts_with("{{{") {
-            let (token, span) = read_insertion(
-                template,
-                index,
-                "{{{",
-                "}}}",
-                TemplateErrorReason::UnclosedRawInsertion,
-            )?;
-            index = span.end;
-            let value = resolve_raw_value(token, context)
-                .map_err(|reason| TemplateError { reason, span })?;
-            output.push_str(&value);
-            continue;
-        }
-
-        if remaining.starts_with("{{") {
-            let (token, span) = read_insertion(
-                template,
-                index,
-                "{{",
-                "}}",
-                TemplateErrorReason::UnclosedEscapedInsertion,
-            )?;
-            index = span.end;
-            let value =
-                resolve_value(token, context).map_err(|reason| TemplateError { reason, span })?;
-            output.push_str(&escape_html(&value));
-            continue;
-        }
-
-        let Some(character) = remaining.chars().next() else {
-            break;
-        };
-        output.push(character);
-        index += character.len_utf8();
     }
 
     Ok(output)
+}
+
+/// Every error of a template whose context has exactly `value_names`.
+pub(crate) fn template_diagnostics(
+    theme: &ThemePackage,
+    template_key: &str,
+    template: &str,
+    value_names: &[&str],
+) -> Vec<Diagnostic> {
+    let context = value_names
+        .iter()
+        .map(|name| ((*name).to_owned(), Value::Null))
+        .collect::<Value>();
+    let mut errors = Vec::new();
+    let mut index = 0;
+
+    loop {
+        match read_part(template, index) {
+            Ok(None) => break,
+            Ok(Some((part, next))) => {
+                index = next;
+                if let TemplatePart::Insertion(insertion) = part {
+                    errors.extend(insertion.resolve(&context).err());
+                }
+            }
+            // Later insertions are still checked after an unclosed one.
+            Err(error) => {
+                index = error.span.end;
+                errors.push(error);
+            }
+        }
+    }
+
+    errors
+        .into_iter()
+        .map(|error| template_error_diagnostic(theme, template_key, template, error))
+        .collect()
+}
+
+enum TemplatePart<'a> {
+    Literal(&'a str),
+    Insertion(Insertion<'a>),
+}
+
+struct Insertion<'a> {
+    is_raw: bool,
+    token: &'a str,
+    span: Range<usize>,
+}
+
+impl Insertion<'_> {
+    /// The text to insert.
+    fn resolve(self, context: &Value) -> Result<String, TemplateError> {
+        let value = if self.is_raw {
+            resolve_raw_value(self.token, context)
+        } else {
+            resolve_value(self.token, context).map(|value| escape_html(&value))
+        };
+        value.map_err(|reason| TemplateError {
+            reason,
+            span: self.span,
+        })
+    }
+}
+
+/// Reads the part at `start` and returns it with the index of the next part.
+fn read_part(
+    template: &str,
+    start: usize,
+) -> Result<Option<(TemplatePart<'_>, usize)>, TemplateError> {
+    let remaining = &template[start..];
+    if remaining.is_empty() {
+        return Ok(None);
+    }
+
+    for delimiter in ["\\{{{", "\\{{"] {
+        if remaining.starts_with(delimiter) {
+            let end = start + delimiter.len();
+            let literal = &template[start + 1..end];
+            return Ok(Some((TemplatePart::Literal(literal), end)));
+        }
+    }
+
+    let is_raw = remaining.starts_with("{{{");
+    if is_raw || remaining.starts_with("{{") {
+        let (token, span) = if is_raw {
+            let unclosed = TemplateErrorReason::UnclosedRawInsertion;
+            read_insertion(template, start, "{{{", "}}}", unclosed)?
+        } else {
+            let unclosed = TemplateErrorReason::UnclosedEscapedInsertion;
+            read_insertion(template, start, "{{", "}}", unclosed)?
+        };
+        let end = span.end;
+        let insertion = Insertion {
+            is_raw,
+            token,
+            span,
+        };
+        return Ok(Some((TemplatePart::Insertion(insertion), end)));
+    }
+
+    // Plain text up to the next character that can start another part.
+    let end = remaining
+        .char_indices()
+        .skip(1)
+        .find(|(_, character)| matches!(character, '{' | '\\'))
+        .map_or(template.len(), |(offset, _)| start + offset);
+    Ok(Some((TemplatePart::Literal(&template[start..end]), end)))
 }
 
 /// Reads the insertion at `start`: the text between the delimiters, and the

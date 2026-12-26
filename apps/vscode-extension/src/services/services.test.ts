@@ -618,6 +618,31 @@ describe("extension services", () => {
     });
   });
 
+  it("rejects when a theme cannot be validated and loads the module again", async () => {
+    const theme = { id: "a", name: "A", templates: {}, version: "0.1.0" };
+    let loadCount = 0;
+    const transformService = new TransformService(async () => {
+      loadCount += 1;
+      return {
+        transformMarkdownJson: () => {
+          throw new Error("unused");
+        },
+        validateThemeJson: () => {
+          if (loadCount === 1) {
+            // WASM errors are plain strings.
+            throw "invalid theme";
+          }
+          return [];
+        },
+      };
+    });
+
+    await expect(transformService.validateTheme(theme)).rejects.toThrow(
+      "invalid theme",
+    );
+    await expect(transformService.validateTheme(theme)).resolves.toEqual([]);
+  });
+
   it("passes transform requests to the loaded WASM module", async () => {
     let loadCount = 0;
     const loadModule: WasmTransformModuleLoader = async () => {
@@ -630,6 +655,7 @@ describe("extension services", () => {
           resolvedLineBreakMode: "markdown",
           resolvedThemeId: request.defaultThemeId ?? "",
         }),
+        validateThemeJson: () => [],
       };
     };
     const transformService = new TransformService(loadModule);

@@ -11,6 +11,7 @@ const COMMAND_IDS = [
   "md-hinagata.createThemeFromDefault",
   "md-hinagata.exportDiagramImages",
   "md-hinagata.exportFullHtml",
+  "md-hinagata.validateTheme",
 ] as const;
 
 const PREVIEW_PANEL_TITLE = "md-hinagata Preview";
@@ -30,6 +31,7 @@ export async function run(): Promise<void> {
   await assertLargePreviewUpdatePerformance();
   await assertCreateThemeFromDefaultCommandRuns();
   await assertProblemsFollowThemeErrors();
+  await assertThemeIsValidated();
   await assertTemplateLanguageHighlightsInterpolation();
   await assertDiagramImagesAreExported();
   await assertFullHtmlIsExported();
@@ -569,6 +571,55 @@ async function assertProblemsFollowThemeErrors(): Promise<void> {
 
   await openBasicSample();
   await waitForProblems(documentUri, 0);
+}
+
+/** Uses problems in templates that the current document does not render. */
+async function assertThemeIsValidated(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  const themeUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    ".md-hinagata/themes/e2e-theme",
+  );
+  const manifestUri = vscode.Uri.joinPath(themeUri, "theme.json");
+  const templateUri = vscode.Uri.joinPath(themeUri, "templates/h3.hinagata");
+  const documentUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    "e2e-validation.md",
+  );
+  await writeFile(
+    documentUri.fsPath,
+    "---\nhinagata:\n  theme: e2e-theme\n---\n\nText\n",
+    "utf8",
+  );
+  const validate = () =>
+    vscode.commands.executeCommand<boolean>("md-hinagata.validateTheme");
+
+  await showMarkdownDocument(documentUri);
+  assert.equal(await validate(), true, "The copied theme should be valid.");
+
+  const template = await readFile(templateUri.fsPath, "utf8");
+  const manifest = await readFile(manifestUri.fsPath, "utf8");
+  await replaceAndSave(
+    manifestUri,
+    manifest.replace('"templates": {', '"templates": {\n    "h7": "h7",'),
+  );
+  await replaceAndSave(templateUri, "日本😀 {{titel}}\n{{{text}}}\n");
+  assert.equal(await validate(), false);
+  const problems = await waitForProblems(templateUri, 2);
+  const templateDocument = await vscode.workspace.openTextDocument(templateUri);
+  assert.deepEqual(
+    problems.map(({ range }) => templateDocument.getText(range)),
+    ["{{titel}}", "{{{text}}}"],
+  );
+  // An unknown key, whose template file is also missing.
+  await waitForProblems(manifestUri, 2);
+
+  await replaceAndSave(templateUri, template);
+  await waitForProblems(templateUri, 0);
+  await replaceAndSave(manifestUri, manifest);
+  await waitForProblems(manifestUri, 0);
+  assert.equal(await validate(), true);
 }
 
 async function replaceAndSave(uri: vscode.Uri, text: string): Promise<void> {
