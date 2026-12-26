@@ -1132,7 +1132,7 @@ describe("extension commands", () => {
     expect(messages).toEqual(["info:Generated HTML copied."]);
   });
 
-  it("preserves generated html when state is current", async () => {
+  it("refreshes before copying even when state is current", async () => {
     const documentStateService = new DocumentStateService();
     const writes: string[] = [];
     const messages: string[] = [];
@@ -1166,7 +1166,7 @@ describe("extension commands", () => {
       }),
     ).resolves.toBe(true);
 
-    expect(refreshCount).toBe(0);
+    expect(refreshCount).toBe(1);
     expect(writes).toEqual(["<h1>Current</h1>"]);
   });
 

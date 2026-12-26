@@ -378,10 +378,32 @@ describe("DocumentTransformService.transformFullDocument", () => {
     expect(await service.refreshDocument(URI)).toBeUndefined();
   });
 
+  it("refreshDocument waits for a newer refresh of the same text", async () => {
+    const { service, transform } = createDocumentHarness(undefined, []);
+    transform.mockReset();
+    transform.mockResolvedValue(fragment);
+
+    const result = service.refreshDocument(URI);
+    void service.refreshActiveDocument();
+
+    expect(await result).toMatchObject({ generatedHtml: "<p></p>" });
+  });
+
+  it("refreshDocument accepts empty html", async () => {
+    const { service } = createDocumentHarness(undefined, [
+      { diagnostics: [], html: "", resolvedThemeId: "default" },
+    ]);
+
+    expect(await service.refreshDocument(URI)).toMatchObject({
+      generatedHtml: "",
+    });
+  });
+
   it("refreshDocument rejects when the transform fails", async () => {
     const { service } = createDocumentHarness(undefined, [
       {
         diagnostics: [{ message: "WASM failed" }],
+        failed: true,
         html: "",
         resolvedThemeId: "default",
       },
@@ -396,6 +418,7 @@ describe("DocumentTransformService.transformFullDocument", () => {
       [
         {
           diagnostics: [{ message: "WASM failed" }],
+          failed: true,
           html: "",
           resolvedThemeId: "default",
         },
@@ -410,7 +433,7 @@ describe("DocumentTransformService.transformFullDocument", () => {
 
   it("reports a failed transform", async () => {
     const { service } = createDocumentHarness(
-      { diagnostics: [{ message: "WASM failed" }], html: "" },
+      { diagnostics: [{ message: "WASM failed" }], failed: true, html: "" },
       [fragment, fragment, fragment],
     );
 

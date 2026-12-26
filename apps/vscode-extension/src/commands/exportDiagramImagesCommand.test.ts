@@ -65,6 +65,25 @@ describe("exportDiagramImages", () => {
     expect(harness.events.at(-1)).toContain("hinagata.diagrams: image");
   });
 
+  it("reports a transform that fails while waiting", async () => {
+    const images = {
+      directory: "/docs/article.assets",
+      format: "png",
+    } as const;
+    for (const state of [undefined, { ...images, pending: [] }]) {
+      const harness = createHarness({ format: "png", pending: [PENDING] });
+      const result = harness.run();
+      await Promise.resolve();
+      harness.apply(state, true);
+
+      expect(await result).toBe(false);
+      expect(harness.events).not.toContain("remove unused");
+      expect(harness.events.at(-1)).toBe(
+        "error: Failed to export diagram images: WASM failed",
+      );
+    }
+  });
+
   it("keeps old images when a diagram fails", async () => {
     const harness = createHarness({ format: "png", pending: [] }, [
       "mermaid-render-failed: Diagram 1 could not be rendered.",
@@ -108,10 +127,13 @@ function createHarness(
     uri: URI,
   });
   const events: string[] = [];
-  const apply = (state: DiagramImageState | undefined) =>
+  const apply = (state: DiagramImageState | undefined, failed?: true) =>
     documentStateService.applyTransformResult(
       {
-        diagnostics: [],
+        diagnostics: failed
+          ? [{ message: "WASM failed", severity: "error" }]
+          : [],
+        failed,
         html: "",
         resolvedCssMode: "none",
         resolvedLineBreakMode: "markdown",

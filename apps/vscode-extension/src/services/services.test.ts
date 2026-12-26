@@ -637,6 +637,7 @@ describe("extension services", () => {
 
     const response = await transformService.transform("# Title");
 
+    expect(response.failed).toBe(true);
     expect(response.html).toBe("");
     expect(response.diagnostics).toEqual([
       {

@@ -45,17 +45,19 @@ export interface DocumentState {
   resolvedLineBreakMode?: LineBreakMode;
   resolvedThemeId?: string;
   status: DocumentStateStatus;
+  transformFailed: boolean;
   uri?: string;
 }
 
 /**
- * A state whose results belong to its Markdown. Commands take this type, so
- * they cannot use the results of an older version by accident.
+ * A state whose results belong to its Markdown and come from a successful
+ * transform. Only `asCurrentDocument` creates it.
  */
 export type CurrentDocumentState = DocumentState & {
   isStale: false;
   markdown: string;
   status: "active";
+  transformFailed: false;
   uri: string;
 };
 
@@ -111,6 +113,7 @@ export class DocumentStateService {
       resolvedLineBreakMode: undefined,
       resolvedThemeId: undefined,
       status: "active",
+      transformFailed: false,
       uri: document.uri,
     };
     this.notify();
@@ -167,6 +170,7 @@ export class DocumentStateService {
       resolvedCssMode: result.resolvedCssMode,
       resolvedLineBreakMode: result.resolvedLineBreakMode,
       resolvedThemeId: result.resolvedThemeId,
+      transformFailed: result.failed === true,
     };
     this.notify();
     return this.getState();
@@ -203,17 +207,35 @@ export class DocumentStateService {
   }
 }
 
-/** Resolves to undefined for another document and for outdated results. */
+/**
+ * Returns undefined for another document and for outdated results, and throws
+ * when the transform failed.
+ */
 export function asCurrentDocument(
   state: DocumentState,
   uri: string,
 ): CurrentDocumentState | undefined {
-  return state.status === "active" &&
-    state.uri === uri &&
-    state.markdown !== undefined &&
-    !state.isStale
-    ? (state as CurrentDocumentState)
-    : undefined;
+  if (
+    state.status !== "active" ||
+    state.uri !== uri ||
+    state.markdown === undefined ||
+    state.isStale
+  ) {
+    return undefined;
+  }
+  if (state.transformFailed) {
+    throw createTransformError(state.diagnostics);
+  }
+  return state as CurrentDocumentState;
+}
+
+export function createTransformError(
+  diagnostics: readonly { message: string }[],
+): Error {
+  return new Error(
+    diagnostics.map(({ message }) => message).join(" ") ||
+      "The transform failed.",
+  );
 }
 
 /** Why diagrams of a document that opts in to images have none. */
@@ -245,6 +267,7 @@ function createInactiveState(currentTheme = DEFAULT_THEME_ID): DocumentState {
     generatedHtml: "",
     isStale: false,
     status: "inactive",
+    transformFailed: false,
   };
 }
 

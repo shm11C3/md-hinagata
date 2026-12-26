@@ -7,7 +7,7 @@ import type { DiagnosticMessage } from "./diagnosticsService.js";
 import {
   asCurrentDocument,
   type CurrentDocumentState,
-  type DocumentState,
+  createTransformError,
   type DocumentStateService,
   getMissingDiagramMessages,
 } from "./documentStateService.js";
@@ -44,6 +44,7 @@ export interface FullDocumentResult {
 export class DocumentTransformService {
   /** The request behind the current document state. */
   #appliedRequest: { request: TransformRequest; uri: string } | undefined;
+  #latestRefresh: Promise<void> | undefined;
   #refreshSequence = 0;
 
   public constructor(
@@ -55,8 +56,9 @@ export class DocumentTransformService {
   ) {}
 
   /** Updates the views. Commands that use the result call `refreshDocument`. */
-  public async refreshActiveDocument(): Promise<void> {
-    await this.refresh();
+  public refreshActiveDocument(): Promise<void> {
+    this.#latestRefresh = this.refresh();
+    return this.#latestRefresh;
   }
 
   /**
@@ -67,21 +69,27 @@ export class DocumentTransformService {
   public async refreshDocument(
     documentUri: string,
   ): Promise<CurrentDocumentState | undefined> {
-    const state = asCurrentDocument(await this.refresh(), documentUri);
-    if (state !== undefined) {
-      assertTransformed(state.generatedHtml, state.diagnostics);
+    let refresh = this.refreshActiveDocument();
+    await refresh;
+    // A refresh that is overtaken applies nothing, so wait for the newer one.
+    while (
+      this.#latestRefresh !== undefined &&
+      this.#latestRefresh !== refresh
+    ) {
+      refresh = this.#latestRefresh;
+      await refresh;
     }
-    return state;
+    return asCurrentDocument(this.documentStateService.getState(), documentUri);
   }
 
-  private async refresh(): Promise<DocumentState> {
+  private async refresh(): Promise<void> {
     const state = this.documentStateService.getState();
     if (
       state.status !== "active" ||
       state.uri === undefined ||
       state.markdown === undefined
     ) {
-      return state;
+      return;
     }
 
     const source = {
@@ -127,7 +135,7 @@ export class DocumentTransformService {
       refreshSequence !== this.#refreshSequence ||
       !this.isCurrentSource(source);
     if (isOutdated()) {
-      return this.documentStateService.getState();
+      return;
     }
 
     let diagramImages: DiagramImageResolution | undefined;
@@ -144,7 +152,7 @@ export class DocumentTransformService {
         result = await this.transformService.transform(request);
       }
       if (isOutdated()) {
-        return this.documentStateService.getState();
+        return;
       }
     }
 
@@ -154,7 +162,7 @@ export class DocumentTransformService {
     });
     const resolvedTheme = resolutions.get(result.resolvedThemeId)?.theme;
     this.#appliedRequest = { request, uri: source.uri };
-    return this.documentStateService.applyTransformResult(result, {
+    this.documentStateService.applyTransformResult(result, {
       diagnostics: [...diagnostics, ...(diagramImages?.diagnostics ?? [])],
       diagramImages,
       expectedUri: source.uri,
@@ -180,11 +188,18 @@ export class DocumentTransformService {
     ) {
       return undefined;
     }
-    const { diagnostics, html } = await this.transformService.transform({
-      ...applied.request,
-      options: { ...applied.request.options, fullDocument: { fallbackTitle } },
-    });
-    assertTransformed(html, diagnostics);
+    const { diagnostics, failed, html } = await this.transformService.transform(
+      {
+        ...applied.request,
+        options: {
+          ...applied.request.options,
+          fullDocument: { fallbackTitle },
+        },
+      },
+    );
+    if (failed) {
+      throw createTransformError(diagnostics);
+    }
     return {
       diagramMessages: getMissingDiagramMessages(state),
       html,
@@ -217,19 +232,6 @@ export class DocumentTransformService {
       state.status === "active" &&
       state.uri === source.uri &&
       state.markdown === source.markdown
-    );
-  }
-}
-
-/** Even an empty document has a root element, so only failures have no HTML. */
-function assertTransformed(
-  html: string,
-  diagnostics: readonly { message: string }[],
-): void {
-  if (html === "") {
-    throw new Error(
-      diagnostics.map(({ message }) => message).join(" ") ||
-        "The transform returned no HTML.",
     );
   }
 }

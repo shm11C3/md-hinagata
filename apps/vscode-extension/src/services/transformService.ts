@@ -107,6 +107,8 @@ export interface TransformResponse {
   diagnostics: readonly TransformDiagnostic[];
   /** Diagram blocks to render; present only in `image` mode. */
   diagrams?: readonly DiagramSource[];
+  /** Set when the transform failed. Empty HTML alone can be a valid result. */
+  failed?: true;
 }
 
 export interface WasmTransformModule {
@@ -187,6 +189,7 @@ function createErrorResponse(
         source: "transform",
       },
     ],
+    failed: true,
     html: "",
     resolvedCssMode: "style-tag",
     resolvedLineBreakMode: "markdown",
