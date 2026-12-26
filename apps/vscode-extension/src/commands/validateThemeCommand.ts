@@ -9,6 +9,7 @@ const SHOW_PROBLEMS_ACTION = "Show Problems";
 
 export interface ValidateThemeOptions {
   documentUri: string;
+  getSaveCount(): number;
   isTrusted: boolean;
   notifier: {
     showErrorMessage(message: string): unknown;
@@ -32,10 +33,24 @@ export async function validateTheme(
   const { documentUri, notifier } = options;
   try {
     const state = await options.refreshDocument(documentUri);
-    const validation =
-      state === undefined
-        ? undefined
-        : await options.themeValidationService.validateTheme(state);
+    if (
+      state !== undefined &&
+      state.frontmatter === undefined &&
+      state.diagnostics.some(({ code }) => code === "invalid-frontmatter")
+    ) {
+      notifier.showErrorMessage(
+        "The frontmatter of the document is invalid, so its theme is unknown.",
+      );
+      return false;
+    }
+
+    let validation: ThemeValidation | undefined;
+    let saveCount: number | undefined;
+    // A file that is saved meanwhile may have been read before.
+    while (state !== undefined && saveCount !== options.getSaveCount()) {
+      saveCount = options.getSaveCount();
+      validation = await options.themeValidationService.validateTheme(state);
+    }
     if (
       validation === undefined ||
       !options.showThemeProblems(documentUri, validation)

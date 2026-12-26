@@ -59,6 +59,8 @@ describe("ThemeValidationService", () => {
           h1: "templates/h1.hinagata",
           h2: 2,
           h3: "",
+          h4: "templates/p.hinagata",
+          h8: "",
           h7: "templates/h1.hinagata",
           li: "../../outside.hinagata",
           p: "templates/p.hinagata",
@@ -98,12 +100,13 @@ describe("ThemeValidationService", () => {
     expect(messages).toEqual([
       expect.stringContaining("templates.h2 must be"),
       expect.stringContaining("templates.h3 must be"),
+      expect.stringContaining("templates.h8 must be"),
       expect.stringContaining("name must be"),
       expect.stringContaining("version must be"),
       expect.stringContaining("has manifest id 'other'"),
       expect.stringContaining("missing stylesheet 'missing.css'"),
-      expect.stringContaining("escapes the theme directory"),
       expect.stringContaining("missing template 'templates/p.hinagata'"),
+      expect.stringContaining("escapes the theme directory"),
       "Unknown key.",
     ]);
     expect(validation.diagnostics).toContainEqual({
@@ -118,10 +121,46 @@ describe("ThemeValidationService", () => {
     expect(theme?.templates).toEqual({ h1: "{{titel}}", h7: "{{titel}}" });
     expect(Object.keys(theme?.manifest?.templates ?? {})).toEqual([
       "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h8",
       "h7",
       "li",
       "p",
     ]);
+  });
+
+  it.each([
+    ["custom", "workspace"],
+    ["", "bundled"],
+  ])("checks the theme that '%s' selects", async (theme, source) => {
+    const manifest = (id: string) =>
+      JSON.stringify({
+        entryCss: "s.css",
+        id,
+        name: id,
+        templates: {},
+        version: "1",
+      });
+    const bundledRoot = path.join(root, "extension/themes");
+    for (const [directory, id] of [
+      [themeRoot, "custom"],
+      [path.join(bundledRoot, "custom"), "custom"],
+      [path.join(bundledRoot, "default"), "default"],
+    ] as const) {
+      await mkdir(directory, { recursive: true });
+      await writeFile(path.join(directory, "theme.json"), manifest(id));
+      await writeFile(path.join(directory, "s.css"), "");
+    }
+
+    const { validation } = await validate({ theme });
+
+    expect(validation).toMatchObject({
+      diagnostics: [],
+      source,
+      themeId: theme || "default",
+    });
   });
 
   it("reports a manifest that is not JSON", async () => {

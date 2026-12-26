@@ -125,7 +125,7 @@ hinagata:
 document does not use. It lists every problem in the Problems panel:
 
 - template syntax errors, and values that the template cannot insert
-- missing or invalid fields in `theme.json`, and unknown template keys
+- required fields that are missing in `theme.json`, and unknown template keys
 - template and CSS files that are missing or outside the theme directory
 
 Elements without a template are fine. They use the built-in HTML.

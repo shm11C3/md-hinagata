@@ -71,6 +71,7 @@ jobs:
             rust:
               - 'crates/**'
               - 'examples/**'
+              - 'themes/**'
               - 'scripts/refresh-commonmark-fixture.mjs'
               - 'Cargo.toml'
               - 'Cargo.lock'

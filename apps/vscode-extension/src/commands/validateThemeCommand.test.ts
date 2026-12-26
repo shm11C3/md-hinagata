@@ -64,6 +64,44 @@ describe("validateTheme", () => {
     ]);
   });
 
+  it("does not check another theme when the frontmatter is invalid", async () => {
+    const { messages, options } = createOptions();
+    const diagnostics = [{ code: "invalid-frontmatter" }];
+
+    await expect(
+      validateTheme({
+        ...options,
+        refreshDocument: async () => ({ diagnostics }) as never,
+      }),
+    ).resolves.toBe(false);
+
+    expect(messages).toEqual([
+      "error:The frontmatter of the document is invalid, so its theme is unknown.",
+    ]);
+  });
+
+  it("checks again when a file was saved during the check", async () => {
+    const { messages, options } = createOptions();
+    let saveCount = 0;
+    const valid = await options.themeValidationService.validateTheme();
+    const check = vi.fn(async () => {
+      if (check.mock.calls.length > 1) {
+        return valid;
+      }
+      saveCount += 1;
+      return { ...valid, diagnostics: [PROBLEM] };
+    });
+
+    await validateTheme({
+      ...options,
+      getSaveCount: () => saveCount,
+      themeValidationService: { validateTheme: check },
+    });
+
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(messages).toEqual(["info:Theme 'custom' has no problems."]);
+  });
+
   it("does not confirm a theme that could not be checked", async () => {
     const { messages, options } = createOptions();
 
@@ -86,6 +124,7 @@ function createOptions(validation: Partial<ThemeValidation> = {}) {
   const messages: string[] = [];
   const options = {
     documentUri: URI,
+    getSaveCount: () => 0,
     isTrusted: true,
     notifier: {
       showErrorMessage: (message) => messages.push(`error:${message}`),
@@ -96,7 +135,7 @@ function createOptions(validation: Partial<ThemeValidation> = {}) {
       },
     },
     openProblems: vi.fn(),
-    refreshDocument: async (uri) => ({ uri }) as never,
+    refreshDocument: async (uri) => ({ diagnostics: [], uri }) as never,
     showThemeProblems: vi.fn(() => true),
     themeValidationService: {
       validateTheme: async () => ({

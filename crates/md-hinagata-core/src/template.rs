@@ -233,7 +233,11 @@ pub(crate) fn template_diagnostics(
             Ok(Some((part, next))) => {
                 index = next;
                 if let TemplatePart::Insertion(insertion) = part {
-                    errors.extend(insertion.resolve(&context).err());
+                    let inner_start = insertion.inner_start();
+                    if let Err(error) = insertion.resolve(&context) {
+                        index = inner_start.unwrap_or(next);
+                        errors.push(error);
+                    }
                 }
             }
             // Later insertions are still checked after an unclosed one.
@@ -262,6 +266,15 @@ struct Insertion<'a> {
 }
 
 impl Insertion<'_> {
+    /// Where another insertion starts inside this one, which then lacks its
+    /// closing delimiter.
+    fn inner_start(&self) -> Option<usize> {
+        let delimiter_length = if self.is_raw { 3 } else { 2 };
+        let offset = self.token.find("{{")?;
+        let is_escaped = self.token[..offset].ends_with('\\');
+        Some(self.span.start + delimiter_length + offset - usize::from(is_escaped))
+    }
+
     /// The text to insert.
     fn resolve(self, context: &Value) -> Result<String, TemplateError> {
         let value = if self.is_raw {

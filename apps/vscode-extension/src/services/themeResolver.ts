@@ -88,7 +88,7 @@ export interface ThemeOnDisk {
   source: ThemeSource;
 }
 
-/** Values of `theme.json`. Invalid ones are undefined, or left out. */
+/** Values of `theme.json`. Invalid ones are undefined, and invalid paths "". */
 type ThemeManifestValues = Partial<ThemeManifest> &
   Pick<ThemeManifest, "templates">;
 
@@ -430,6 +430,9 @@ export class ThemeResolver {
     for (const [templateKey, templatePath] of Object.entries(
       manifest.templates,
     )) {
+      if (templatePath === "") {
+        continue;
+      }
       const template = await this.readThemeAsset(
         themeRoot,
         templatePath,
@@ -648,6 +651,7 @@ function parseTemplateMap(
         ),
       );
       isValid = false;
+      paths[key] = "";
       continue;
     }
 

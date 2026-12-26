@@ -197,6 +197,29 @@ mod tests {
     }
 
     #[test]
+    fn reports_errors_after_a_missing_closing_brace() {
+        let theme = theme(&[
+            ("em", r"{{text} \{{titel}} {{texts}}"),
+            ("p", "{{text}\">{{titel}} {{{text}}}"),
+            ("strong", "{{{inner_html}} {{titel}} {{{text}}}"),
+        ]);
+
+        assert_eq!(
+            messages(&theme),
+            [
+                "Failed to render template 'em': invalid template value name 'text} \\{{titel'.",
+                "Failed to render template 'em': unknown template value 'texts'.",
+                "Failed to render template 'p': invalid template value name 'text}\">{{titel'.",
+                "Failed to render template 'p': unknown template value 'titel'.",
+                "Failed to render template 'p': raw insertion is not allowed for 'text'.",
+                "Failed to render template 'strong': invalid template value name 'inner_html}} {{titel}} {{{text'.",
+                "Failed to render template 'strong': unknown template value 'titel'.",
+                "Failed to render template 'strong': raw insertion is not allowed for 'text'.",
+            ]
+        );
+    }
+
+    #[test]
     fn ignores_escaped_delimiters() {
         assert_eq!(
             validate_theme(&theme(&[("p", r"\{{titel}} \{{{raw}}} }}")])),
