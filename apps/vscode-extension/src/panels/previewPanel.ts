@@ -276,12 +276,13 @@ export class PreviewPanel {
 }
 
 /**
- * The rule comes before the theme CSS in the page, so a `body` background of
- * the theme overrides it, as in the published page.
+ * The layer comes after the one of the VS Code default styles and before the
+ * theme CSS, so any `body` background of the theme overrides the setting, even
+ * in a layer or with `:where()`.
  */
 function createBackgroundStyles(background: string): string[] {
   const color = background.trim();
   return CSS_COLOR_PATTERN.test(color)
-    ? [`body { background-color: ${color}; }`]
+    ? [`@layer md-hinagata-preview { body { background-color: ${color}; } }`]
     : [];
 }

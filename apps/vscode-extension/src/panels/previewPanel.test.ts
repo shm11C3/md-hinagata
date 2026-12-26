@@ -173,7 +173,7 @@ describe("PreviewPanel", () => {
   ])("applies the background setting %j before the theme CSS", (background) => {
     const html = renderWithBackground(background);
 
-    const rule = `body { background-color: ${background.trim()}; }`;
+    const rule = `@layer md-hinagata-preview { body { background-color: ${background.trim()}; } }`;
     expect(html).toContain(rule);
     expect(html.indexOf(rule)).toBeLessThan(html.indexOf(THEME_STYLE));
   });
