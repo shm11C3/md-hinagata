@@ -736,6 +736,7 @@ async function assertGeneratedHtmlIsShown(): Promise<void> {
   assert.equal(getView()?.document.languageId, "html");
 
   for (const cssMode of ["style-tag", "inline", "separate", "none"]) {
+    const pattern = new RegExp(`Mode ${cssMode}\\s*<`);
     const edit = new vscode.WorkspaceEdit();
     edit.replace(
       documentUri,
@@ -746,7 +747,7 @@ async function assertGeneratedHtmlIsShown(): Promise<void> {
     // The view has to follow the edit before a command refreshes the document.
     const deadline = Date.now() + 5_000;
     while (
-      getView()?.document.getText().includes(`Mode ${cssMode}<`) !== true &&
+      getView()?.document.getText().match(pattern) == null &&
       Date.now() < deadline
     ) {
       await delay(25);
@@ -758,7 +759,7 @@ async function assertGeneratedHtmlIsShown(): Promise<void> {
     );
     await vscode.commands.executeCommand("md-hinagata.copyGeneratedHtml");
     assert.equal(shownHtml, await vscode.env.clipboard.readText());
-    assert.ok(shownHtml?.includes(`Mode ${cssMode}<`));
+    assert.match(shownHtml ?? "", pattern);
   }
 
   // Focusing the view keeps its content, and closing it does not ask to save.
