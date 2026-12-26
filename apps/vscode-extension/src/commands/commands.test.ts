@@ -116,11 +116,16 @@ describe("extension commands", () => {
   });
 
   it.each([
-    ["is cancelled", true],
-    ["is refused in an untrusted workspace", false],
+    ["Export Full HTML is cancelled", COMMAND_IDS.exportFullHtml, true],
+    ["Export Full HTML is refused", COMMAND_IDS.exportFullHtml, false],
+    [
+      "Export Diagram Images is refused",
+      COMMAND_IDS.exportDiagramImages,
+      false,
+    ],
   ])(
-    "registered Export Full HTML keeps the Preview content when it %s",
-    async (_case, isTrusted) => {
+    "keeps the Preview content when registered %s",
+    async (_case, commandId, isTrusted) => {
       const markdown = createMutableDocument(
         "file:///docs/article.md",
         "markdown",
@@ -140,14 +145,16 @@ describe("extension commands", () => {
       const states: unknown[] = [];
       documentStateService.subscribe((state) => states.push(state));
 
-      expect(await runtime.execute(COMMAND_IDS.exportFullHtml)).toBe(false);
+      expect(await runtime.execute(commandId)).toBe(false);
 
       expect(states).toEqual([]);
       expect(documentStateService.getState()).toEqual(before);
       expect(runtime.writtenFiles).toEqual([]);
       expect(runtime.saveDialogDefaults).toHaveLength(isTrusted ? 1 : 0);
       expect(runtime.messages).toEqual(
-        isTrusted ? [] : ["error:Trust this workspace before exporting HTML."],
+        isTrusted
+          ? []
+          : [expect.stringContaining("error:Trust this workspace before")],
       );
     },
   );
