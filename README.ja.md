@@ -231,9 +231,11 @@ fallback になるため更新が必要です。
 - 同梱の `default` テーマ。
 - `.md-hinagata/themes/{themeId}` 下のワークスペーステーマ。
 - `Create Theme from Default` コマンド。
+- ワークスペーステーマにないテンプレートを同梱の `default` テーマから作成する `Create Missing Template` コマンド。
 - Markdown変更時のプレビュー更新。
 - テーマファイル保存時のプレビュー更新。
 - 生成されたHTMLのコピーコマンド。
+- 生成されたHTMLを読み取り専用エディターに表示する `Open Generated HTML` コマンド。
 - 完全なHTMLページの書き出しコマンド。
 - テーママネージャーとVS Codeの「問題」パネルへの診断（Diagnostics）の表示。テンプレートのエラーを選ぶと、失敗した挿入の位置が開きます。
 - テーマのすべてのテンプレートを検査する `Validate Current Theme` コマンド。

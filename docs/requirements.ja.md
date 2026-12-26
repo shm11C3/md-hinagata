@@ -515,7 +515,7 @@ Markdown 本文の編集は VS Code 標準エディタに任せる。独自 Mark
 
 `Validate Current Theme` は `0.4.0` で追加する。保存済みの file を対象に、command の実行時だけ検証する。template がない要素は built-in HTML を使うため、問題として扱わない。CSS の内容は検証しない。
 
-`Create Missing Template` は `0.4.0` で追加する。既存の file は上書きせず、`theme.json` は書式を保って項目だけを追加する。CSS は複製しない。失敗したときは theme を元に戻す。
+`Create Missing Template` は `0.4.0` で追加する。既存の file は上書きせず、`theme.json` は書式を保って項目だけを追加する。CSS は複製しない。Preview が使えない theme は変更しない。失敗したときは、作成した file を削除し、`theme.json` を元に戻す。
 
 `0.2.0` の初期 CSS output modes 対応では、`Copy Generated HTML` だけを提供する。`Copy HTML with Style Tag` や `Copy HTML with Inlined CSS` のような一時出力 command は追加しない。
 
