@@ -489,8 +489,9 @@ function getDefaultBundledThemeRoots(
   return uniquePaths(bundledThemeRoots);
 }
 
+/** Without a byte order mark, which editors do not count as a column. */
 async function readTextUtf8(filePath: string): Promise<string> {
-  return readFile(filePath, "utf8");
+  return (await readFile(filePath, "utf8")).replace(/^\uFEFF/, "");
 }
 
 function parseThemeManifest(

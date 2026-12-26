@@ -559,6 +559,14 @@ async function assertProblemsFollowThemeErrors(): Promise<void> {
   await waitForProblems(manifestUri, 0);
   await waitForProblems(documentUri, 1);
 
+  // A language change closes the document and opens it again.
+  const document = await vscode.workspace.openTextDocument(documentUri);
+  await vscode.window.showTextDocument(document, { preview: false });
+  await vscode.languages.setTextDocumentLanguage(document, "plaintext");
+  await waitForProblems(documentUri, 0);
+  await vscode.languages.setTextDocumentLanguage(document, "markdown");
+  await waitForProblems(documentUri, 1);
+
   await openBasicSample();
   await waitForProblems(documentUri, 0);
 }

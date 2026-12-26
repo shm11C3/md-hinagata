@@ -102,7 +102,8 @@ export function activate(context: vscode.ExtensionContext): void {
     problemsCollection,
     (uri) =>
       vscode.workspace.textDocuments.some(
-        (document) => document.uri.toString() === uri,
+        (document) =>
+          document.languageId === "markdown" && document.uri.toString() === uri,
       ),
   );
 
@@ -147,6 +148,15 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(DIAGRAM_IMAGE_FORMAT_SETTING)) {
+        refreshActiveDocument();
+      }
+    }),
+    // Changing the language of a document closes and opens it, without an
+    // active editor event.
+    vscode.workspace.onDidOpenTextDocument((document) => {
+      const editor = vscode.window.activeTextEditor;
+      if (editor?.document.uri.toString() === document.uri.toString()) {
+        updateActiveEditorState(documentStateService, editor);
         refreshActiveDocument();
       }
     }),

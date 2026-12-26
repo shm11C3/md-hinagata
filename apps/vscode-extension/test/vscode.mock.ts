@@ -146,6 +146,9 @@ interface VscodeMockState {
   onDidChangeActiveTextEditor: Emitter<unknown>;
   onDidChangeTextDocument: Emitter<unknown>;
   onDidCloseTextDocument: Emitter<unknown>;
+  onDidOpenTextDocument: Emitter<unknown>;
+  problems: Map<string, unknown>;
+  textDocuments: unknown[];
   onDidSaveTextDocument: Emitter<unknown>;
   registeredCommands: Map<string, (...args: unknown[]) => unknown>;
   completionProviders: Array<{
@@ -166,6 +169,9 @@ function createState(): VscodeMockState {
     onDidChangeActiveTextEditor: createEmitter(),
     onDidChangeTextDocument: createEmitter(),
     onDidCloseTextDocument: createEmitter(),
+    onDidOpenTextDocument: createEmitter(),
+    problems: new Map(),
+    textDocuments: [],
     onDidSaveTextDocument: createEmitter(),
     registeredCommands: new Map(),
     completionProviders: [],
@@ -255,13 +261,16 @@ interface WorkspaceMock {
   applyEdit: MockFn;
   onDidChangeTextDocument: (listener: Listener<unknown>) => Disposable;
   onDidCloseTextDocument: (listener: Listener<unknown>) => Disposable;
+  onDidOpenTextDocument: (listener: Listener<unknown>) => Disposable;
   onDidSaveTextDocument: (listener: Listener<unknown>) => Disposable;
 }
 
 export const workspace: WorkspaceMock = {
   getConfiguration: () => ({ get: () => undefined }),
   onDidChangeConfiguration: createEmitter<unknown>().event,
-  textDocuments: [],
+  get textDocuments() {
+    return state.textDocuments;
+  },
   get workspaceFolders() {
     return state.workspaceFolders;
   },
@@ -274,6 +283,8 @@ export const workspace: WorkspaceMock = {
     state.onDidChangeTextDocument.event(listener),
   onDidCloseTextDocument: (listener) =>
     state.onDidCloseTextDocument.event(listener),
+  onDidOpenTextDocument: (listener) =>
+    state.onDidOpenTextDocument.event(listener),
   onDidSaveTextDocument: (listener) =>
     state.onDidSaveTextDocument.event(listener),
 };
@@ -313,9 +324,11 @@ interface LanguagesMock {
 
 export const languages: LanguagesMock = {
   createDiagnosticCollection: vi.fn(() => ({
-    clear: vi.fn(),
+    clear: () => state.problems.clear(),
     dispose: vi.fn(),
-    set: vi.fn(),
+    set: (uri: unknown, problems: unknown) => {
+      state.problems.set(String(uri), problems);
+    },
   })),
   registerCompletionItemProvider: vi.fn(
     (selector: unknown, provider: unknown, ...triggers: string[]) => {
