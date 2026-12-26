@@ -231,6 +231,7 @@ fallback になるため更新が必要です。
 - 同梱の `default` テーマ。
 - `.md-hinagata/themes/{themeId}` 下のワークスペーステーマ。
 - `Create Theme from Default` コマンド。
+- ワークスペーステーマにないテンプレートを同梱の `default` テーマから作成する `Create Missing Template` コマンド。
 - Markdown変更時のプレビュー更新。
 - テーマファイル保存時のプレビュー更新。
 - 生成されたHTMLのコピーコマンド。

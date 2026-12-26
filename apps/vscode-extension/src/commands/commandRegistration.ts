@@ -50,6 +50,7 @@ export interface CommandDependencies {
     | "getBundledThemeRoots"
     | "listSelectableThemes"
     | "readTheme"
+    | "resolveTheme"
   >;
   themeValidationService: Pick<ThemeValidationService, "validateTheme">;
   workspaceTrustService: WorkspaceTrustService;

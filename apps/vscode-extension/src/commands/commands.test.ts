@@ -1,4 +1,5 @@
 import {
+  cp,
   mkdir,
   mkdtemp,
   readdir,
@@ -8,14 +9,15 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   asCurrentDocument,
   type DocumentState,
   DocumentStateService,
 } from "../services/documentStateService.js";
+import { ThemeResolver } from "../services/themeResolver.js";
 import { WorkspaceTrustService } from "../services/workspaceTrustService.js";
 import {
   getActiveMarkdownDocument,
@@ -116,6 +118,68 @@ describe("extension commands", () => {
       "info:Bundled theme 'default' has no problems.",
     ]);
     expect(dependencies.refreshSnapshots).toHaveLength(1);
+  });
+
+  it("registered Create Missing Template respects trust and open editors", async () => {
+    const repository = fileURLToPath(new URL("../../../../", import.meta.url));
+    const themeRoot = path.join(testRoot, ".md-hinagata/themes/basic");
+    const manifestPath = path.join(themeRoot, "theme.json");
+    await cp(
+      path.join(repository, "examples/basic/.md-hinagata/themes/basic"),
+      themeRoot,
+      { recursive: true },
+    );
+    const markdown = createMutableDocument(
+      pathToFileURL(path.join(testRoot, "article.md")).toString(),
+      "markdown",
+      "# Title",
+    );
+    const manifest = {
+      ...createMutableDocument("file:///theme.json", "json", ""),
+      isDirty: true,
+      uri: { fsPath: manifestPath, scheme: "file" },
+    };
+    const runtime = createRegisteredCommandRuntime([markdown, manifest]);
+    const workspaceTrustService = { isTrusted: false };
+    const handleSavedFile = vi.fn();
+    const dependencies = createCommandDependencies(
+      new DocumentStateService(),
+    ).value;
+    registerCommandsWithApi(runtime.vscode, runtime.context, {
+      ...dependencies,
+      documentTransformService: {
+        ...dependencies.documentTransformService,
+        refreshDocument: async () =>
+          ({ diagnostics: [], frontmatter: { theme: "basic" } }) as never,
+      },
+      problemsPublisher: {
+        ...dependencies.problemsPublisher,
+        handleSavedFile,
+      },
+      themeResolver: new ThemeResolver(
+        { fsPath: testRoot },
+        { bundledThemeRoots: [path.join(repository, "themes")] },
+      ),
+      workspaceTrustService: workspaceTrustService as never,
+    });
+    runtime.setActiveDocument(markdown);
+    const create = () =>
+      runtime.execute(COMMAND_IDS.createMissingTemplate, {
+        templateKeys: ["hr"],
+      });
+
+    expect(await create()).toBeUndefined();
+    workspaceTrustService.isTrusted = true;
+    expect(await create()).toBeUndefined();
+    expect(runtime.messages).toEqual([
+      expect.stringContaining("untrusted workspaces"),
+      "error:Save theme.json first, then try again.",
+    ]);
+    expect(handleSavedFile).not.toHaveBeenCalled();
+
+    manifest.isDirty = false;
+    expect(await create()).toEqual(["hr"]);
+    expect(handleSavedFile).toHaveBeenCalledWith(manifestPath);
   });
 
   it("registered Export Full HTML writes the page to the chosen file", async () => {
@@ -2282,6 +2346,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
 
         return document;
       },
+      textDocuments: documents,
       workspaceFolders: [],
     },
     WorkspaceEdit: TestWorkspaceEditImpl,
@@ -2390,6 +2455,7 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
           },
         ],
         readTheme: async () => undefined,
+        resolveTheme: async () => ({ diagnostics: [] }),
       },
       problemsPublisher: {
         getSaveCount: () => 0,

@@ -1,4 +1,5 @@
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readdir,
@@ -15,6 +16,7 @@ import { ThemeResolver } from "../services/themeResolver.js";
 import {
   type CreateMissingTemplateOptions,
   createMissingTemplate,
+  nodeFileSystem,
 } from "./createMissingTemplateCommand.js";
 
 const MANIFEST = `{
@@ -193,22 +195,104 @@ describe("createMissingTemplate", () => {
     const { messages } = await run();
 
     expect(messages).toEqual([
-      "info:Theme 'custom' has every template of the default theme.",
+      expect.stringContaining("already lists every template"),
     ]);
   });
 
   it.each([
-    ["{", "It is not valid JSON"],
-    ['{ "id": "custom" }', "Check its 'templates' object"],
-  ])("does not touch a theme.json with %s", async (manifest, message) => {
-    await writeFile(manifestPath, manifest, "utf8");
-    const files = await listFiles();
+    ["{", "Fix theme 'custom' first."],
+    ["[]", "Fix theme 'custom' first."],
+    [MANIFEST.replace('"custom"', '"other"'), "has manifest id 'other'"],
+    [MANIFEST.replace('"version": "1",', ""), "Fix theme 'custom' first."],
+  ])(
+    "does not touch a theme that Preview cannot use: %s",
+    async (manifest, message) => {
+      await writeFile(manifestPath, manifest, "utf8");
+      const files = await listFiles();
+
+      const { messages } = await run();
+
+      expect(messages).toEqual([expect.stringContaining(message)]);
+      expect(await readManifest()).toBe(manifest);
+      expect(await listFiles()).toEqual(files);
+    },
+  );
+
+  it("does not damage a theme.json in another encoding", async () => {
+    // "日本" in Shift_JIS.
+    const bytes = Buffer.concat([
+      Buffer.from(MANIFEST.split("Custom")[0] ?? ""),
+      Buffer.from([0x93, 0xfa, 0x96, 0x7b]),
+      Buffer.from(MANIFEST.split("Custom")[1] ?? ""),
+    ]);
+    await writeFile(manifestPath, bytes);
 
     const { messages } = await run();
 
-    expect(messages).toEqual([expect.stringContaining(message)]);
-    expect(await readManifest()).toBe(manifest);
-    expect(await listFiles()).toEqual(files);
+    expect(messages).toEqual(["error:Save 'theme.json' as UTF-8 first."]);
+    expect(await readFile(manifestPath)).toEqual(bytes);
+  });
+
+  it("adds the templates of two calls at the same time", async () => {
+    await Promise.all(
+      ["h4", "hr"].map((key) => run({ args: { templateKeys: [key] } })),
+    );
+
+    expect(Object.keys(JSON.parse(await readManifest()).templates)).toEqual([
+      "p",
+      "h4",
+      "hr",
+    ]);
+  });
+
+  it("never overwrites a file that appears after the check", async () => {
+    const filePath = path.join(themeRoot, "p.hbs");
+
+    await expect(nodeFileSystem.createFile(filePath, "new")).rejects.toThrow(
+      "EEXIST",
+    );
+    expect(await readFile(filePath, "utf8")).toBe("<p>own</p>");
+  });
+
+  // Windows and the root user ignore this mode.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "leaves no templates behind when theme.json is read-only",
+    async () => {
+      await chmod(manifestPath, 0o444);
+
+      const { messages } = await run();
+
+      expect(messages).toEqual([
+        expect.stringMatching(/^error:Failed to create templates: EACCES/),
+      ]);
+      expect((await listFiles()).filter((file) => /h[4r]/.test(file))).toEqual(
+        [],
+      );
+      await chmod(manifestPath, 0o644);
+      expect((await run()).keys).toEqual(["h4", "hr"]);
+    },
+  );
+
+  it("keeps the files when theme.json may already list them", async () => {
+    const removeFile = vi.fn(async () => {});
+    let content = MANIFEST;
+    const { messages } = await run({
+      fileSystem: {
+        createFile: async () => {},
+        exists: async () => false,
+        readFile: async () => content,
+        removeFile,
+        writeFile: async (_file, next) => {
+          content = next.slice(0, 20);
+          throw new Error("Disk full.");
+        },
+      },
+    });
+
+    expect(messages).toEqual([
+      expect.stringMatching(/could not be restored.*Disk full\.$/),
+    ]);
+    expect(removeFile).not.toHaveBeenCalled();
   });
 
   it("keeps an existing file that theme.json does not list", async () => {
@@ -249,7 +333,7 @@ describe("createMissingTemplate", () => {
         fileSystem: {
           createFile: write("createFile"),
           exists: async () => false,
-          readFile: async () => MANIFEST,
+          readFile: async (file) => files.get(file) ?? "",
           removeFile: async (file) => {
             files.delete(file);
           },

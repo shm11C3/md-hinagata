@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import {
@@ -44,11 +44,11 @@ export interface CreateMissingTemplateOptions {
     items: readonly MissingTemplateItem[],
   ): PromiseLike<readonly MissingTemplateItem[] | undefined>;
   refreshDocument(uri: string): Promise<CurrentDocumentState | undefined>;
-  themeResolver: Pick<ThemeResolver, "readTheme">;
+  themeResolver: Pick<ThemeResolver, "readTheme" | "resolveTheme">;
 }
 
 export interface MissingTemplateFileSystem {
-  /** Rejects when the file exists. */
+  /** Rejects when the file exists, and leaves no unfinished file. */
   createFile(filePath: string, content: string): Promise<void>;
   exists(filePath: string): Promise<boolean>;
   readFile(filePath: string): Promise<string>;
@@ -84,7 +84,7 @@ export async function createMissingTemplate(
     const missing = await findMissingTemplates(theme, options);
     if (missing.length === 0) {
       notifier.showInformationMessage(
-        `Theme '${theme.themePackage.id}' has every template of the default theme.`,
+        `Theme '${theme.themePackage.id}' already lists every template of the default theme. Run 'Validate Current Theme' to check their files.`,
       );
       return undefined;
     }
@@ -95,7 +95,7 @@ export async function createMissingTemplate(
     }
 
     const manifestPath = path.join(theme.rootPath, "theme.json");
-    await addTemplates(manifestPath, created, options);
+    await addTemplatesInTurn(manifestPath, created, options);
     options.onManifestChanged(manifestPath);
     notifier.showInformationMessage(
       `Created ${created.length === 1 ? `template '${created[0]?.key}'` : `${created.length} templates`} in theme '${theme.themePackage.id}'.`,
@@ -136,10 +136,11 @@ async function readWorkspaceTheme({
   }
 
   const themeId = getRequestedThemeId(state);
-  const theme = await themeResolver.readTheme(themeId, {
+  const resolutionOptions = {
     documentDirectory: getFileUriDirectory(documentUri),
     isWorkspaceTrusted: true,
-  });
+  };
+  const theme = await themeResolver.readTheme(themeId, resolutionOptions);
   if (theme === undefined) {
     throw new CommandError(`Theme '${themeId}' was not found.`);
   }
@@ -148,12 +149,17 @@ async function readWorkspaceTheme({
       `Theme '${themeId}' is bundled and cannot be changed. Run 'Create Theme from Default' to get a theme in your workspace.`,
     );
   }
-  if (theme.contents === undefined) {
+  // Preview falls back to another theme when this one is not usable.
+  const { theme: usedTheme } = await themeResolver.resolveTheme(
+    themeId,
+    resolutionOptions,
+  );
+  if (usedTheme?.rootPath !== path.dirname(theme.manifestPath)) {
     throw new CommandError(
-      `Fix theme.json of theme '${themeId}' first. It is not valid JSON.`,
+      `Fix theme '${themeId}' first. ${theme.diagnostics[0]?.message ?? "It cannot be used."}`,
     );
   }
-  return theme.contents;
+  return usedTheme;
 }
 
 async function findMissingTemplates(
@@ -210,6 +216,17 @@ async function chooseTemplates(
   return missing.filter(({ key }) => keys.includes(key));
 }
 
+let lastAddition: Promise<unknown> = Promise.resolve();
+
+/** Two calls at once would each write `theme.json` without the other entry. */
+function addTemplatesInTurn(
+  ...args: Parameters<typeof addTemplates>
+): Promise<void> {
+  const addition = lastAddition.then(() => addTemplates(...args));
+  lastAddition = addition.catch(() => {});
+  return addition;
+}
+
 /** Creates the files first, so that no manifest entry lacks its file. */
 async function addTemplates(
   manifestPath: string,
@@ -252,9 +269,13 @@ async function addTemplates(
     isManifestTouched = true;
     await fileSystem.writeFile(manifestPath, updated);
   } catch (error) {
-    if (isManifestTouched) {
-      // Keeps the files when this fails, because entries may refer to them.
-      await fileSystem.writeFile(manifestPath, source);
+    if (
+      isManifestTouched &&
+      !(await restoreManifest(manifestPath, source, fileSystem))
+    ) {
+      throw new CommandError(
+        `Failed to write theme.json, and it could not be restored. Check it before you continue: ${getErrorMessage(error)}`,
+      );
     }
     for (const filePath of createdPaths) {
       await fileSystem.removeFile(filePath);
@@ -263,10 +284,35 @@ async function addTemplates(
   }
 }
 
-const nodeFileSystem: MissingTemplateFileSystem = {
+/** Resolves to whether the file has its old content, so no entry was added. */
+async function restoreManifest(
+  manifestPath: string,
+  source: string,
+  fileSystem: MissingTemplateFileSystem,
+): Promise<boolean> {
+  try {
+    // A file that cannot be written usually still has its content.
+    if ((await fileSystem.readFile(manifestPath)) !== source) {
+      await fileSystem.writeFile(manifestPath, source);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const nodeFileSystem: MissingTemplateFileSystem = {
   createFile: async (filePath, content) => {
     await mkdir(path.dirname(filePath), { recursive: true });
-    await writeFile(filePath, content, { encoding: "utf8", flag: "wx" });
+    const file = await open(filePath, "wx");
+    try {
+      await file.writeFile(content, "utf8");
+    } catch (error) {
+      await rm(filePath, { force: true });
+      throw error;
+    } finally {
+      await file.close();
+    }
   },
   exists: async (filePath) => {
     try {
@@ -279,7 +325,19 @@ const nodeFileSystem: MissingTemplateFileSystem = {
       throw error;
     }
   },
-  readFile: (filePath) => readFile(filePath, "utf8"),
+  readFile: async (filePath) => {
+    const bytes = await readFile(filePath);
+    try {
+      return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+        bytes,
+      );
+    } catch {
+      // Writing replacement characters back would damage the file.
+      throw new CommandError(
+        `Save '${path.basename(filePath)}' as UTF-8 first.`,
+      );
+    }
+  },
   removeFile: (filePath) => rm(filePath, { force: true }),
   writeFile: (filePath, content) => writeFile(filePath, content, "utf8"),
 };
