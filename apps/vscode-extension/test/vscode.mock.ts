@@ -125,6 +125,8 @@ interface VscodeMockState {
   visibleTextEditors: unknown[];
   workspaceFolders: unknown;
   isTrusted: boolean;
+  configuration: Map<string, unknown>;
+  onDidChangeConfiguration: Emitter<unknown>;
   onDidChangeActiveTextEditor: Emitter<unknown>;
   onDidChangeTextDocument: Emitter<unknown>;
   onDidSaveTextDocument: Emitter<unknown>;
@@ -144,6 +146,8 @@ function createState(): VscodeMockState {
     visibleTextEditors: [],
     workspaceFolders: undefined,
     isTrusted: true,
+    configuration: new Map(),
+    onDidChangeConfiguration: createEmitter(),
     onDidChangeActiveTextEditor: createEmitter(),
     onDidChangeTextDocument: createEmitter(),
     onDidSaveTextDocument: createEmitter(),
@@ -158,11 +162,18 @@ const state = createState();
 
 export const vscodeMock: {
   state: VscodeMockState;
+  changeConfiguration: (key: string, value: unknown) => void;
   fireActiveTextEditorChange: (editor: unknown) => void;
   fireTextDocumentChange: (event: unknown) => void;
   fireSaveTextDocument: (document: unknown) => void;
 } = {
   state,
+  changeConfiguration(key, value) {
+    state.configuration.set(key, value);
+    state.onDidChangeConfiguration.fire({
+      affectsConfiguration: (section: string) => section === key,
+    });
+  },
   fireActiveTextEditorChange(editor) {
     state.onDidChangeActiveTextEditor.fire(editor);
   },
@@ -237,8 +248,9 @@ interface WorkspaceMock {
 }
 
 export const workspace: WorkspaceMock = {
-  getConfiguration: () => ({ get: () => undefined }),
-  onDidChangeConfiguration: createEmitter<unknown>().event,
+  getConfiguration: () => ({ get: (key) => state.configuration.get(key) }),
+  onDidChangeConfiguration: (listener) =>
+    state.onDidChangeConfiguration.event(listener),
   get workspaceFolders() {
     return state.workspaceFolders;
   },

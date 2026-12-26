@@ -164,6 +164,30 @@ describe("PreviewPanel", () => {
     expect(panel.webview.html).toBe(html);
   });
 
+  it.each([
+    "#fff",
+    " #1b232e ",
+    "white",
+    "rgb(27 35 46 / 50%)",
+    "var(--vscode-editor-background)",
+  ])("applies the background setting %j before the theme CSS", (background) => {
+    const html = renderWithBackground(background);
+
+    const rule = `body { background-color: ${background.trim()}; }`;
+    expect(html).toContain(rule);
+    expect(html.indexOf(rule)).toBeLessThan(html.indexOf(THEME_STYLE));
+  });
+
+  it.each([
+    "",
+    "red; } * { display: none",
+    "red</style><script>",
+    "url(a;b)",
+    "#12",
+  ])("ignores the background setting %j", (background) => {
+    expect(renderWithBackground(background)).not.toContain("background-color");
+  });
+
   it("runs no script and grants no local files without diagram images", () => {
     const { panel, show } = createDiagramPreview();
     show(undefined);
@@ -254,6 +278,31 @@ describe("PreviewPanel", () => {
 
 const DOCUMENT_URI = "file:///docs/article.md";
 const PENDING_DIAGRAM = { key: "good", source: "graph TD\n  A --> B" };
+
+const THEME_STYLE = "<style>body { margin: 0; }</style>";
+
+function renderWithBackground(background: string): string {
+  const documentStateService = new DocumentStateService();
+  const panel = createPreviewPanelFixture();
+  const previewPanel = new PreviewPanel(documentStateService, {
+    ...createPreviewHost(panel),
+    getBackground: () => background,
+  });
+  documentStateService.setActiveDocument({
+    languageId: "markdown",
+    markdown: "# Title",
+    uri: DOCUMENT_URI,
+  });
+  documentStateService.applyTransformResult({
+    diagnostics: [],
+    html: THEME_STYLE,
+    resolvedCssMode: "style-tag",
+    resolvedLineBreakMode: "markdown",
+    resolvedThemeId: "default",
+  });
+  previewPanel.show();
+  return panel.webview.html;
+}
 
 function createDiagramPreview(events: string[] = []) {
   const documentStateService = new DocumentStateService();

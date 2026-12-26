@@ -88,7 +88,7 @@ resolved theme provides `entryCss`, the generated HTML includes that CSS in a
 `<style>` tag followed by the themed document root and rendered Markdown
 content.
 
-The Preview webview renders the same generated HTML that `md-hinagata: Copy Generated HTML` copies. Preview does not apply theme CSS through a separate Preview-only path.
+The Preview webview renders the same generated HTML that `md-hinagata: Copy Generated HTML` copies. Preview does not apply theme CSS through a separate Preview-only path. The `md-hinagata.previewBackground` setting only changes the background behind it, and a `body` background in the theme CSS takes precedence.
 
 `hinagata.cssMode` controls how theme CSS is represented in the generated HTML.
 The frontmatter value is the source of truth:

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { COMMAND_IDS } from "./src/commands/commandIds.js";
+import { CSS_COLOR_PATTERN } from "./src/panels/previewPanel.js";
 import { THEME_MANAGER_VIEW_ID } from "./src/views/themeEditorViewProvider.js";
 
 interface ExtensionManifest {
@@ -15,6 +16,9 @@ interface ExtensionManifest {
     };
   };
   contributes: {
+    configuration: {
+      properties: Record<string, { pattern?: string }>;
+    };
     commands: Array<{
       command: string;
     }>;
@@ -141,6 +145,15 @@ describe("extension manifest", () => {
       COMMAND_IDS.selectTheme,
       COMMAND_IDS.createThemeFromDefault,
     ]);
+  });
+
+  it("accepts the same preview backgrounds as Preview, or none", () => {
+    const { pattern } =
+      manifest.contributes.configuration.properties[
+        "md-hinagata.previewBackground"
+      ] ?? {};
+
+    expect(pattern).toBe(CSS_COLOR_PATTERN.source.replace(/\$$/, "?$"));
   });
 
   it("declares limited untrusted workspace support", () => {

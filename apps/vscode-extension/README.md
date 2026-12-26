@@ -68,6 +68,21 @@ Set `hinagata.cssMode` in document frontmatter to choose how theme CSS is repres
 | `separate`  | Generated document HTML without an embedded `<style>` tag.          |
 | `none`      | Generated document HTML without theme CSS.                          |
 
+## Preview Background
+
+By default, the area of Preview that the theme does not color has the editor
+background. Set `md-hinagata.previewBackground` to a CSS color to change it, for
+example to match the page you publish to:
+
+```json
+{
+  "md-hinagata.previewBackground": "#ffffff"
+}
+```
+
+A `body` background in the theme CSS takes precedence. The setting affects only
+Preview; copied and exported HTML stay the same.
+
 ## Paragraph Line Break Mode
 
 Set `hinagata.lineBreakMode` to control ordinary Markdown line endings inside

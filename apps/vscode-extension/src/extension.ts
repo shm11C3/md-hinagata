@@ -30,6 +30,7 @@ import {
 } from "./views/themeEditorViewProvider.js";
 
 const DIAGRAM_IMAGE_FORMAT_SETTING = "md-hinagata.diagramImageFormat";
+const PREVIEW_BACKGROUND_SETTING = "md-hinagata.previewBackground";
 
 export function activate(context: vscode.ExtensionContext): void {
   const documentStateService = new DocumentStateService();
@@ -78,6 +79,7 @@ export function activate(context: vscode.ExtensionContext): void {
         diagramImageService.storeImage(documentUri, format, key, data),
     },
     fileUri: (fsPath) => vscode.Uri.file(fsPath),
+    getBackground: readPreviewBackground,
     rendererScriptPath: path.join(
       context.extensionUri.fsPath,
       "dist",
@@ -137,6 +139,9 @@ export function activate(context: vscode.ExtensionContext): void {
       if (event.affectsConfiguration(DIAGRAM_IMAGE_FORMAT_SETTING)) {
         refreshActiveDocument();
       }
+      if (event.affectsConfiguration(PREVIEW_BACKGROUND_SETTING)) {
+        previewPanel.render();
+      }
     }),
     vscode.workspace.onDidSaveTextDocument((document) => {
       themeFileRefreshService.refreshIfCurrentThemeFile(document);
@@ -162,6 +167,16 @@ function readDiagramImageFormat(documentUri: string): DiagramImageFormat {
     .getConfiguration(undefined, vscode.Uri.parse(documentUri))
     .get<string>(DIAGRAM_IMAGE_FORMAT_SETTING);
   return format === "svg" ? "svg" : "png";
+}
+
+function readPreviewBackground(documentUri: string | undefined): string {
+  const background = vscode.workspace
+    .getConfiguration(
+      undefined,
+      documentUri === undefined ? undefined : vscode.Uri.parse(documentUri),
+    )
+    .get<unknown>(PREVIEW_BACKGROUND_SETTING);
+  return typeof background === "string" ? background : "";
 }
 
 function isActiveMarkdownDocumentChange(

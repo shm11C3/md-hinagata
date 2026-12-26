@@ -69,6 +69,7 @@ export function createPreviewHost(
       ...diagrams,
     },
     fileUri: (fsPath) => createUri(fsPath),
+    getBackground: () => "",
     rendererScriptPath: "/extension/dist/webview/diagram-renderer.js",
     revealPanel: (targetPanel) => {
       targetPanel.reveal();
