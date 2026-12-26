@@ -9,6 +9,7 @@ This document defines how tests are placed and added in md-hinagata.
 
 - Test against the acceptance criteria in the relevant GitHub issue and `docs/requirements.ja.md`.
 - Add focused tests for behavior you change.
+- Prove that a regression test works: undo the fix, see the test fail, then restore the fix. A test that also passes without the fix does not protect it.
 - Colocate unit tests with the implementation they exercise.
 - Keep integration tests, snapshot tests, and fixture-driven tests in dedicated `tests/` or `examples/` locations.
 - Keep tests aligned with the responsibility boundary between the VS Code extension and the Rust core.
