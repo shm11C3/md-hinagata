@@ -3,9 +3,13 @@ import {
   type DocumentStateService,
   type TextDocumentSnapshotSource,
 } from "./documentStateService.js";
+import {
+  isCurrentThemeFile,
+  type ThemeFileDocumentSnapshot,
+} from "./themeFileRefreshService.js";
 
 export interface ActiveEditorSnapshotSource {
-  document: TextDocumentSnapshotSource;
+  document: TextDocumentSnapshotSource & ThemeFileDocumentSnapshot;
 }
 
 export function updateActiveEditorState(
@@ -13,6 +17,16 @@ export function updateActiveEditorState(
   editor: ActiveEditorSnapshotSource | undefined,
 ): void {
   if (editor === undefined) {
+    return;
+  }
+
+  // Saving a theme file updates Preview, so editing one keeps the document.
+  if (
+    isCurrentThemeFile(
+      documentStateService.getState(),
+      editor.document.uri.fsPath,
+    )
+  ) {
     return;
   }
 
