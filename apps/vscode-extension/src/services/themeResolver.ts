@@ -546,7 +546,8 @@ function getDefaultBundledThemeRoots(
 ): readonly string[] {
   const bundledThemeRoots = [path.join(extensionUri.fsPath, "themes")];
   if (isRepositoryExtensionPackageRoot(extensionUri.fsPath)) {
-    bundledThemeRoots.push(
+    // Packaging leaves a copy of the themes here that later gets outdated.
+    bundledThemeRoots.unshift(
       path.resolve(extensionUri.fsPath, "..", "..", "themes"),
     );
   }
