@@ -61,6 +61,31 @@ describe("ThemeResolver", () => {
     ]);
   });
 
+  it("prefers the repository themes to a packaged copy in development", async () => {
+    const repository = path.join(extensionRoot, "repository");
+    const packageRoot = path.join(repository, "apps", "vscode-extension");
+    await writeTheme(path.join(repository, "themes", "default"), {
+      templates: { p: "source" },
+    });
+    await writeTheme(path.join(packageRoot, "themes", "default"), {
+      templates: { p: "outdated copy" },
+    });
+
+    const result = await new ThemeResolver({
+      fsPath: packageRoot,
+    }).resolveTheme("default", { isWorkspaceTrusted: false });
+
+    expect(result.theme?.themePackage.templates.p).toBe("source");
+  });
+
+  it("uses only its own themes when installed", () => {
+    const installed = path.join(extensionRoot, "shm11c3.md-hinagata-0.3.0");
+
+    expect(
+      new ThemeResolver({ fsPath: installed }).getBundledThemeRoots(),
+    ).toEqual([path.join(installed, "themes")]);
+  });
+
   it("loads the repository bundled default theme when injected for local development", async () => {
     const extensionPackageRoot = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
