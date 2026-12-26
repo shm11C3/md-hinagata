@@ -161,6 +161,7 @@ category は常に labels で決める。`Changelog: ...` は category を変更
 `changelog:skip` は、maintainer が確認する release-visible な判断である。
 user-visible behavior change、bug fix、documented feature change、security relevant change には使わない。
 一度付けた `changelog:skip` は、label の自動付与では外れない。不要になったら手動で外し、category label を付ける。
+`feat:` または `fix:` の PR に残っている場合は、label の検証が失敗する。
 
 `Extension Changelog` workflow は `pull_request_target` で動くが、trusted base branch の script だけを実行し、
 fork PR では実行しない。PR branch は `CHANGELOG.md` の書き換え対象として checkout する。

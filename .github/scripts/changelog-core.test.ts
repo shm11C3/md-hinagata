@@ -88,6 +88,19 @@ test("keeps a manual skip label without contradicting categories", () => {
   );
 });
 
+test("does not hide a fix behind an existing skip label", () => {
+  const labels = mergeInferredLabels(
+    [CHANGELOG_SKIP_LABEL],
+    new Set(["type:bug"]),
+    MANAGED_LABELS,
+  );
+
+  assert.throws(
+    () => classifyChangelogPullRequest(createPullRequest({ labels })),
+    /changelog:skip and changelog category/,
+  );
+});
+
 test("replaces outdated managed labels", () => {
   assert.deepEqual(
     mergeInferredLabels(

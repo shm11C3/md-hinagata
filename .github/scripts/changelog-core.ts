@@ -48,10 +48,18 @@ const CATEGORY_LABELS = new Map<string, ChangelogCategory>([
 
 const SKIP_COMPATIBLE_CATEGORY_LABELS = new Set(["area:release"]);
 
+/** Inferred categories that a manually set skip label overrides. */
+const SKIPPABLE_CATEGORY_LABELS = new Set([
+  "type:docs",
+  "type:test",
+  "type:refactor",
+]);
+
 /**
  * Replaces the managed labels with the inferred ones. An existing skip label
- * stays, because a maintainer may have set it by hand, and the category labels
- * that contradict it are left out.
+ * stays, because a maintainer may have set it by hand. Features and fixes keep
+ * their label next to it, so the label check fails instead of leaving them out
+ * of the changelog unnoticed.
  */
 export function mergeInferredLabels(
   currentLabels: readonly string[],
@@ -65,10 +73,7 @@ export function mergeInferredLabels(
   if (currentLabels.includes(CHANGELOG_SKIP_LABEL)) {
     labels.add(CHANGELOG_SKIP_LABEL);
     for (const label of inferredLabels) {
-      if (
-        CATEGORY_LABELS.has(label) &&
-        !SKIP_COMPATIBLE_CATEGORY_LABELS.has(label)
-      ) {
+      if (SKIPPABLE_CATEGORY_LABELS.has(label)) {
         labels.delete(label);
       }
     }
