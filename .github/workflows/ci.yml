@@ -73,6 +73,7 @@ jobs:
               - 'crates/**'
               - 'examples/**'
               - 'schemas/**'
+              - 'themes/**'
               - 'scripts/refresh-commonmark-fixture.mjs'
               - 'Cargo.toml'
               - 'Cargo.lock'

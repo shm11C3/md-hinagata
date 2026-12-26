@@ -52,7 +52,7 @@ export class ThemeValidationService {
         ? []
         : await this.transformService.validateTheme(contents.themePackage);
     return {
-      diagnostics: [
+      diagnostics: uniqueDiagnostics([
         ...diagnostics,
         ...templateDiagnostics.map((diagnostic) => {
           const message = transformDiagnosticToMessage(diagnostic, {
@@ -61,10 +61,20 @@ export class ThemeValidationService {
           });
           return { ...message, file: message.file ?? manifestPath };
         }),
-      ],
+      ]),
       manifestPath,
       source,
       themeId,
     };
   }
+}
+
+/** Several template keys can use the same missing file. */
+function uniqueDiagnostics(
+  diagnostics: readonly DiagnosticMessage[],
+): DiagnosticMessage[] {
+  const byContent = new Map(
+    diagnostics.map((diagnostic) => [JSON.stringify(diagnostic), diagnostic]),
+  );
+  return [...byContent.values()];
 }

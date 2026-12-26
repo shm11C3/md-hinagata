@@ -2390,7 +2390,10 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
           },
         ],
       },
-      problemsPublisher: { showThemeProblems: () => true },
+      problemsPublisher: {
+        getSaveCount: () => 0,
+        showThemeProblems: () => true,
+      },
       themeValidationService: {
         validateTheme: async () => ({
           diagnostics: [],

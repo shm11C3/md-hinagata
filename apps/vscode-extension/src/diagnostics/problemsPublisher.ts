@@ -24,6 +24,7 @@ type ThemeProblems = Pick<ThemeValidation, "diagnostics" | "manifestPath">;
 export class ProblemsPublisher implements vscode.Disposable {
   #currentUri: string | undefined;
   #documentProblems: readonly DiagnosticMessage[] = [];
+  #saveCount = 0;
   #themeProblems = NO_THEME_PROBLEMS;
   readonly #subscription: vscode.Disposable;
 
@@ -45,6 +46,11 @@ export class ProblemsPublisher implements vscode.Disposable {
     }
   }
 
+  /** Changes when a file is saved, which can outdate a running validation. */
+  public getSaveCount(): number {
+    return this.#saveCount;
+  }
+
   /** Returns false when the document is no longer the current one. */
   public showThemeProblems(uri: string, problems: ThemeProblems): boolean {
     if (uri !== this.#currentUri) {
@@ -61,6 +67,7 @@ export class ProblemsPublisher implements vscode.Disposable {
    * and `theme.json` can change every template.
    */
   public handleSavedFile(filePath: string): void {
+    this.#saveCount += 1;
     const { diagnostics, manifestPath } = this.#themeProblems;
     const savedPath = path.normalize(filePath);
     if (

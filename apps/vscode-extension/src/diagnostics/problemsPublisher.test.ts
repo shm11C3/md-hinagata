@@ -164,6 +164,7 @@ describe("ProblemsPublisher", () => {
       expect(files(harness)).toHaveLength(3);
 
       harness.open("file:///docs/other.md");
+      harness.apply([]);
       expect(files(harness)).toEqual([]);
       expect(validate(harness)).toBe(false);
       expect(files(harness)).toEqual([]);

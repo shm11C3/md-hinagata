@@ -39,7 +39,10 @@ export interface CommandDependencies {
     "refreshActiveDocument" | "refreshDocument" | "transformFullDocument"
   >;
   previewPanel: Pick<PreviewPanel, "show">;
-  problemsPublisher: Pick<ProblemsPublisher, "showThemeProblems">;
+  problemsPublisher: Pick<
+    ProblemsPublisher,
+    "getSaveCount" | "showThemeProblems"
+  >;
   themeResolver: Pick<
     ThemeResolver,
     "canSelectTheme" | "getBundledThemeRoots" | "listSelectableThemes"
@@ -271,6 +274,7 @@ export function registerCommandsWithApi(
       );
       return validateTheme({
         documentUri,
+        getSaveCount: () => dependencies.problemsPublisher.getSaveCount(),
         isTrusted: dependencies.workspaceTrustService.isTrusted,
         notifier: vscodeApi.window,
         openProblems: () =>

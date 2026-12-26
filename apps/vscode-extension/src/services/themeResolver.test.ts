@@ -446,6 +446,34 @@ describe("ThemeResolver", () => {
     ]);
   });
 
+  it.each([
+    { name: "" },
+    { id: "other" },
+    { templates: { h1: 1 } },
+    { templates: undefined },
+  ])("does not use a workspace theme with %j", async (invalid) => {
+    await writeTheme(path.join(bundledThemeRoot, "default"), {
+      templates: { h1: "bundled" },
+    });
+    const themeRoot = path.join(workspaceRoot, ".md-hinagata/themes/default");
+    await writeTheme(themeRoot, { templates: { h1: "workspace" } });
+    const manifestPath = path.join(themeRoot, "theme.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    await writeFile(
+      manifestPath,
+      JSON.stringify({ ...manifest, ...invalid }),
+      "utf8",
+    );
+
+    const result = await new ThemeResolver(
+      { fsPath: extensionRoot },
+      { workspaceFolders: [{ uri: { fsPath: workspaceRoot } }] },
+    ).resolveTheme("default", { isWorkspaceTrusted: true });
+
+    expect(result.theme?.source).toBe("bundled");
+    expect(result.diagnostics).toHaveLength(1);
+  });
+
   it("reports missing bundled themes", async () => {
     const resolver = new ThemeResolver({ fsPath: extensionRoot });
 
