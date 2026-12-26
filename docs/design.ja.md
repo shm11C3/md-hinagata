@@ -1920,34 +1920,8 @@ Copy Generated HTML が正しい HTML をコピーする
 
 ## 16. 将来の拡張ポイント
 
-### 16.1 `0.2.0` 候補
-
-- theme validation 強化。
-- VS Code Problems 連携。
-- theme scaffold 作成。
-- user theme paths。
-- full HTML export。
-- Open Generated HTML。
-- CSS output modes（`none`, `separate`, `style-tag`, `inline`）。
-- JSON Schema 補完。
-- sanitize policy 強化。
-
-### 16.2 `0.3.0` 候補
-
-- CLI。
-- CI validation。
-- batch export。
-- `.md-hinagata-theme` package import/export。
-- syntax highlight。
-
-### 16.3 `0.4.0` 以降の候補
-
-- preview 要素クリックから template を開く。
-- template variable inspector。
-- Markdown token inspector。
-- design system preset。
-- newsletter preset。
-- Tauri standalone app。
+版ごとの計画は `README.ja.md` の「ロードマップ」を参照する。
+まだ Issue 化していない項目は `docs/tasks.ja.md` にまとめる。
 
 ---
 

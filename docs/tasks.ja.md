@@ -18,6 +18,11 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 
 | テーマ | Issue |
 |---|---|
+| VS Code Problems 連携 | #202 |
+| theme 全体の検証 (`Validate Current Theme`) | #203 |
+| `theme.json` への JSON Schema の自動適用 | #204 |
+| 不足 template の作成 (`Create Missing Template`) | #205 |
+| `Open Generated HTML` | #206 |
 | code block highlighting | #103, #104, #105, #106, #107 |
 
 ---
@@ -27,7 +32,6 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 ### 2.1 Theme management
 
 - 現在選択中 theme からの複製 (`Duplicate Theme`)。
-- 不足 template の個別作成 (`Create Missing Template`)。
 - 既存 theme の上書き、merge、repair。
 - workspace theme と bundled theme の差分表示。
 - user configured theme paths。
@@ -40,15 +44,12 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 
 ### 2.3 Validation and diagnostics
 
-- `Validate Current Theme` command。
-- extension 側での `theme.json` schema validation。
-- template variable validation と、未使用の required variable の warning。
-- VS Code Problems (`DiagnosticCollection`) 連携。
+- template が使っていない required variable の warning。
 - Missing template、invalid frontmatter、transform error のメッセージ改善。
+- theme ごとの sanitize policy。`sanitize` option は定義だけで、まだ何もしない。
 
 ### 2.4 Output
 
-- `Open Generated HTML` panel。
 - `Export HTML Fragment` command。
 - `Export Full HTML` で使う、theme の任意の document template。
 

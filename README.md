@@ -468,30 +468,32 @@ Current defaults:
 
 ## Roadmap
 
-### 0.2.x
+Released changes are in the [changelog](apps/vscode-extension/CHANGELOG.md).
+The plans below can change.
 
-Stable release hardening and theme authoring improvements.
+### 0.4.x
 
-- Stabilize CSS output modes.
-- Improve theme validation and diagnostics.
-- Improve JSON Schema integration.
-- Improve workspace theme authoring.
-- Improve README, examples, and Marketplace metadata.
+Diagnostics and theme authoring.
 
-### 0.3.x
+- Show diagnostics in the VS Code Problems panel.
+- Check template variables and validate themes with a command.
+- Apply the JSON Schema to `theme.json` automatically.
+- Create missing templates.
+- Open Generated HTML.
 
-Tooling and export.
+### 0.5.x
+
+Use outside VS Code.
 
 - CLI.
 - CI validation.
 - Batch export.
-- Open Generated HTML.
 
 ### Later
 
-- Theme package import/export.
-- `.hinagata-theme` package format.
-- Syntax highlighting.
+- Syntax highlighting in code blocks.
+- Theme package import/export and a package format.
+- User-wide theme directory.
 - Preview element to template jump.
 - Desktop app.
 
