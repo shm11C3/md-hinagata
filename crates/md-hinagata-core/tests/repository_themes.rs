@@ -1,4 +1,5 @@
 use std::{
+    error::Error,
     fs,
     path::{Path, PathBuf},
 };
@@ -18,29 +19,26 @@ fn repository_themes_have_no_problems() {
     assert!(themes.len() >= 5, "themes should be found: {themes:?}");
 
     for root in themes {
-        let theme = read_theme(&root);
+        let theme = read_theme(&root).expect("readable theme");
         assert_eq!(validate_theme(&theme), [], "{}", root.display());
     }
 }
 
-fn read_theme(root: &Path) -> ThemePackage {
-    let read = |path: &str| {
-        fs::read_to_string(root.join(path))
-            .unwrap_or_else(|error| panic!("{}/{path}: {error}", root.display()))
-    };
-    let manifest: ThemeManifest =
-        serde_json::from_str(&read("theme.json")).expect("valid theme.json");
-    ThemePackage {
+fn read_theme(root: &Path) -> Result<ThemePackage, Box<dyn Error>> {
+    let read = |path: &str| fs::read_to_string(root.join(path));
+    let manifest: ThemeManifest = serde_json::from_str(&read("theme.json")?)?;
+    let templates = manifest
+        .templates
+        .iter()
+        .map(|(key, path)| Ok((key.clone(), read(path)?)))
+        .collect::<Result<_, std::io::Error>>()?;
+    Ok(ThemePackage {
         id: manifest.id.clone(),
         name: manifest.name.clone(),
         version: manifest.version.clone(),
         source: None,
-        css: Some(read(&manifest.entry_css)),
-        templates: manifest
-            .templates
-            .iter()
-            .map(|(key, path)| (key.clone(), read(path)))
-            .collect(),
+        css: Some(read(&manifest.entry_css)?),
+        templates,
         manifest: Some(manifest),
-    }
+    })
 }
