@@ -34,7 +34,7 @@
     "entryCss": {
       "type": "string",
       "minLength": 1,
-      "description": "CSS file path relative to the theme directory."
+      "description": "CSS file path relative to the theme directory. Leave it out for a theme without CSS."
     },
     "templates": {
       "description": "Template file paths relative to the theme directory. Use the .hinagata extension; .hbs is accepted for compatibility with existing themes. Most elements without a template use built-in HTML.",

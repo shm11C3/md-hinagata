@@ -128,6 +128,49 @@ describe("ThemeEditorViewProvider", () => {
     provider.dispose();
   });
 
+  it.each(["style-tag", "inline", "separate", "none"] as const)(
+    "shows that a theme has no CSS with cssMode %s",
+    (resolvedCssMode) => {
+      const documentStateService = new DocumentStateService();
+      const view = {
+        webview: { cspSource: "vscode-resource:", html: "", options: {} },
+      } as vscode.WebviewView;
+      new ThemeEditorViewProvider(
+        documentStateService,
+        new DiagnosticsService(),
+        new WorkspaceTrustService(() => true),
+      ).resolveWebviewView(view);
+      documentStateService.setActiveDocument({
+        languageId: "markdown",
+        markdown: "Text",
+        uri: "file:///article.md",
+      });
+
+      documentStateService.applyTransformResult(
+        {
+          diagnostics: [],
+          html: "<p>Text</p>",
+          resolvedCssMode,
+          resolvedLineBreakMode: "markdown",
+          resolvedThemeId: "plain",
+        },
+        {
+          themeFiles: [
+            {
+              kind: "manifest",
+              label: "theme.json",
+              path: "/themes/plain/theme.json",
+            },
+          ],
+        },
+      );
+
+      expect(view.webview.html).toContain(
+        "<dt>Generated HTML</dt><dd>fragment without theme CSS</dd>",
+      );
+    },
+  );
+
   it("renders warning diagnostics when severity is not provided", () => {
     const documentStateService = new DocumentStateService();
     const diagnosticsService = new DiagnosticsService();

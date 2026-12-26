@@ -19,7 +19,8 @@ pub struct ThemeManifest {
     pub id: String,
     pub name: String,
     pub version: String,
-    pub entry_css: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entry_css: Option<String>,
     pub templates: BTreeMap<String, String>,
 }
 

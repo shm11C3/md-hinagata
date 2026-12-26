@@ -21,6 +21,7 @@ fn repository_themes_have_no_problems() {
     for root in themes {
         let theme = read_theme(&root).expect("readable theme");
         assert_eq!(validate_theme(&theme), [], "{}", root.display());
+        assert!(theme.css.is_some(), "{} has CSS", root.display());
     }
 }
 
@@ -37,7 +38,7 @@ fn read_theme(root: &Path) -> Result<ThemePackage, Box<dyn Error>> {
         name: manifest.name.clone(),
         version: manifest.version.clone(),
         source: None,
-        css: Some(read(&manifest.entry_css)?),
+        css: manifest.entry_css.as_deref().map(read).transpose()?,
         templates,
         manifest: Some(manifest),
     })

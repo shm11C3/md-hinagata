@@ -355,7 +355,7 @@ fn template_render_errors_name_the_template_file_of_the_manifest() {
             id: theme.id.clone(),
             name: theme.name.clone(),
             version: theme.version.clone(),
-            entry_css: "styles.css".to_owned(),
+            entry_css: Some("styles.css".to_owned()),
             templates: BTreeMap::from([(key.to_owned(), file.clone())]),
         });
         let request = TransformRequest {
@@ -590,14 +590,17 @@ fn example_workspace_theme(theme_id: &str) -> ThemePackage {
             )
         })
         .collect();
-    let css = read_repo_file(format!("{theme_root}/{}", manifest.entry_css));
+    let css = manifest
+        .entry_css
+        .as_ref()
+        .map(|path| read_repo_file(format!("{theme_root}/{path}")));
 
     ThemePackage {
         id: manifest.id.clone(),
         name: manifest.name.clone(),
         version: manifest.version.clone(),
         source: Some(ThemeSource::Workspace),
-        css: Some(css),
+        css,
         templates,
         manifest: Some(manifest),
     }

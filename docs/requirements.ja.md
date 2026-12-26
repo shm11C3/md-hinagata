@@ -397,7 +397,7 @@ YAML が壊れている場合は、自動更新しない。warning を表示し�
 | `id` | string | yes | Theme ID。directory name と一致する必要がある。 |
 | `name` | string | yes | 表示名。 |
 | `version` | string | yes | Theme version。 |
-| `entryCss` | string | no | 生成 HTML と Preview に適用する CSS path。`0.1.0` では `<style>` tag として生成 HTML に含める。 |
+| `entryCss` | string | no | 生成 HTML と Preview に適用する CSS path。`0.1.0` では `<style>` tag として生成 HTML に含める。省略した theme は CSS を持たず（`0.4.0` 以降）、`style-tag` では document root も付けない。 |
 | `templates` | object | yes | Markdown 要素と template path の対応。 |
 
 ### 6.4 Template file
