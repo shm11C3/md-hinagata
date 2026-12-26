@@ -1,13 +1,12 @@
-import {
-  type CurrentThemeFilesState,
-  isCurrentThemeFile,
-} from "../services/themeFileRefreshService.js";
+import { belongsToCurrentDocument } from "../services/activeEditorState.js";
+import type { CurrentThemeFilesState } from "../services/themeFileRefreshService.js";
 
 export interface TextDocumentLike {
   getText(): string;
   languageId: string;
   uri: {
     fsPath?: string;
+    scheme?: string;
     toString(): string;
   };
 }
@@ -92,8 +91,8 @@ export function getVisibleMarkdownDocument<
 }
 
 /**
- * The visible Markdown document, unless a theme file of the current document is
- * focused. Then Preview still shows the current document, so commands use it.
+ * The visible Markdown document, unless a theme file or the generated HTML of
+ * the current document is focused. Then Preview still shows the current document, so commands use it.
  */
 function getUnfocusedMarkdownDocument<TDocument extends TextDocumentLike>(
   window: Pick<
@@ -102,9 +101,11 @@ function getUnfocusedMarkdownDocument<TDocument extends TextDocumentLike>(
   >,
   stateService: CurrentMarkdownStateService,
 ): TDocument | undefined {
-  const focusedPath = window.activeTextEditor?.document.uri.fsPath;
-  return focusedPath !== undefined &&
-    isCurrentThemeFile(stateService.getState(), focusedPath)
+  const focusedUri = window.activeTextEditor?.document.uri;
+  const state = stateService.getState();
+  return focusedUri !== undefined &&
+    state.status === "active" &&
+    belongsToCurrentDocument(state, focusedUri)
     ? undefined
     : getVisibleMarkdownDocument(window);
 }

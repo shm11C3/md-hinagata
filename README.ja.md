@@ -434,12 +434,6 @@ md-hinagataはMarkdown、HTML、CSS、およびテンプレートを扱うため
 リリース済みの変更は[変更履歴](apps/vscode-extension/CHANGELOG.md)を参照してください。
 以下の計画は変わることがあります。
 
-### 0.4.x
-
-診断とテーマ作成。
-
-- 生成されたHTMLを開く。
-
 ### 0.5.x
 
 VS Codeの外での利用。

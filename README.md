@@ -245,6 +245,7 @@ Supported interpolation examples:
 - Preview updates when Markdown changes.
 - Preview updates when theme files are saved.
 - Copy Generated HTML command.
+- Open Generated HTML command.
 - Export Full HTML command.
 - Diagnostics in the Theme Manager and the VS Code Problems panel. Selecting a template error opens the template at the failing insertion.
 - Validate Current Theme command, which checks every template of a theme.
@@ -472,12 +473,6 @@ Current defaults:
 
 Released changes are in the [changelog](apps/vscode-extension/CHANGELOG.md).
 The plans below can change.
-
-### 0.4.x
-
-Diagnostics and theme authoring.
-
-- Open Generated HTML.
 
 ### 0.5.x
 

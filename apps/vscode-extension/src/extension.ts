@@ -27,6 +27,11 @@ import {
 import { WorkspaceTrustService } from "./services/workspaceTrustService.js";
 import { debounce } from "./utils/debounce.js";
 import {
+  GENERATED_HTML_SCHEME,
+  GENERATED_HTML_URI,
+  GeneratedHtmlView,
+} from "./views/generatedHtmlView.js";
+import {
   THEME_MANAGER_VIEW_ID,
   ThemeEditorViewProvider,
 } from "./views/themeEditorViewProvider.js";
@@ -95,6 +100,11 @@ export function activate(context: vscode.ExtensionContext): void {
     diagnosticsService,
     workspaceTrustService,
   );
+
+  const generatedHtmlChange = new vscode.EventEmitter<vscode.Uri>();
+  const generatedHtmlView = new GeneratedHtmlView(documentStateService, () => {
+    generatedHtmlChange.fire(vscode.Uri.parse(GENERATED_HTML_URI));
+  });
 
   const problemsCollection =
     vscode.languages.createDiagnosticCollection("md-hinagata");
@@ -178,6 +188,16 @@ export function activate(context: vscode.ExtensionContext): void {
       THEME_MANAGER_VIEW_ID,
       themeEditorViewProvider,
     ),
+    vscode.workspace.registerTextDocumentContentProvider(
+      GENERATED_HTML_SCHEME,
+      {
+        onDidChange: generatedHtmlChange.event,
+        provideTextDocumentContent: () =>
+          generatedHtmlView.provideTextDocumentContent(),
+      },
+    ),
+    generatedHtmlChange,
+    generatedHtmlView,
     problemsPublisher,
     problemsCollection,
     documentStateService,

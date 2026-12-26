@@ -13,6 +13,7 @@ const COMMAND_IDS = [
   "md-hinagata.exportFullHtml",
   "md-hinagata.validateTheme",
   "md-hinagata.createMissingTemplate",
+  "md-hinagata.openGeneratedHtml",
 ] as const;
 
 const PREVIEW_PANEL_TITLE = "md-hinagata Preview";
@@ -35,6 +36,7 @@ export async function run(): Promise<void> {
   await assertThemeIsValidated();
   await assertThemeSchemaIsApplied();
   await assertMissingTemplatesAreCreated();
+  await assertGeneratedHtmlIsShown();
   await assertTemplateLanguageHighlightsInterpolation();
   await assertDiagramImagesAreExported();
   await assertFullHtmlIsExported();
@@ -708,6 +710,68 @@ async function assertMissingTemplatesAreCreated(): Promise<void> {
     vscode.window.activeTextEditor?.document.uri.fsPath,
     vscode.Uri.joinPath(themeUri, "templates/hr.hinagata").fsPath,
   );
+}
+
+async function assertGeneratedHtmlIsShown(): Promise<void> {
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(workspaceFolder, "E2E test workspace should be open.");
+  await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  const documentUri = vscode.Uri.joinPath(
+    workspaceFolder.uri,
+    "e2e-generated-html.md",
+  );
+  const createMarkdown = (cssMode: string) =>
+    `---\nhinagata:\n  theme: basic\n  cssMode: ${cssMode}\n---\n\n# Mode ${cssMode}\n`;
+  await writeFile(documentUri.fsPath, createMarkdown("style-tag"), "utf8");
+  const markdown = await showMarkdownDocument(documentUri);
+
+  assert.equal(
+    await vscode.commands.executeCommand("md-hinagata.openGeneratedHtml"),
+    true,
+  );
+  const getView = () =>
+    vscode.window.visibleTextEditors.find(
+      ({ document }) => document.uri.scheme === "md-hinagata-html",
+    );
+  assert.equal(getView()?.document.languageId, "html");
+
+  for (const cssMode of ["style-tag", "inline", "separate", "none"]) {
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(
+      documentUri,
+      new vscode.Range(0, 0, markdown.lineCount, 0),
+      createMarkdown(cssMode),
+    );
+    await vscode.workspace.applyEdit(edit);
+    // The view has to follow the edit before a command refreshes the document.
+    const deadline = Date.now() + 5_000;
+    while (
+      getView()?.document.getText().includes(`Mode ${cssMode}<`) !== true &&
+      Date.now() < deadline
+    ) {
+      await delay(25);
+    }
+    const shownHtml = getView()?.document.getText();
+    assert.equal(
+      vscode.window.activeTextEditor?.document.uri.toString(),
+      documentUri.toString(),
+    );
+    await vscode.commands.executeCommand("md-hinagata.copyGeneratedHtml");
+    assert.equal(shownHtml, await vscode.env.clipboard.readText());
+    assert.ok(shownHtml?.includes(`Mode ${cssMode}<`));
+  }
+
+  // Focusing the view keeps its content, and closing it does not ask to save.
+  const view = getView();
+  assert.ok(view);
+  const html = view.document.getText();
+  await vscode.window.showTextDocument(view.document, view.viewColumn);
+  await delay(300);
+  assert.equal(vscode.window.activeTextEditor?.document, view.document);
+  assert.equal(view.document.getText(), html);
+  assert.equal(view.document.isDirty, false);
+  await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+  assert.equal(getView(), undefined);
 }
 
 async function replaceAndSave(uri: vscode.Uri, text: string): Promise<void> {

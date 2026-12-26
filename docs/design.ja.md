@@ -361,12 +361,12 @@ md-hinagata.exportFullHtml
 ```txt
 md-hinagata.validateTheme
 md-hinagata.createMissingTemplate
+md-hinagata.openGeneratedHtml
 ```
 
 将来候補。
 
 ```txt
-md-hinagata.openGeneratedHtml
 md-hinagata.openCurrentTheme
 md-hinagata.duplicateTheme
 ```
@@ -1621,6 +1621,7 @@ Copy Generated HTML では、最後に変換した HTML を使う。
 TransformResponse.html
   -> DocumentState.generatedHtml
   -> PreviewPanel
+  -> GeneratedHtmlView
   -> clipboard
 ```
 
@@ -1628,6 +1629,9 @@ Theme CSS は Rust core が `TransformResponse.html` 内の `<style>` tag とし
 Preview と Copy Generated HTML は同じ `DocumentState.generatedHtml` を使い、Preview-only styling context を持たない。
 Preview は active generated HTML に含まれる `<style>` tag と `style` 属性を CSP で許可し、Copy Generated HTML と同じ自己完結 fragment の見た目を確認できるようにする。
 `cssMode: inline` も同じ flow を使い、Copy command 専用の後処理ではなく `TransformResponse.html` の生成形式として扱う。
+
+`Open Generated HTML` は `TextDocumentContentProvider` による仮想 document を1つだけ使う。
+この editor に focus しても、現在の Markdown document は変わらない。
 
 現在の状態が stale の場合は、copy 前に再変換する。
 

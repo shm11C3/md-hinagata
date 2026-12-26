@@ -503,6 +503,7 @@ Markdown 本文の編集は VS Code 標準エディタに任せる。独自 Mark
 |---|---|
 | `md-hinagata: Open Preview` | 現在の Markdown の Themed Preview を開く。 |
 | `md-hinagata: Copy Generated HTML` | 現在の生成 HTML fragment をコピーする。 |
+| `md-hinagata: Open Generated HTML` | 現在の生成 HTML fragment を読み取り専用の editor に表示する。 |
 | `md-hinagata: Export Diagram Images` | `hinagata.diagrams: image` の文書の図をすべて画像に書き出し、使われなくなった画像を削除する。 |
 | `md-hinagata: Export Full HTML` | 現在の Markdown を完全な HTML page として保存する。 |
 | `md-hinagata: Select Theme` | 現在の Markdown の `hinagata.theme` を更新する。 |
@@ -595,7 +596,8 @@ inline declaration の衝突は specificity、同一 specificity の後勝ち、
 完全な HTML page は Rust core が組み立て、extension は保存先の確認と書き込みだけを行う。page は 1 file で完結させるため、`cssMode: separate` の CSS も `<head>` に入れる。
 document template は必須にしない。untrusted workspace では書き出さない。
 
-`0.2.0` 以降で `Open Generated HTML` panel を追加する。
+`0.4.0` で `Open Generated HTML` command を追加する。`Copy Generated HTML` と同じ HTML を、Markdown editor の横の読み取り専用 editor に表示する。
+現在の Markdown と theme の変更に追従し、focus は移さない。untrusted workspace でも使える。
 
 ---
 

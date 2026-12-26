@@ -5,6 +5,7 @@ export const COMMAND_IDS = {
   exportDiagramImages: "md-hinagata.exportDiagramImages",
   exportFullHtml: "md-hinagata.exportFullHtml",
   openThemeFile: "md-hinagata.openThemeFile",
+  openGeneratedHtml: "md-hinagata.openGeneratedHtml",
   openPreview: "md-hinagata.openPreview",
   selectTheme: "md-hinagata.selectTheme",
   validateTheme: "md-hinagata.validateTheme",

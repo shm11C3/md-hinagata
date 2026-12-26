@@ -17,6 +17,7 @@ import {
   DocumentStateService,
 } from "../services/documentStateService.js";
 import { WorkspaceTrustService } from "../services/workspaceTrustService.js";
+import { GENERATED_HTML_URI } from "../views/generatedHtmlView.js";
 import {
   getActiveMarkdownDocument,
   getCurrentMarkdownDocumentUri,
@@ -87,6 +88,7 @@ describe("extension commands", () => {
       exportDiagramImages: "md-hinagata.exportDiagramImages",
       exportFullHtml: "md-hinagata.exportFullHtml",
       openThemeFile: "md-hinagata.openThemeFile",
+      openGeneratedHtml: "md-hinagata.openGeneratedHtml",
       openPreview: "md-hinagata.openPreview",
       selectTheme: "md-hinagata.selectTheme",
       validateTheme: "md-hinagata.validateTheme",
@@ -116,6 +118,48 @@ describe("extension commands", () => {
       "info:Bundled theme 'default' has no problems.",
     ]);
     expect(dependencies.refreshSnapshots).toHaveLength(1);
+  });
+
+  it("registered Open Generated HTML shows one view without taking focus", async () => {
+    const markdown = createMutableDocument(
+      "file:///docs/article.md",
+      "markdown",
+      "# Title",
+    );
+    const other = createMutableDocument("file:///b.md", "markdown", "# B");
+    const view = createMutableDocument(GENERATED_HTML_URI, "html", "");
+    const runtime = createRegisteredCommandRuntime([markdown, view]);
+    const dependencies = createCommandDependencies(new DocumentStateService());
+    registerCommandsWithApi(
+      runtime.vscode,
+      runtime.context,
+      dependencies.value,
+    );
+
+    await runtime.execute(COMMAND_IDS.openGeneratedHtml);
+    expect(runtime.messages).toEqual([`info:${MARKDOWN_REQUIRED_MESSAGE}`]);
+
+    runtime.setActiveDocument(markdown);
+    expect(await runtime.execute(COMMAND_IDS.openGeneratedHtml)).toBe(true);
+    // The focused view keeps the current document, whatever else is visible.
+    runtime.setActiveDocument(view);
+    runtime.setVisibleDocuments([other, view]);
+    await runtime.execute(COMMAND_IDS.openGeneratedHtml);
+
+    expect(dependencies.refreshSnapshots.map(({ uri }) => uri)).toEqual([
+      "file:///docs/article.md",
+      "file:///docs/article.md",
+    ]);
+    expect(runtime.shownDocuments).toEqual([
+      {
+        options: { preserveFocus: true, preview: false, viewColumn: -2 },
+        uri: GENERATED_HTML_URI,
+      },
+      {
+        options: { preserveFocus: true, preview: false, viewColumn: 3 },
+        uri: GENERATED_HTML_URI,
+      },
+    ]);
   });
 
   it("registered Export Full HTML writes the page to the chosen file", async () => {
@@ -2131,6 +2175,7 @@ function createUri(filePath: string) {
 
 interface MutableUri {
   fsPath: string;
+  scheme: string;
   toString(): string;
 }
 
@@ -2172,6 +2217,7 @@ function createMutableUri(uri: string): MutableUri {
   const fileScheme = "file://";
   return {
     fsPath: uri.startsWith(fileScheme) ? uri.slice(fileScheme.length) : uri,
+    scheme: uri.slice(0, uri.indexOf(":")),
     toString: () => uri,
   };
 }
@@ -2184,6 +2230,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
   const clipboardWrites: string[] = [];
   const messages: string[] = [];
   const openedUris: string[] = [];
+  const shownDocuments: { options: unknown; uri: string }[] = [];
   const saveDialog = { isCancelled: false };
   const saveDialogDefaults: (string | undefined)[] = [];
   const writtenFiles: { content: string; uri: string }[] = [];
@@ -2204,7 +2251,9 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
         ? undefined
         : createMutableUri("file:///docs/chosen.html");
     },
-    showTextDocument: async () => undefined,
+    showTextDocument: async (document: MutableDocument, options: unknown) => {
+      shownDocuments.push({ options, uri: document.uri.toString() });
+    },
     showWarningMessage: (message: string) => {
       messages.push(`warning:${message}`);
     },
@@ -2246,6 +2295,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
       },
     },
     Range: TestRange,
+    ViewColumn: { Beside: -2 },
     Uri: {
       file: (filePath: string) => createMutableUri(`file://${filePath}`),
       parse: (uri: string) => createMutableUri(uri),
@@ -2300,6 +2350,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     },
     messages,
     openedUris,
+    shownDocuments,
     saveDialog,
     saveDialogDefaults,
     writtenFiles,
@@ -2310,6 +2361,7 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     setVisibleDocuments: (visibleDocuments: readonly MutableDocument[]) => {
       windowApi.visibleTextEditors = visibleDocuments.map((document) => ({
         document,
+        viewColumn: 3,
       }));
     },
     vscode,
