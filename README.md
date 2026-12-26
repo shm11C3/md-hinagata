@@ -246,7 +246,7 @@ Supported interpolation examples:
 - Preview updates when theme files are saved.
 - Copy Generated HTML command.
 - Export Full HTML command.
-- Basic diagnostics for unknown themes and missing templates.
+- Diagnostics in the Theme Manager and the VS Code Problems panel. Selecting a template error opens the template at the failing insertion.
 - CSS output modes through `hinagata.cssMode`.
 - Paragraph line break modes through `hinagata.lineBreakMode`.
 
@@ -475,7 +475,6 @@ The plans below can change.
 
 Diagnostics and theme authoring.
 
-- Show diagnostics in the VS Code Problems panel.
 - Check template variables and validate themes with a command.
 - Apply the JSON Schema to `theme.json` automatically.
 - Create missing templates.

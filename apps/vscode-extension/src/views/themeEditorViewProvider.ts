@@ -1,9 +1,10 @@
 import type * as vscode from "vscode";
 
 import { COMMAND_IDS } from "../commands/commandIds.js";
-import type {
-  DiagnosticMessage,
-  DiagnosticsService,
+import {
+  type DiagnosticMessage,
+  type DiagnosticsService,
+  formatDiagnostic,
 } from "../services/diagnosticsService.js";
 import type {
   DocumentState,
@@ -294,7 +295,7 @@ function renderDiagnostic(diagnostic: DiagnosticMessage): string {
     `<span>${escapeHtml(formatSeverity(severity))}</span>`,
     `<span>${escapeHtml(diagnostic.source)}</span>`,
     "</div>",
-    `<p>${escapeHtml(diagnostic.message)}</p>`,
+    `<p>${escapeHtml(formatDiagnostic(diagnostic))}</p>`,
     "</li>",
   ].join("");
 }

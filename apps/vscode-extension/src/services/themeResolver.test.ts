@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -190,11 +190,32 @@ describe("ThemeResolver", () => {
     });
     expect(result.diagnostics).toEqual([
       {
+        file: path.join(themeRoot, "theme.json"),
         message:
           "Bundled theme 'default' is missing template 'templates/p.hinagata'.",
         source: "theme",
       },
     ]);
+  });
+
+  it("reads theme files without a byte order mark", async () => {
+    const themeRoot = path.join(bundledThemeRoot, "default");
+    await writeTheme(themeRoot, { templates: { h1: "<h1>{{text}}</h1>" } });
+    for (const file of ["theme.json", "templates/h1.hinagata"]) {
+      const filePath = path.join(themeRoot, file);
+      await writeFile(
+        filePath,
+        `\uFEFF${await readFile(filePath, "utf8")}`,
+        "utf8",
+      );
+    }
+
+    const result = await new ThemeResolver({
+      fsPath: extensionRoot,
+    }).resolveTheme("default", { isWorkspaceTrusted: false });
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.theme?.themePackage.templates.h1).toBe("<h1>{{text}}</h1>");
   });
 
   it("reports invalid bundled theme manifests", async () => {
@@ -210,6 +231,7 @@ describe("ThemeResolver", () => {
     expect(result.theme).toBeUndefined();
     expect(result.diagnostics).toEqual([
       {
+        file: path.join(themeRoot, "theme.json"),
         message: expect.stringContaining("Invalid theme manifest"),
         source: "theme",
       },
@@ -417,6 +439,7 @@ describe("ThemeResolver", () => {
     expect(result.theme?.source).toBe("bundled");
     expect(result.diagnostics).toEqual([
       {
+        file: path.join(workspaceThemeRoot, "theme.json"),
         message: expect.stringContaining("Invalid theme manifest"),
         source: "theme",
       },

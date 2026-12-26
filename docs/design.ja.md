@@ -650,9 +650,7 @@ services/
 
 - Rust core から返された diagnostics を受け取る。
 - Theme Manager に表示する。
-- 必要に応じて VS Code Problems に表示する。
-
-`0.1.0` では Theme Manager 表示を優先し、Problems 連携は軽めでよい。
+- VS Code Problems への表示は `diagnostics/problemsPublisher.ts` が担当する。
 
 ---
 
@@ -1772,7 +1770,10 @@ Theme Manager View
 Preview Panel の diagnostics area
 ```
 
-将来、VS Code Problems 連携を強化する。
+`0.4.0` 以降では VS Code Problems にも表示する。`template-render-error` の `file` は、
+Rust core が theme manifest に書かれた template path（theme directory からの相対 path）を設定し、
+extension が解決済みの theme file と照合する。一致しない場合は Markdown document に表示する。
+`range` は1始まり、終端を含まない、UTF-16 単位の列である。
 
 ---
 

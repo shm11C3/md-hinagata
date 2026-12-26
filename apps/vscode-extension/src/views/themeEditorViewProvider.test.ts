@@ -89,7 +89,8 @@ describe("ThemeEditorViewProvider", () => {
 
     expect(diagnosticsService.getDiagnostics()).toEqual([
       {
-        message: "template-render: Template p is missing.",
+        code: "template-render",
+        message: "Template p is missing.",
         severity: "error",
         source: "transform",
       },

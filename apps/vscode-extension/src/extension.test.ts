@@ -101,6 +101,41 @@ describe("extension activation", () => {
     expect(String(scope)).toBe("file:///article.md");
   });
 
+  it("shows problems only while the document is open as Markdown", async () => {
+    const createDocument = (languageId: string) => ({
+      getText: () => "# Title",
+      languageId,
+      uri: vscode.Uri.file("/article.md"),
+    });
+    const show = (languageId: string) => {
+      const document = createDocument(languageId);
+      vscodeMock.state.textDocuments = [document];
+      vscodeMock.state.activeTextEditor = { document };
+      return document;
+    };
+    const { problems } = vscodeMock.state;
+
+    // The mocked extension has no WASM module, so the transform has an error.
+    const markdown = show("markdown");
+    activate(createContext() as never);
+    await vi.waitFor(() => expect(problems.size).toBe(1));
+
+    // VS Code reports a language change as closing and opening the document.
+    const plaintext = show("plaintext");
+    vscodeMock.state.onDidCloseTextDocument.fire(markdown);
+    expect(problems.size).toBe(0);
+    vscodeMock.state.onDidOpenTextDocument.fire(plaintext);
+
+    show("markdown");
+    vscodeMock.state.onDidCloseTextDocument.fire(plaintext);
+    vscodeMock.state.onDidOpenTextDocument.fire(markdown);
+    await vi.waitFor(() => expect(problems.size).toBe(1));
+
+    vscodeMock.state.textDocuments = [];
+    vscodeMock.state.onDidCloseTextDocument.fire(markdown);
+    expect(problems.size).toBe(0);
+  });
+
   it("deactivate is a no-op", () => {
     expect(deactivate()).toBeUndefined();
   });

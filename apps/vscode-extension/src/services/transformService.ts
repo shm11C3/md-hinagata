@@ -91,6 +91,8 @@ export interface TransformDiagnostic {
   code?: string;
   message: string;
   source?: DiagnosticSource;
+  /** Set for template errors: the template path in the theme directory. */
+  file?: string;
   /** Set for template errors: the position in the template file. */
   range?: DiagnosticRange;
 }

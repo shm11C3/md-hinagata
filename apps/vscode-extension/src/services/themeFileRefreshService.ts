@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import type { DiagnosticMessage } from "./diagnosticsService.js";
 import type { DocumentStateService } from "./documentStateService.js";
 
 export interface ThemeFileDocumentSnapshot {
@@ -22,15 +23,7 @@ export class ThemeFileRefreshService {
     document: ThemeFileDocumentSnapshot,
   ): boolean {
     const state = this.documentStateService.getState();
-    if (state.status !== "active") {
-      return false;
-    }
-
-    const savedFilePath = normalizeFilePath(document.uri.fsPath);
-    const isCurrentThemeFile = state.currentThemeFiles.some(
-      (file) => normalizeFilePath(file.path) === savedFilePath,
-    );
-    if (!isCurrentThemeFile) {
+    if (!isCurrentThemeFile(state, document.uri.fsPath)) {
       return false;
     }
 
@@ -46,6 +39,41 @@ export class ThemeFileRefreshService {
     }
     return true;
   }
+}
+
+export interface CurrentThemeFilesState {
+  currentThemeFiles?: readonly { path: string }[];
+  diagnostics?: readonly Pick<DiagnosticMessage, "file" | "source">[];
+  status: "active" | "inactive";
+}
+
+/**
+ * Whether the file belongs to the theme of the current Markdown document. A
+ * theme with a problem may have no resolved files, or lack the file that is
+ * being created, so every file in its directory counts.
+ */
+export function isCurrentThemeFile(
+  state: CurrentThemeFilesState,
+  filePath: string,
+): boolean {
+  if (state.status !== "active") {
+    return false;
+  }
+
+  const normalizedPath = normalizeFilePath(filePath);
+  return (
+    state.currentThemeFiles?.some(
+      (file) => normalizeFilePath(file.path) === normalizedPath,
+    ) === true ||
+    state.diagnostics?.some(
+      ({ file, source }) =>
+        source === "theme" &&
+        file !== undefined &&
+        normalizedPath.startsWith(
+          `${normalizeFilePath(path.dirname(file))}${path.sep}`,
+        ),
+    ) === true
+  );
 }
 
 function normalizeFilePath(filePath: string): string {

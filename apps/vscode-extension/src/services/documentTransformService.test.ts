@@ -147,11 +147,16 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
   it("deduplicates diagnostics across resolved themes", async () => {
     const state = activeState("# Title");
     const shared: Diagnostic = { source: "theme", message: "duplicate" };
+    const inFile = (file: string) => ({ ...shared, file, message: "in file" });
     const harness = createHarness({
       states: [state, state, state],
       resolutions: {
-        default: resolution("default", [shared]),
-        basic: resolution("basic", [shared, { source: "css", message: "x" }]),
+        default: resolution("default", [shared, inFile("/default")]),
+        basic: resolution("basic", [
+          shared,
+          inFile("/basic"),
+          { source: "css", message: "x" },
+        ]),
       },
       transformResults: [
         { resolvedThemeId: "default", frontmatter: { theme: "basic" } },
@@ -163,7 +168,8 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
 
     const [, meta] = harness.applyTransformResult.mock.calls[0];
     const diagnostics = meta.diagnostics as Diagnostic[];
-    expect(diagnostics).toHaveLength(2);
+    // The same message in another file is another problem.
+    expect(diagnostics).toHaveLength(4);
     expect(
       diagnostics.filter((entry) => entry.message === "duplicate"),
     ).toHaveLength(1);
@@ -293,7 +299,8 @@ describe("DocumentTransformService.transformFullDocument", () => {
         resolve: async () => ({
           diagnostics: [
             {
-              message: "mermaid-render-failed: Diagram 2 failed.",
+              code: "mermaid-render-failed",
+              message: "Diagram 2 failed.",
               severity: "warning",
               source: "extension",
             },

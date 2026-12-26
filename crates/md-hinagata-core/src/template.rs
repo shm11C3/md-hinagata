@@ -104,11 +104,19 @@ where
         return fallback_html;
     };
 
-    render_template_source(template, template_key, context, fallback_html, diagnostics)
+    render_template_source(
+        theme,
+        template,
+        template_key,
+        context,
+        fallback_html,
+        diagnostics,
+    )
 }
 
 /// Renders `template`, which the caller took from the theme under `template_key`.
 pub fn render_template_source<T>(
+    theme: &ThemePackage,
     template: &str,
     template_key: &str,
     context: &T,
@@ -122,6 +130,7 @@ where
         Ok(context) => context,
         Err(_) => {
             diagnostics.push(render_error(
+                theme,
                 template_key,
                 "context could not be serialized",
             ));
@@ -133,7 +142,7 @@ where
         Ok(html) => html,
         Err(error) => {
             diagnostics.push(
-                render_error(template_key, error.reason)
+                render_error(theme, template_key, error.reason)
                     .with_range(diagnostic_range(template, error.span)),
             );
             fallback_html
@@ -141,12 +150,17 @@ where
     }
 }
 
-fn render_error(template_key: &str, reason: impl fmt::Display) -> Diagnostic {
+fn render_error(theme: &ThemePackage, template_key: &str, reason: impl fmt::Display) -> Diagnostic {
+    let file = theme
+        .manifest
+        .as_ref()
+        .and_then(|manifest| manifest.templates.get(template_key));
     Diagnostic::error(
         TEMPLATE_RENDER_ERROR,
         format!("Failed to render template '{template_key}': {reason}"),
     )
     .with_source(DiagnosticSource::Template)
+    .with_file(file.cloned())
 }
 
 fn diagnostic_range(template: &str, span: Range<usize>) -> DiagnosticRange {
