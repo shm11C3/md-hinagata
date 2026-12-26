@@ -121,4 +121,46 @@ describe("active editor state", () => {
     });
     expect(documentStateService.getState().uri).toBe(template.uri.toString());
   });
+
+  it("keeps the document while a theme with a problem is fixed", () => {
+    const documentStateService = new DocumentStateService();
+    const focus = (filePath: string) =>
+      updateActiveEditorState(documentStateService, {
+        document: {
+          getText: () => "",
+          languageId: "plaintext",
+          uri: { fsPath: filePath, toString: () => `file://${filePath}` },
+        },
+      });
+    documentStateService.setActiveDocument({
+      languageId: "markdown",
+      markdown: "# Title",
+      uri: "file:///article.md",
+    });
+    documentStateService.applyTransformResult(
+      {
+        diagnostics: [],
+        html: "<h1>Title</h1>",
+        resolvedCssMode: "style-tag",
+        resolvedLineBreakMode: "markdown",
+        resolvedThemeId: "default",
+      },
+      {
+        diagnostics: [
+          {
+            file: "/themes/custom/theme.json",
+            message: "Invalid manifest.",
+            source: "theme",
+          },
+        ],
+      },
+    );
+
+    focus("/themes/custom/theme.json");
+    focus("/themes/custom/templates/missing.hinagata");
+    expect(documentStateService.getState().status).toBe("active");
+
+    focus("/themes/custom-2/theme.json");
+    expect(documentStateService.getState().status).toBe("inactive");
+  });
 });

@@ -94,7 +94,7 @@ Handlebars constructs such as `{{#if}}`, `{{#each}}`, helpers, partials, comment
 
 If a template contains any invalid token, md-hinagata does not replace only that token with an empty string or escaped text. It renders the whole target element with the built-in fallback renderer.
 
-Render errors are returned as `template-render-error` diagnostics.
+Render errors are returned as `template-render-error` diagnostics. VS Code shows them in the Problems panel at the failing insertion in the template file.
 
 Diagnostic messages include only:
 

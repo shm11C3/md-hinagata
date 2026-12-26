@@ -86,7 +86,7 @@ describe("exportDiagramImages", () => {
 
   it("keeps old images when a diagram fails", async () => {
     const harness = createHarness({ format: "png", pending: [] }, [
-      "mermaid-render-failed: Diagram 1 could not be rendered.",
+      "Diagram 1 could not be rendered.",
     ]);
 
     expect(await harness.run()).toBe(false);
@@ -141,6 +141,7 @@ function createHarness(
       },
       {
         diagnostics: warnings.map((message) => ({
+          code: "mermaid-render-failed",
           message,
           source: "extension",
         })),

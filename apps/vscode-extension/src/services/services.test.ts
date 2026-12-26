@@ -1,3 +1,4 @@
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { DiagnosticMessage } from "./diagnosticsService.js";
@@ -201,6 +202,13 @@ describe("extension services", () => {
             severity: "warning",
             source: "template",
           },
+          ...["templates/h1.hinagata", "../secret.txt"].map((file) => ({
+            code: "template-render-error",
+            file,
+            message: "Failed to render template.",
+            range: { endColumn: 9, endLine: 2, startColumn: 3, startLine: 2 },
+            severity: "error" as const,
+          })),
         ],
         frontmatter: {
           output: "fragment",
@@ -217,10 +225,11 @@ describe("extension services", () => {
           {
             kind: "template",
             label: "h1.hinagata",
-            path: "/theme/templates/h1.hinagata",
+            path: path.resolve("/theme/templates/h1.hinagata"),
             templateKey: "h1",
           },
         ],
+        themeRootPath: "/theme",
         transformedAt: 100,
       },
     );
@@ -246,8 +255,23 @@ describe("extension services", () => {
         source: "theme",
       },
       {
-        message: "missing-template: Template p is missing.",
+        code: "missing-template",
+        message: "Template p is missing.",
         severity: "warning",
+        source: "transform",
+      },
+      {
+        code: "template-render-error",
+        file: path.resolve("/theme/templates/h1.hinagata"),
+        message: "Failed to render template.",
+        range: { endColumn: 9, endLine: 2, startColumn: 3, startLine: 2 },
+        severity: "error",
+        source: "transform",
+      },
+      {
+        code: "template-render-error",
+        message: "Failed to render template.",
+        severity: "error",
         source: "transform",
       },
     ]);

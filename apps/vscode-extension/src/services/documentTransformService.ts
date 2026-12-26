@@ -167,6 +167,7 @@ export class DocumentTransformService {
       diagramImages,
       expectedUri: source.uri,
       themeFiles: resolvedTheme?.files ?? [],
+      themeRootPath: resolvedTheme?.rootPath,
     });
   }
 
@@ -284,7 +285,7 @@ function collectResolutionDiagnostics(
 
   for (const themeId of uniqueThemeIds(diagnosticThemeIds)) {
     for (const diagnostic of resolutions.get(themeId)?.diagnostics ?? []) {
-      const diagnosticKey = `${diagnostic.source}:${diagnostic.message}`;
+      const diagnosticKey = `${diagnostic.source}:${diagnostic.file ?? ""}:${diagnostic.message}`;
       if (seenDiagnostics.has(diagnosticKey)) {
         continue;
       }

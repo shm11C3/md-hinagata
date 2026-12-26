@@ -47,6 +47,8 @@ pub struct Diagnostic {
     pub message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source: Option<DiagnosticSource>,
+    /// Path relative to the theme directory, as written in `theme.json`. Set for
+    /// template errors when the theme package has a manifest.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -79,6 +81,11 @@ impl Diagnostic {
 
     pub fn with_source(mut self, source: DiagnosticSource) -> Self {
         self.source = Some(source);
+        self
+    }
+
+    pub fn with_file(mut self, file: Option<String>) -> Self {
+        self.file = file;
         self
     }
 
