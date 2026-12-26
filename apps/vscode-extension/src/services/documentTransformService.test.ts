@@ -90,9 +90,8 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
       transformResults: [],
     });
 
-    const result = await harness.service.refreshActiveDocument();
+    await harness.service.refreshActiveDocument();
 
-    expect(result).toBe(idle);
     expect(harness.transform).not.toHaveBeenCalled();
     expect(harness.applyTransformResult).not.toHaveBeenCalled();
   });
@@ -107,7 +106,7 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
       ],
     });
 
-    const result = await harness.service.refreshActiveDocument();
+    await harness.service.refreshActiveDocument();
 
     expect(harness.resolveTheme).toHaveBeenCalledWith(
       "default",
@@ -118,7 +117,6 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
     const [, meta] = harness.applyTransformResult.mock.calls[0];
     expect(meta.expectedUri).toBe("file:///doc.md");
     expect(meta.themeFiles).toEqual(["styles.css"]);
-    expect(result.status).toBe("active");
   });
 
   it("re-resolves and re-transforms when frontmatter requests another theme", async () => {
@@ -135,7 +133,7 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
       ],
     });
 
-    const result = await harness.service.refreshActiveDocument();
+    await harness.service.refreshActiveDocument();
 
     expect(harness.resolveTheme).toHaveBeenCalledWith(
       "basic",
@@ -144,7 +142,6 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
     expect(harness.transform).toHaveBeenCalledTimes(2);
     const [, meta] = harness.applyTransformResult.mock.calls[0];
     expect(meta.themeFiles).toEqual(["basic.css"]);
-    expect(result.status).toBe("active");
   });
 
   it("deduplicates diagnostics across resolved themes", async () => {
@@ -188,16 +185,13 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
       frontmatter: {},
     });
 
-    const [first, second] = await Promise.all([
+    await Promise.all([
       harness.service.refreshActiveDocument(),
       harness.service.refreshActiveDocument(),
     ]);
 
-    // The superseded refresh returns the latest state without re-applying;
-    // only the winning refresh applies its transform result.
+    // Only the winning refresh applies its transform result.
     expect(harness.applyTransformResult).toHaveBeenCalledTimes(1);
-    expect(first).toBeDefined();
-    expect(second).toBeDefined();
   });
 
   it("transforms again with the diagram images that exist", async () => {
@@ -362,6 +356,38 @@ describe("DocumentTransformService.transformFullDocument", () => {
     });
 
     expect(await service.transformFullDocument(URI, "doc")).toBeUndefined();
+  });
+
+  it("refreshDocument returns only results of the current version", async () => {
+    const { service, stateService, transform } = createDocumentHarness(
+      undefined,
+      [],
+    );
+    transform.mockReset();
+    transform.mockResolvedValue(fragment);
+    expect(await service.refreshDocument(URI)).toMatchObject({
+      generatedHtml: "<p></p>",
+      markdown: "# Title",
+    });
+    expect(await service.refreshDocument("file:///other.md")).toBeUndefined();
+
+    transform.mockImplementation(async () => {
+      stateService.updateMarkdown(URI, "# Edited");
+      return fragment;
+    });
+    expect(await service.refreshDocument(URI)).toBeUndefined();
+  });
+
+  it("refreshDocument rejects when the transform fails", async () => {
+    const { service } = createDocumentHarness(undefined, [
+      {
+        diagnostics: [{ message: "WASM failed" }],
+        html: "",
+        resolvedThemeId: "default",
+      },
+    ]);
+
+    await expect(service.refreshDocument(URI)).rejects.toThrow("WASM failed");
   });
 
   it("does not fall back to another theme when the refresh fails", async () => {

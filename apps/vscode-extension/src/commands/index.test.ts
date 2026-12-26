@@ -11,6 +11,7 @@ function createDependencies() {
     },
     documentTransformService: {
       refreshActiveDocument: vi.fn(async () => undefined),
+      refreshDocument: vi.fn(async () => undefined),
     },
     previewPanel: { show: vi.fn() },
     themeResolver: {

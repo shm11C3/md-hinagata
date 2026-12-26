@@ -5,6 +5,8 @@ import type {
 import { getFileUriDirectory } from "../utils/uri.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
 import {
+  asCurrentDocument,
+  type CurrentDocumentState,
   type DocumentState,
   type DocumentStateService,
   getMissingDiagramMessages,
@@ -52,7 +54,27 @@ export class DocumentTransformService {
     private readonly diagramImageService?: Pick<DiagramImageService, "resolve">,
   ) {}
 
-  public async refreshActiveDocument(): Promise<DocumentState> {
+  /** Updates the views. Commands that use the result call `refreshDocument`. */
+  public async refreshActiveDocument(): Promise<void> {
+    await this.refresh();
+  }
+
+  /**
+   * Refreshes a document and returns its results. Resolves to undefined when
+   * the document is no longer current or was edited in the meantime, and
+   * rejects when the transform failed.
+   */
+  public async refreshDocument(
+    documentUri: string,
+  ): Promise<CurrentDocumentState | undefined> {
+    const state = asCurrentDocument(await this.refresh(), documentUri);
+    if (state !== undefined) {
+      assertTransformed(state.generatedHtml, state.diagnostics);
+    }
+    return state;
+  }
+
+  private async refresh(): Promise<DocumentState> {
     const state = this.documentStateService.getState();
     if (
       state.status !== "active" ||
@@ -149,20 +171,15 @@ export class DocumentTransformService {
     documentUri: string,
     fallbackTitle: string,
   ): Promise<FullDocumentResult | undefined> {
-    const state = await this.refreshActiveDocument();
+    const state = await this.refreshDocument(documentUri);
     const applied = this.#appliedRequest;
     if (
-      state.uri !== documentUri ||
-      state.isStale ||
+      state === undefined ||
       applied?.uri !== documentUri ||
       applied.request.markdown !== state.markdown
     ) {
       return undefined;
     }
-    // Without a fragment the theme is unknown, and the page would silently use
-    // the default one.
-    assertTransformed(state.generatedHtml, state.diagnostics);
-
     const { diagnostics, html } = await this.transformService.transform({
       ...applied.request,
       options: { ...applied.request.options, fullDocument: { fallbackTitle } },

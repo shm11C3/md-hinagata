@@ -1,5 +1,6 @@
 import type { DiagramImageService } from "../diagrams/diagramImageService.js";
 import {
+  type CurrentDocumentState,
   type DocumentState,
   type DocumentStateService,
   getMissingDiagramMessages,
@@ -21,7 +22,7 @@ export interface ExportDiagramImagesOptions {
     showWarningMessage(message: string): unknown;
   };
   openPreview(): void;
-  refreshActiveDocument(): Promise<DocumentState>;
+  refreshDocument(uri: string): Promise<CurrentDocumentState | undefined>;
   timeoutMs?: number;
 }
 
@@ -43,14 +44,13 @@ export async function exportDiagramImages(
   try {
     options.diagramImageService.clearFailures();
     const documentUri = documentStateService.getState().uri;
-    let state = await options.refreshActiveDocument();
-    if (documentUri === undefined || state.uri !== documentUri) {
-      notifier.showErrorMessage("The current Markdown document has changed.");
-      return false;
-    }
-    if (state.isStale) {
+    let state: DocumentState | undefined =
+      documentUri === undefined
+        ? undefined
+        : await options.refreshDocument(documentUri);
+    if (documentUri === undefined || state === undefined) {
       notifier.showErrorMessage(
-        "The Markdown document changed or could not be transformed. Try again.",
+        "The Markdown document has changed. Try again.",
       );
       return false;
     }

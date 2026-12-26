@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  asCurrentDocument,
   type DiagramImageState,
   DocumentStateService,
 } from "../services/documentStateService.js";
@@ -42,7 +43,7 @@ describe("exportDiagramImages", () => {
     expect(await harness.run({ editedDuringRefresh: true })).toBe(false);
     expect(harness.events).toEqual([
       "clear failures",
-      "error: The Markdown document changed or could not be transformed. Try again.",
+      "error: The Markdown document has changed. Try again.",
     ]);
   });
 
@@ -159,11 +160,14 @@ function createHarness(
         openPreview: () => {
           events.push("open preview");
         },
-        refreshActiveDocument: async () => {
+        refreshDocument: async (uri) => {
           const state = apply(diagramImages);
-          return editedDuringRefresh
-            ? documentStateService.updateMarkdown(URI, "edited")
-            : state;
+          return asCurrentDocument(
+            editedDuringRefresh
+              ? documentStateService.updateMarkdown(URI, "edited")
+              : state,
+            uri,
+          );
         },
         ...options,
       }),

@@ -64,7 +64,7 @@ export async function exportFullHtml(
     );
     if (result === undefined) {
       notifier.showErrorMessage(
-        "The Markdown document changed or could not be transformed. Try again.",
+        "The Markdown document has changed. Try again.",
       );
       return false;
     }

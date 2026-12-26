@@ -1,6 +1,7 @@
-import type {
-  DocumentState,
-  DocumentStateService,
+import {
+  asCurrentDocument,
+  type CurrentDocumentState,
+  type DocumentStateService,
 } from "../services/documentStateService.js";
 import { getErrorMessage } from "../utils/errors.js";
 
@@ -15,30 +16,32 @@ export interface CopyGeneratedHtmlNotifier {
 
 export interface CopyGeneratedHtmlOptions {
   clipboard: ClipboardLike;
-  documentStateService: DocumentStateService;
+  documentStateService: Pick<DocumentStateService, "getState">;
   notifier: CopyGeneratedHtmlNotifier;
-  refreshActiveDocument(): Promise<DocumentState>;
+  refreshDocument(uri: string): Promise<CurrentDocumentState | undefined>;
 }
 
 export async function copyGeneratedHtml(
   options: CopyGeneratedHtmlOptions,
 ): Promise<boolean> {
   try {
-    let state = options.documentStateService.getState();
-    if (state.status !== "active") {
+    const previousState = options.documentStateService.getState();
+    const { status, uri } = previousState;
+    if (status !== "active" || uri === undefined) {
       options.notifier.showErrorMessage(
         "Open a Markdown file before copying generated HTML.",
       );
       return false;
     }
 
-    if (state.isStale || state.lastTransformedAt === undefined) {
-      state = await options.refreshActiveDocument();
-    }
-
-    if (state.status !== "active") {
+    // A failed transform leaves no HTML, so it is tried again.
+    const current = asCurrentDocument(previousState, uri);
+    const state = current?.generatedHtml
+      ? current
+      : await options.refreshDocument(uri);
+    if (state === undefined) {
       options.notifier.showErrorMessage(
-        "Generated HTML is not available for the current document.",
+        "The Markdown document has changed. Try again.",
       );
       return false;
     }

@@ -48,6 +48,17 @@ export interface DocumentState {
   uri?: string;
 }
 
+/**
+ * A state whose results belong to its Markdown. Commands take this type, so
+ * they cannot use the results of an older version by accident.
+ */
+export type CurrentDocumentState = DocumentState & {
+  isStale: false;
+  markdown: string;
+  status: "active";
+  uri: string;
+};
+
 export type DiagramImageState = Pick<
   DiagramImageResolution,
   "directory" | "format" | "pending"
@@ -190,6 +201,19 @@ export class DocumentStateService {
       listener(this.getState());
     }
   }
+}
+
+/** Resolves to undefined for another document and for outdated results. */
+export function asCurrentDocument(
+  state: DocumentState,
+  uri: string,
+): CurrentDocumentState | undefined {
+  return state.status === "active" &&
+    state.uri === uri &&
+    state.markdown !== undefined &&
+    !state.isStale
+    ? (state as CurrentDocumentState)
+    : undefined;
 }
 
 /** Why diagrams of a document that opts in to images have none. */
