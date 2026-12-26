@@ -95,6 +95,10 @@ describe("extension activation", () => {
     vscodeMock.changeConfiguration("md-hinagata.previewBackground", "#1b232e");
 
     expect(panel.webview.html).toContain("body { background-color: #1b232e; }");
+    // The document selects the folder whose settings apply.
+    const [, scope] =
+      vi.mocked(vscode.workspace.getConfiguration).mock.lastCall ?? [];
+    expect(String(scope)).toBe("file:///article.md");
   });
 
   it("deactivate is a no-op", () => {

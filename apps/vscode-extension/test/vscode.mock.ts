@@ -237,7 +237,10 @@ export const window: WindowMock = {
 };
 
 interface WorkspaceMock {
-  getConfiguration: () => { get: (key: string) => unknown };
+  getConfiguration: (
+    section?: string,
+    scope?: unknown,
+  ) => { get: (key: string) => unknown };
   onDidChangeConfiguration: (listener: Listener<unknown>) => Disposable;
   readonly workspaceFolders: unknown;
   readonly isTrusted: boolean;
@@ -248,7 +251,9 @@ interface WorkspaceMock {
 }
 
 export const workspace: WorkspaceMock = {
-  getConfiguration: () => ({ get: (key) => state.configuration.get(key) }),
+  getConfiguration: vi.fn(() => ({
+    get: (key: string) => state.configuration.get(key),
+  })),
   onDidChangeConfiguration: (listener) =>
     state.onDidChangeConfiguration.event(listener),
   get workspaceFolders() {

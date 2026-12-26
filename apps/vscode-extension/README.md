@@ -80,8 +80,13 @@ example to match the page you publish to:
 }
 ```
 
-A `body` background in the theme CSS takes precedence. The setting affects only
-Preview; copied and exported HTML stay the same.
+A `body` background in the theme CSS takes precedence, but one on `html` or
+`:root` is covered. The setting affects only Preview; copied and exported HTML
+stay the same.
+
+The setting does not change the text color. Without theme CSS in Preview, as
+with `cssMode: separate` or `none`, text keeps the editor color, so choose a
+background that contrasts with it.
 
 ## Paragraph Line Break Mode
 
