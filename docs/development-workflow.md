@@ -92,6 +92,7 @@ Include:
 
 - Summary of what changed.
 - Root cause for bug fixes.
+- For bug fixes, whether the new tests fail without the fix.
 - User or developer impact.
 - Verification commands that were run.
 - Manual QA results, or a clear note when manual QA was not run.
@@ -128,6 +129,7 @@ When review comments arrive:
 - Reply without code changes when a comment is non-actionable, out of scope, or intentionally not being addressed.
 - Split unrelated follow-up work into a new issue or PR instead of expanding the current PR.
 - Re-run relevant checks after making review fixes.
+- When the same kind of problem is found a second time, prevent it in a separate PR, for example with a lint rule, a type, or a shared function.
 
 ## 7. Development Commands
 
