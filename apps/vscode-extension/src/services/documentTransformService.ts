@@ -5,7 +5,9 @@ import type {
 import { getFileUriDirectory } from "../utils/uri.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
 import {
-  type DocumentState,
+  asCurrentDocument,
+  type CurrentDocumentState,
+  createTransformError,
   type DocumentStateService,
   getMissingDiagramMessages,
 } from "./documentStateService.js";
@@ -42,6 +44,7 @@ export interface FullDocumentResult {
 export class DocumentTransformService {
   /** The request behind the current document state. */
   #appliedRequest: { request: TransformRequest; uri: string } | undefined;
+  #latestRefresh: Promise<void> | undefined;
   #refreshSequence = 0;
 
   public constructor(
@@ -52,14 +55,41 @@ export class DocumentTransformService {
     private readonly diagramImageService?: Pick<DiagramImageService, "resolve">,
   ) {}
 
-  public async refreshActiveDocument(): Promise<DocumentState> {
+  /** Updates the views. Commands that use the result call `refreshDocument`. */
+  public refreshActiveDocument(): Promise<void> {
+    this.#latestRefresh = this.refresh();
+    return this.#latestRefresh;
+  }
+
+  /**
+   * Refreshes a document and returns its results. Resolves to undefined when
+   * the document is no longer current or was edited in the meantime, and
+   * rejects when the transform failed.
+   */
+  public async refreshDocument(
+    documentUri: string,
+  ): Promise<CurrentDocumentState | undefined> {
+    let refresh = this.refreshActiveDocument();
+    await refresh;
+    // A refresh that is overtaken applies nothing, so wait for the newer one.
+    while (
+      this.#latestRefresh !== undefined &&
+      this.#latestRefresh !== refresh
+    ) {
+      refresh = this.#latestRefresh;
+      await refresh;
+    }
+    return asCurrentDocument(this.documentStateService.getState(), documentUri);
+  }
+
+  private async refresh(): Promise<void> {
     const state = this.documentStateService.getState();
     if (
       state.status !== "active" ||
       state.uri === undefined ||
       state.markdown === undefined
     ) {
-      return state;
+      return;
     }
 
     const source = {
@@ -105,7 +135,7 @@ export class DocumentTransformService {
       refreshSequence !== this.#refreshSequence ||
       !this.isCurrentSource(source);
     if (isOutdated()) {
-      return this.documentStateService.getState();
+      return;
     }
 
     let diagramImages: DiagramImageResolution | undefined;
@@ -122,7 +152,7 @@ export class DocumentTransformService {
         result = await this.transformService.transform(request);
       }
       if (isOutdated()) {
-        return this.documentStateService.getState();
+        return;
       }
     }
 
@@ -132,7 +162,7 @@ export class DocumentTransformService {
     });
     const resolvedTheme = resolutions.get(result.resolvedThemeId)?.theme;
     this.#appliedRequest = { request, uri: source.uri };
-    return this.documentStateService.applyTransformResult(result, {
+    this.documentStateService.applyTransformResult(result, {
       diagnostics: [...diagnostics, ...(diagramImages?.diagnostics ?? [])],
       diagramImages,
       expectedUri: source.uri,
@@ -149,25 +179,27 @@ export class DocumentTransformService {
     documentUri: string,
     fallbackTitle: string,
   ): Promise<FullDocumentResult | undefined> {
-    const state = await this.refreshActiveDocument();
+    const state = await this.refreshDocument(documentUri);
     const applied = this.#appliedRequest;
     if (
-      state.uri !== documentUri ||
-      state.isStale ||
+      state === undefined ||
       applied?.uri !== documentUri ||
       applied.request.markdown !== state.markdown
     ) {
       return undefined;
     }
-    // Without a fragment the theme is unknown, and the page would silently use
-    // the default one.
-    assertTransformed(state.generatedHtml, state.diagnostics);
-
-    const { diagnostics, html } = await this.transformService.transform({
-      ...applied.request,
-      options: { ...applied.request.options, fullDocument: { fallbackTitle } },
-    });
-    assertTransformed(html, diagnostics);
+    const { diagnostics, failed, html } = await this.transformService.transform(
+      {
+        ...applied.request,
+        options: {
+          ...applied.request.options,
+          fullDocument: { fallbackTitle },
+        },
+      },
+    );
+    if (failed) {
+      throw createTransformError(diagnostics);
+    }
     return {
       diagramMessages: getMissingDiagramMessages(state),
       html,
@@ -200,19 +232,6 @@ export class DocumentTransformService {
       state.status === "active" &&
       state.uri === source.uri &&
       state.markdown === source.markdown
-    );
-  }
-}
-
-/** Even an empty document has a root element, so only failures have no HTML. */
-function assertTransformed(
-  html: string,
-  diagnostics: readonly { message: string }[],
-): void {
-  if (html === "") {
-    throw new Error(
-      diagnostics.map(({ message }) => message).join(" ") ||
-        "The transform returned no HTML.",
     );
   }
 }

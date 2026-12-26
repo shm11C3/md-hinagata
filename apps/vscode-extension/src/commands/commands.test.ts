@@ -11,7 +11,11 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DocumentStateService } from "../services/documentStateService.js";
+import {
+  asCurrentDocument,
+  type DocumentState,
+  DocumentStateService,
+} from "../services/documentStateService.js";
 import { WorkspaceTrustService } from "../services/workspaceTrustService.js";
 import {
   getActiveMarkdownDocument,
@@ -834,7 +838,7 @@ describe("extension commands", () => {
     });
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -875,7 +879,7 @@ describe("extension commands", () => {
     });
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -903,7 +907,7 @@ describe("extension commands", () => {
     });
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -943,7 +947,7 @@ describe("extension commands", () => {
     });
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: () => {
             throw new Error("Clipboard unavailable.");
@@ -966,7 +970,7 @@ describe("extension commands", () => {
     const messages: string[] = [];
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -995,7 +999,7 @@ describe("extension commands", () => {
     });
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -1029,7 +1033,7 @@ describe("extension commands", () => {
     });
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -1043,7 +1047,46 @@ describe("extension commands", () => {
 
     expect(writes).toEqual([]);
     expect(messages).toEqual([
-      "error:Generated HTML is not available for the current document.",
+      "error:The Markdown document has changed. Try again.",
+    ]);
+  });
+
+  it("does not copy the html of an older version", async () => {
+    const documentStateService = new DocumentStateService();
+    const writes: string[] = [];
+    const messages: string[] = [];
+    const uri = "file:///article.md";
+    documentStateService.setActiveDocument({
+      languageId: "markdown",
+      markdown: "# Before",
+      uri,
+    });
+
+    await expect(
+      copyWithRefresh({
+        clipboard: {
+          writeText: (value) => {
+            writes.push(value);
+          },
+        },
+        documentStateService,
+        notifier: createMessageRecorder(messages),
+        refreshActiveDocument: async () => {
+          documentStateService.applyTransformResult({
+            diagnostics: [],
+            html: "<h1>Before</h1>",
+            resolvedCssMode: "style-tag",
+            resolvedLineBreakMode: "markdown",
+            resolvedThemeId: "default",
+          });
+          return documentStateService.updateMarkdown(uri, "# After");
+        },
+      }),
+    ).resolves.toBe(false);
+
+    expect(writes).toEqual([]);
+    expect(messages).toEqual([
+      "error:The Markdown document has changed. Try again.",
     ]);
   });
 
@@ -1066,7 +1109,7 @@ describe("extension commands", () => {
     documentStateService.updateMarkdown("file:///article.md", "# After");
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -1089,7 +1132,7 @@ describe("extension commands", () => {
     expect(messages).toEqual(["info:Generated HTML copied."]);
   });
 
-  it("preserves generated html when state is current", async () => {
+  it("refreshes before copying even when state is current", async () => {
     const documentStateService = new DocumentStateService();
     const writes: string[] = [];
     const messages: string[] = [];
@@ -1108,7 +1151,7 @@ describe("extension commands", () => {
     });
 
     await expect(
-      copyGeneratedHtml({
+      copyWithRefresh({
         clipboard: {
           writeText: (value) => {
             writes.push(value);
@@ -1123,7 +1166,7 @@ describe("extension commands", () => {
       }),
     ).resolves.toBe(true);
 
-    expect(refreshCount).toBe(0);
+    expect(refreshCount).toBe(1);
     expect(writes).toEqual(["<h1>Current</h1>"]);
   });
 
@@ -2196,6 +2239,20 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
   };
 }
 
+/** Runs the copy command with a refresh that leaves the given state. */
+function copyWithRefresh({
+  refreshActiveDocument,
+  ...options
+}: Omit<Parameters<typeof copyGeneratedHtml>[0], "refreshDocument"> & {
+  refreshActiveDocument(): Promise<DocumentState>;
+}): Promise<boolean> {
+  return copyGeneratedHtml({
+    ...options,
+    refreshDocument: async (uri) =>
+      asCurrentDocument(await refreshActiveDocument(), uri),
+  });
+}
+
 function createCommandDependencies(documentStateService: DocumentStateService) {
   const refreshSnapshots: {
     markdown: string | undefined;
@@ -2203,30 +2260,30 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
   }[] = [];
   let previewShowCount = 0;
 
+  const refreshActiveDocument = async () => {
+    const state = documentStateService.getState();
+    refreshSnapshots.push({ markdown: state.markdown, uri: state.uri });
+    if (state.status === "active") {
+      documentStateService.applyTransformResult({
+        diagnostics: [],
+        html: createGeneratedHtml(state.markdown ?? ""),
+        resolvedCssMode: "style-tag",
+        resolvedLineBreakMode: "markdown",
+        resolvedThemeId: "default",
+      });
+    }
+  };
+
   return {
     previewShowCount: () => previewShowCount,
     refreshSnapshots,
     value: {
       documentStateService,
       documentTransformService: {
-        refreshActiveDocument: async () => {
-          const state = documentStateService.getState();
-          refreshSnapshots.push({
-            markdown: state.markdown,
-            uri: state.uri,
-          });
-
-          if (state.status !== "active") {
-            return state;
-          }
-
-          return documentStateService.applyTransformResult({
-            diagnostics: [],
-            html: createGeneratedHtml(state.markdown ?? ""),
-            resolvedCssMode: "style-tag",
-            resolvedLineBreakMode: "markdown",
-            resolvedThemeId: "default",
-          });
+        refreshActiveDocument,
+        refreshDocument: async (uri: string) => {
+          await refreshActiveDocument();
+          return asCurrentDocument(documentStateService.getState(), uri);
         },
         transformFullDocument: async () => ({
           diagramMessages: [],

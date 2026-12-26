@@ -33,7 +33,7 @@ export interface CommandDependencies {
   documentStateService: DocumentStateService;
   documentTransformService: Pick<
     DocumentTransformService,
-    "refreshActiveDocument" | "transformFullDocument"
+    "refreshActiveDocument" | "refreshDocument" | "transformFullDocument"
   >;
   previewPanel: Pick<PreviewPanel, "show">;
   themeResolver: Pick<
@@ -94,13 +94,8 @@ export function registerCommandsWithApi(
         clipboard: vscodeApi.env.clipboard,
         documentStateService: dependencies.documentStateService,
         notifier: vscodeApi.window,
-        refreshActiveDocument: () => {
-          prepareCurrentMarkdownDocument(
-            vscodeApi.window,
-            dependencies.documentStateService,
-          );
-          return dependencies.documentTransformService.refreshActiveDocument();
-        },
+        refreshDocument: (uri) =>
+          dependencies.documentTransformService.refreshDocument(uri),
       });
     }),
     vscodeApi.commands.registerCommand(COMMAND_IDS.exportDiagramImages, () => {
@@ -131,8 +126,8 @@ export function registerCommandsWithApi(
         openPreview: () => {
           dependencies.previewPanel.show();
         },
-        refreshActiveDocument: () =>
-          dependencies.documentTransformService.refreshActiveDocument(),
+        refreshDocument: (uri) =>
+          dependencies.documentTransformService.refreshDocument(uri),
       });
     }),
     vscodeApi.commands.registerCommand(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  asCurrentDocument,
   type DiagramImageState,
   DocumentStateService,
 } from "../services/documentStateService.js";
@@ -42,7 +43,7 @@ describe("exportDiagramImages", () => {
     expect(await harness.run({ editedDuringRefresh: true })).toBe(false);
     expect(harness.events).toEqual([
       "clear failures",
-      "error: The Markdown document changed or could not be transformed. Try again.",
+      "error: The Markdown document has changed. Try again.",
     ]);
   });
 
@@ -62,6 +63,25 @@ describe("exportDiagramImages", () => {
     expect(await result).toBe(false);
     expect(harness.events).not.toContain("remove unused");
     expect(harness.events.at(-1)).toContain("hinagata.diagrams: image");
+  });
+
+  it("reports a transform that fails while waiting", async () => {
+    const images = {
+      directory: "/docs/article.assets",
+      format: "png",
+    } as const;
+    for (const state of [undefined, { ...images, pending: [] }]) {
+      const harness = createHarness({ format: "png", pending: [PENDING] });
+      const result = harness.run();
+      await Promise.resolve();
+      harness.apply(state, true);
+
+      expect(await result).toBe(false);
+      expect(harness.events).not.toContain("remove unused");
+      expect(harness.events.at(-1)).toBe(
+        "error: Failed to export diagram images: WASM failed",
+      );
+    }
   });
 
   it("keeps old images when a diagram fails", async () => {
@@ -107,10 +127,13 @@ function createHarness(
     uri: URI,
   });
   const events: string[] = [];
-  const apply = (state: DiagramImageState | undefined) =>
+  const apply = (state: DiagramImageState | undefined, failed?: true) =>
     documentStateService.applyTransformResult(
       {
-        diagnostics: [],
+        diagnostics: failed
+          ? [{ message: "WASM failed", severity: "error" }]
+          : [],
+        failed,
         html: "",
         resolvedCssMode: "none",
         resolvedLineBreakMode: "markdown",
@@ -159,11 +182,14 @@ function createHarness(
         openPreview: () => {
           events.push("open preview");
         },
-        refreshActiveDocument: async () => {
+        refreshDocument: async (uri) => {
           const state = apply(diagramImages);
-          return editedDuringRefresh
-            ? documentStateService.updateMarkdown(URI, "edited")
-            : state;
+          return asCurrentDocument(
+            editedDuringRefresh
+              ? documentStateService.updateMarkdown(URI, "edited")
+              : state,
+            uri,
+          );
         },
         ...options,
       }),

@@ -1,6 +1,7 @@
 import type { DiagramImageService } from "../diagrams/diagramImageService.js";
 import {
-  type DocumentState,
+  asCurrentDocument,
+  type CurrentDocumentState,
   type DocumentStateService,
   getMissingDiagramMessages,
 } from "../services/documentStateService.js";
@@ -21,7 +22,7 @@ export interface ExportDiagramImagesOptions {
     showWarningMessage(message: string): unknown;
   };
   openPreview(): void;
-  refreshActiveDocument(): Promise<DocumentState>;
+  refreshDocument(uri: string): Promise<CurrentDocumentState | undefined>;
   timeoutMs?: number;
 }
 
@@ -43,14 +44,13 @@ export async function exportDiagramImages(
   try {
     options.diagramImageService.clearFailures();
     const documentUri = documentStateService.getState().uri;
-    let state = await options.refreshActiveDocument();
-    if (documentUri === undefined || state.uri !== documentUri) {
-      notifier.showErrorMessage("The current Markdown document has changed.");
-      return false;
-    }
-    if (state.isStale) {
+    let state =
+      documentUri === undefined
+        ? undefined
+        : await options.refreshDocument(documentUri);
+    if (documentUri === undefined || state === undefined) {
       notifier.showErrorMessage(
-        "The Markdown document changed or could not be transformed. Try again.",
+        "The Markdown document has changed. Try again.",
       );
       return false;
     }
@@ -104,28 +104,39 @@ export async function exportDiagramImages(
 
 /**
  * Waits until no diagram is pending. Resolves to undefined on timeout or when
- * another document becomes active.
+ * another document becomes active, and rejects when the transform fails.
  */
 function waitForImages(
   documentStateService: DocumentStateService,
   documentUri: string,
   timeoutMs: number,
-): Promise<DocumentState | undefined> {
-  return new Promise((resolve) => {
-    const finish = (state: DocumentState | undefined): void => {
+): Promise<CurrentDocumentState | undefined> {
+  return new Promise((resolve, reject) => {
+    const stop = (): void => {
       clearTimeout(timeout);
       subscription.dispose();
+    };
+    const finish = (state: CurrentDocumentState | undefined): void => {
+      stop();
       resolve(state);
     };
     const timeout = setTimeout(() => finish(undefined), timeoutMs);
     const subscription = documentStateService.subscribe((state) => {
       if (state.uri !== documentUri) {
         finish(undefined);
-      } else if (
-        !state.isStale &&
-        (state.diagramImages?.pending.length ?? 0) === 0
-      ) {
-        finish(state);
+        return;
+      }
+      try {
+        const current = asCurrentDocument(state, documentUri);
+        if (
+          current !== undefined &&
+          (current.diagramImages?.pending.length ?? 0) === 0
+        ) {
+          finish(current);
+        }
+      } catch (error) {
+        stop();
+        reject(error);
       }
     });
   });

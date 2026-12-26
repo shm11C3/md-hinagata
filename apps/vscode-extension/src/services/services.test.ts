@@ -397,7 +397,8 @@ describe("extension services", () => {
       uri: "file:///article.md",
     });
 
-    const state = await documentTransformService.refreshActiveDocument();
+    await documentTransformService.refreshActiveDocument();
+    const state = documentStateService.getState();
 
     expect(resolvedThemeIds).toEqual(["default", "workspace"]);
     expect(
@@ -496,7 +497,8 @@ describe("extension services", () => {
         markdown,
         uri,
       });
-      const state = await documentTransformService.refreshActiveDocument();
+      await documentTransformService.refreshActiveDocument();
+      const state = documentStateService.getState();
       return state.resolvedThemeId;
     };
 
@@ -581,7 +583,8 @@ describe("extension services", () => {
       resolvedThemeId: "default",
     });
 
-    const state = await refresh;
+    await refresh;
+    const state = documentStateService.getState();
 
     expect(state).toMatchObject({
       generatedHtml: "",
@@ -634,6 +637,7 @@ describe("extension services", () => {
 
     const response = await transformService.transform("# Title");
 
+    expect(response.failed).toBe(true);
     expect(response.html).toBe("");
     expect(response.diagnostics).toEqual([
       {
