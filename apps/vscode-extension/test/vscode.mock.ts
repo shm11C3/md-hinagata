@@ -44,6 +44,17 @@ function createEmitter<T>(): Emitter<T> {
   };
 }
 
+export class EventEmitter<T> {
+  readonly #emitter = createEmitter<T>();
+  public readonly event: Emitter<T>["event"] = this.#emitter.event;
+
+  public fire(value: T): void {
+    this.#emitter.fire(value);
+  }
+
+  public dispose(): void {}
+}
+
 export const ViewColumn = {
   Active: -1,
   Beside: -2,
@@ -258,6 +269,7 @@ interface WorkspaceMock {
   readonly workspaceFolders: unknown;
   readonly isTrusted: boolean;
   openTextDocument: MockFn;
+  registerTextDocumentContentProvider: MockFn;
   applyEdit: MockFn;
   onDidChangeTextDocument: (listener: Listener<unknown>) => Disposable;
   onDidCloseTextDocument: (listener: Listener<unknown>) => Disposable;
@@ -278,6 +290,7 @@ export const workspace: WorkspaceMock = {
     return state.isTrusted;
   },
   openTextDocument: vi.fn(),
+  registerTextDocumentContentProvider: vi.fn(() => ({ dispose: vi.fn() })),
   applyEdit: vi.fn(async () => true),
   onDidChangeTextDocument: (listener) =>
     state.onDidChangeTextDocument.event(listener),
@@ -365,6 +378,7 @@ export const extensions: ExtensionsMock = {
 };
 
 export default {
+  EventEmitter,
   ViewColumn,
   CompletionItemKind,
   Position,

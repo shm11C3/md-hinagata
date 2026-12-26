@@ -137,8 +137,8 @@ pub fn transform(request: TransformRequest) -> Result<TransformResponse> {
     };
 
     Ok(TransformResponse {
-        html: output.html,
-        css: output.css,
+        html: normalize_line_endings(output.html),
+        css: output.css.map(normalize_line_endings),
         resolved_theme_id,
         resolved_css_mode,
         resolved_line_break_mode,
@@ -147,6 +147,16 @@ pub fn transform(request: TransformRequest) -> Result<TransformResponse> {
         diagnostics,
         diagrams,
     })
+}
+
+/// Themes can have CRLF files. HTML parsers read CRLF and CR as LF, and one kind
+/// of line ending keeps the output the same in every editor.
+fn normalize_line_endings(text: String) -> String {
+    if text.contains('\r') {
+        text.replace("\r\n", "\n").replace('\r', "\n")
+    } else {
+        text
+    }
 }
 
 struct GeneratedOutput {
@@ -422,6 +432,35 @@ mod tests {
         assert_eq!(serialized["frontmatter"]["lineBreakMode"], "br");
         assert_eq!(serialized["diagnostics"][0]["severity"], "warning");
         assert_eq!(serialized["diagnostics"][0]["code"], "missing-template");
+    }
+
+    #[test]
+    fn transform_uses_one_kind_of_line_ending() {
+        for css_mode in ["style-tag", "inline", "separate", "none"] {
+            let transform_with = |newline: &str| {
+                let css = [".a {", "  color: red;", "}", ".b {}"].join(newline);
+                let template = ["<p class=\"a\">", "  {{{inner_html}}}", "</p>"].join(newline);
+                transform(TransformRequest {
+                    markdown: format!("---\nhinagata:\n  cssMode: {css_mode}\n---\n\nText"),
+                    themes: vec![theme_package(
+                        "default",
+                        Some(css.as_str()),
+                        [("p", template.as_str())],
+                    )],
+                    default_theme_id: Some("default".to_owned()),
+                    options: TransformOptions::default(),
+                    diagram_images: Vec::new(),
+                })
+                .expect("transform should return a response")
+            };
+            let expected = transform_with("\n");
+
+            for newline in ["\r\n", "\r"] {
+                let response = transform_with(newline);
+                assert_eq!(response.html, expected.html, "{css_mode} {newline:?}");
+                assert_eq!(response.css, expected.css, "{css_mode} {newline:?}");
+            }
+        }
     }
 
     #[test]

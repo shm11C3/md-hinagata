@@ -122,6 +122,29 @@ describe("active editor state", () => {
     expect(documentStateService.getState().uri).toBe(template.uri.toString());
   });
 
+  it("keeps the document while its generated HTML is focused", () => {
+    const documentStateService = new DocumentStateService();
+    documentStateService.setActiveDocument({
+      languageId: "markdown",
+      markdown: "# Title",
+      uri: "file:///article.md",
+    });
+
+    updateActiveEditorState(documentStateService, {
+      document: {
+        getText: () => "<h1>Title</h1>",
+        languageId: "html",
+        uri: {
+          fsPath: "/Generated HTML.html",
+          scheme: "md-hinagata-html",
+          toString: () => "md-hinagata-html:/Generated%20HTML.html",
+        },
+      },
+    });
+
+    expect(documentStateService.getState().uri).toBe("file:///article.md");
+  });
+
   it("keeps the document while a theme with a problem is fixed", () => {
     const documentStateService = new DocumentStateService();
     const focus = (filePath: string) =>

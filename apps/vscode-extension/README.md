@@ -61,7 +61,7 @@ The sample workspace themes are under [`examples/basic/.md-hinagata/themes`](htt
 
 Set `hinagata.cssMode` in document frontmatter to choose how theme CSS is represented. The document frontmatter is the source of truth; the extension does not add separate copy commands for each mode.
 
-| Mode        | What `Copy Generated HTML` copies                                   |
+| Mode        | What `Copy Generated HTML` copies and `Open Generated HTML` shows   |
 | ----------- | ------------------------------------------------------------------- |
 | `style-tag` | Generated HTML with a `<style>` tag. This is the default.           |
 | `inline`    | Generated HTML with supported CSS expanded into `style` attributes. |
@@ -113,6 +113,7 @@ hinagata:
 | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `md-hinagata: Open Preview`              | Opens the themed HTML preview beside the current Markdown editor.                           |
 | `md-hinagata: Copy Generated HTML`       | Copies the generated HTML fragment for the current Markdown document.                       |
+| `md-hinagata: Open Generated HTML`       | Shows the generated HTML in a read-only editor that follows your changes.                   |
 | `md-hinagata: Export Diagram Images`     | Creates the diagram images of the current document and removes unused ones.                 |
 | `md-hinagata: Export Full HTML`          | Saves the current Markdown document as a complete HTML page.                                |
 | `md-hinagata: Select Theme`              | Updates the current Markdown document's `hinagata.theme` frontmatter.                       |

@@ -114,6 +114,11 @@
         "category": "md-hinagata"
       },
       {
+        "command": "md-hinagata.openGeneratedHtml",
+        "title": "Open Generated HTML",
+        "category": "md-hinagata"
+      },
+      {
         "command": "md-hinagata.exportDiagramImages",
         "title": "Export Diagram Images",
         "category": "md-hinagata"

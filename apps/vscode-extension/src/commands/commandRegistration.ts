@@ -13,6 +13,11 @@ import type { WorkspaceTrustService } from "../services/workspaceTrustService.js
 import { isRecord } from "../utils/errors.js";
 import { getFileUriDirectory } from "../utils/uri.js";
 import {
+  GENERATED_HTML_SCHEME,
+  GENERATED_HTML_URI,
+  type GeneratedHtmlView,
+} from "../views/generatedHtmlView.js";
+import {
   getCurrentMarkdownDocumentUri,
   hasCurrentMarkdownDocument,
   MARKDOWN_REQUIRED_MESSAGE,
@@ -25,6 +30,7 @@ import { createMissingTemplate } from "./createMissingTemplateCommand.js";
 import { createThemeFromDefault } from "./createThemeFromDefaultCommand.js";
 import { exportDiagramImages } from "./exportDiagramImagesCommand.js";
 import { exportFullHtml } from "./exportFullHtmlCommand.js";
+import { openGeneratedHtml } from "./openGeneratedHtmlCommand.js";
 import { openThemeFile } from "./openThemeFileCommand.js";
 import { selectTheme } from "./selectThemeCommand.js";
 import { validateTheme } from "./validateThemeCommand.js";
@@ -39,6 +45,7 @@ export interface CommandDependencies {
     DocumentTransformService,
     "refreshActiveDocument" | "refreshDocument" | "transformFullDocument"
   >;
+  generatedHtmlView: Pick<GeneratedHtmlView, "refresh">;
   previewPanel: Pick<PreviewPanel, "show">;
   problemsPublisher: Pick<
     ProblemsPublisher,
@@ -62,6 +69,7 @@ export type VscodeCommandApi = Pick<
   | "env"
   | "Range"
   | "Uri"
+  | "ViewColumn"
   | "window"
   | "workspace"
   | "WorkspaceEdit"
@@ -109,6 +117,39 @@ export function registerCommandsWithApi(
         notifier: vscodeApi.window,
         refreshDocument: (uri) =>
           dependencies.documentTransformService.refreshDocument(uri),
+      });
+    }),
+    vscodeApi.commands.registerCommand(COMMAND_IDS.openGeneratedHtml, () => {
+      const documentUri = getCurrentMarkdownDocumentUri(
+        vscodeApi.window,
+        dependencies.documentStateService,
+      );
+      if (documentUri === undefined) {
+        vscodeApi.window.showInformationMessage(MARKDOWN_REQUIRED_MESSAGE);
+        return undefined;
+      }
+
+      prepareCurrentMarkdownDocument(
+        vscodeApi.window,
+        dependencies.documentStateService,
+      );
+      return openGeneratedHtml({
+        documentUri,
+        notifier: vscodeApi.window,
+        refreshDocument: (uri) =>
+          dependencies.documentTransformService.refreshDocument(uri),
+        showGeneratedHtml: async () => {
+          const document = await vscodeApi.workspace.openTextDocument(
+            vscodeApi.Uri.parse(GENERATED_HTML_URI),
+          );
+          // VS Code ignores changes that happen while the document opens.
+          dependencies.generatedHtmlView.refresh();
+          await vscodeApi.window.showTextDocument(document, {
+            preserveFocus: true,
+            preview: false,
+            viewColumn: getGeneratedHtmlColumn(vscodeApi, documentUri),
+          });
+        },
       });
     }),
     vscodeApi.commands.registerCommand(COMMAND_IDS.exportDiagramImages, () => {
@@ -407,4 +448,26 @@ export function registerCommandsWithApi(
       },
     ),
   );
+}
+
+/** The group that has the view, or the one beside the Markdown editor. */
+function getGeneratedHtmlColumn(
+  { ViewColumn, window }: VscodeCommandApi,
+  documentUri: string,
+): vscode.ViewColumn {
+  const openGroup = window.tabGroups.all.find(({ tabs }) =>
+    tabs.some(
+      ({ input }) =>
+        isRecord(input) &&
+        isRecord(input.uri) &&
+        input.uri.scheme === GENERATED_HTML_SCHEME,
+    ),
+  );
+  if (openGroup !== undefined) {
+    return openGroup.viewColumn;
+  }
+  const markdownColumn = window.visibleTextEditors.find(
+    ({ document }) => document.uri.toString() === documentUri,
+  )?.viewColumn;
+  return markdownColumn === undefined ? ViewColumn.Beside : markdownColumn + 1;
 }
