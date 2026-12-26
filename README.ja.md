@@ -235,6 +235,7 @@ fallback になるため更新が必要です。
 - Markdown変更時のプレビュー更新。
 - テーマファイル保存時のプレビュー更新。
 - 生成されたHTMLのコピーコマンド。
+- 完全なHTMLページの書き出しコマンド。
 - 未知のテーマや不足しているテンプレートに対する基本的な診断（Diagnostics）。
 - `hinagata.cssMode` によるCSS出力モード。
 - `hinagata.lineBreakMode` による段落の改行モード。
@@ -447,8 +448,6 @@ md-hinagataはMarkdown、HTML、CSS、およびテンプレートを扱うため
 - CIによる検証。
 - 一括エクスポート。
 - 生成されたHTMLを開く。
-- 完全なHTMLエクスポート。
-- テーブル（表）のサポート。
 
 ### 0.4.x 以降
 

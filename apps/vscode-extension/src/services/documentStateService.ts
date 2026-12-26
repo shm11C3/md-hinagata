@@ -192,6 +192,17 @@ export class DocumentStateService {
   }
 }
 
+/** Why diagrams of a document that opts in to images have none. */
+export function getMissingDiagramMessages(
+  state: Pick<DocumentState, "diagnostics" | "diagramImages">,
+): string[] {
+  return state.diagramImages === undefined
+    ? []
+    : state.diagnostics
+        .map(({ message }) => message)
+        .filter((message) => message.startsWith("mermaid-"));
+}
+
 export function createActiveDocumentSnapshot(
   document: TextDocumentSnapshotSource,
 ): ActiveDocumentSnapshot {

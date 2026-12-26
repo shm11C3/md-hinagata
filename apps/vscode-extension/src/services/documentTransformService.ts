@@ -4,13 +4,13 @@ import type {
 } from "../diagrams/diagramImageService.js";
 import { getFileUriDirectory } from "../utils/uri.js";
 import type { DiagnosticMessage } from "./diagnosticsService.js";
-import type {
-  DocumentState,
-  DocumentStateService,
+import {
+  type DocumentState,
+  type DocumentStateService,
+  getMissingDiagramMessages,
 } from "./documentStateService.js";
 import type { ThemeResolution } from "./themeResolver.js";
 import type {
-  DiagramImage,
   ThemePackage,
   TransformRequest,
   TransformResponse,
@@ -33,7 +33,15 @@ export interface DocumentTransformServiceLike {
   transform(request: TransformRequest): Promise<TransformResponse>;
 }
 
+export interface FullDocumentResult {
+  /** Why the page shows diagrams as source. Empty when all have an image. */
+  diagramMessages: readonly string[];
+  html: string;
+}
+
 export class DocumentTransformService {
+  /** The request behind the current document state. */
+  #appliedRequest: { request: TransformRequest; uri: string } | undefined;
   #refreshSequence = 0;
 
   public constructor(
@@ -75,11 +83,8 @@ export class DocumentTransformService {
     );
 
     let usedThemeIds = candidateThemeIds;
-    let result = await this.transformWithThemeCandidates(
-      source.markdown,
-      usedThemeIds,
-      resolutions,
-    );
+    let request = createRequest(source.markdown, usedThemeIds, resolutions);
+    let result = await this.transformService.transform(request);
     const frontmatterThemeId = readThemeId(result.frontmatter?.theme);
 
     if (
@@ -92,11 +97,8 @@ export class DocumentTransformService {
         resolutions,
         documentDirectory,
       );
-      result = await this.transformWithThemeCandidates(
-        source.markdown,
-        usedThemeIds,
-        resolutions,
-      );
+      request = createRequest(source.markdown, usedThemeIds, resolutions);
+      result = await this.transformService.transform(request);
     }
 
     const isOutdated = () =>
@@ -116,12 +118,8 @@ export class DocumentTransformService {
         result.diagrams ?? [],
       );
       if (diagramImages.images.length > 0) {
-        result = await this.transformWithThemeCandidates(
-          source.markdown,
-          usedThemeIds,
-          resolutions,
-          diagramImages.images,
-        );
+        request = { ...request, diagramImages: diagramImages.images };
+        result = await this.transformService.transform(request);
       }
       if (isOutdated()) {
         return this.documentStateService.getState();
@@ -133,12 +131,47 @@ export class DocumentTransformService {
       resolvedThemeId: result.resolvedThemeId,
     });
     const resolvedTheme = resolutions.get(result.resolvedThemeId)?.theme;
+    this.#appliedRequest = { request, uri: source.uri };
     return this.documentStateService.applyTransformResult(result, {
       diagnostics: [...diagnostics, ...(diagramImages?.diagnostics ?? [])],
       diagramImages,
       expectedUri: source.uri,
       themeFiles: resolvedTheme?.files ?? [],
     });
+  }
+
+  /**
+   * Transforms the current document into a complete page, with the same theme
+   * and diagram images as Preview. Resolves to undefined when the document is
+   * no longer current.
+   */
+  public async transformFullDocument(
+    documentUri: string,
+    fallbackTitle: string,
+  ): Promise<FullDocumentResult | undefined> {
+    const state = await this.refreshActiveDocument();
+    const applied = this.#appliedRequest;
+    if (
+      state.uri !== documentUri ||
+      state.isStale ||
+      applied?.uri !== documentUri ||
+      applied.request.markdown !== state.markdown
+    ) {
+      return undefined;
+    }
+    // Without a fragment the theme is unknown, and the page would silently use
+    // the default one.
+    assertTransformed(state.generatedHtml, state.diagnostics);
+
+    const { diagnostics, html } = await this.transformService.transform({
+      ...applied.request,
+      options: { ...applied.request.options, fullDocument: { fallbackTitle } },
+    });
+    assertTransformed(html, diagnostics);
+    return {
+      diagramMessages: getMissingDiagramMessages(state),
+      html,
+    };
   }
 
   private async resolveThemeCandidates(
@@ -161,21 +194,6 @@ export class DocumentTransformService {
     }
   }
 
-  private async transformWithThemeCandidates(
-    markdown: string,
-    themeIds: readonly string[],
-    resolutions: ReadonlyMap<string, ThemeResolution>,
-    diagramImages?: readonly DiagramImage[],
-  ): Promise<TransformResponse> {
-    return this.transformService.transform({
-      defaultThemeId: DEFAULT_THEME_ID,
-      ...(diagramImages === undefined ? {} : { diagramImages }),
-      markdown,
-      options: TRANSFORM_OPTIONS,
-      themes: createThemePackages(themeIds, resolutions),
-    });
-  }
-
   private isCurrentSource(source: { markdown: string; uri: string }): boolean {
     const state = this.documentStateService.getState();
     return (
@@ -184,6 +202,32 @@ export class DocumentTransformService {
       state.markdown === source.markdown
     );
   }
+}
+
+/** Even an empty document has a root element, so only failures have no HTML. */
+function assertTransformed(
+  html: string,
+  diagnostics: readonly { message: string }[],
+): void {
+  if (html === "") {
+    throw new Error(
+      diagnostics.map(({ message }) => message).join(" ") ||
+        "The transform returned no HTML.",
+    );
+  }
+}
+
+function createRequest(
+  markdown: string,
+  themeIds: readonly string[],
+  resolutions: ReadonlyMap<string, ThemeResolution>,
+): TransformRequest {
+  return {
+    defaultThemeId: DEFAULT_THEME_ID,
+    markdown,
+    options: TRANSFORM_OPTIONS,
+    themes: createThemePackages(themeIds, resolutions),
+  };
 }
 
 function createThemePackages(

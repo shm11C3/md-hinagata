@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DocumentStateService } from "./documentStateService.js";
 import { DocumentTransformService } from "./documentTransformService.js";
 
 interface Diagnostic {
@@ -260,5 +261,135 @@ describe("DocumentTransformService.refreshActiveDocument", () => {
     expect(harness.transform).toHaveBeenCalledTimes(1);
     const [, meta] = harness.applyTransformResult.mock.calls[0];
     expect(meta.diagramImages).toBeUndefined();
+  });
+});
+
+describe("DocumentTransformService.transformFullDocument", () => {
+  const URI = "file:///doc.md";
+  const fragment = {
+    diagnostics: [],
+    diagrams: [
+      { index: 0, source: "A" },
+      { index: 1, source: "B" },
+    ],
+    frontmatter: { theme: "custom" },
+    html: "<p></p>",
+    resolvedDiagramMode: "image",
+    resolvedThemeId: "custom",
+  };
+  const images = [{ index: 0, source: "A", src: "doc.assets/a.png" }];
+
+  function createDocumentHarness(page: unknown, transformResults: unknown[]) {
+    const stateService = new DocumentStateService();
+    stateService.setActiveDocument({
+      languageId: "markdown",
+      markdown: "# Title",
+      uri: URI,
+    });
+    const transform = vi.fn();
+    for (const result of [...transformResults, page]) {
+      transform.mockResolvedValueOnce(result);
+    }
+    const service = new DocumentTransformService(
+      stateService,
+      { resolveTheme: async (id: string) => resolution(id) } as never,
+      { transform },
+      { isTrusted: true } as never,
+      {
+        resolve: async () => ({
+          diagnostics: [
+            {
+              message: "mermaid-render-failed: Diagram 2 failed.",
+              severity: "warning",
+              source: "extension",
+            },
+          ],
+          format: "png",
+          images,
+          // A diagram that failed is not pending.
+          pending: [],
+        }),
+      } as never,
+    );
+    return { service, stateService, transform };
+  }
+
+  it("uses the theme and images of the current document", async () => {
+    const { service, stateService, transform } = createDocumentHarness(
+      { diagnostics: [], html: "<!DOCTYPE html>" },
+      [fragment, fragment, fragment],
+    );
+
+    expect(await service.transformFullDocument(URI, "doc")).toEqual({
+      diagramMessages: ["mermaid-render-failed: Diagram 2 failed."],
+      html: "<!DOCTYPE html>",
+    });
+    expect(transform).toHaveBeenLastCalledWith({
+      defaultThemeId: "default",
+      diagramImages: images,
+      markdown: "# Title",
+      options: { allowRawHtml: false, fullDocument: { fallbackTitle: "doc" } },
+      themes: [{ id: "custom" }, { id: "default" }],
+    });
+    // Preview and Copy keep the fragment.
+    expect(stateService.getState().generatedHtml).toBe("<p></p>");
+  });
+
+  it("returns nothing for a document that is not current", async () => {
+    const { service } = createDocumentHarness(undefined, [
+      fragment,
+      fragment,
+      fragment,
+    ]);
+
+    expect(
+      await service.transformFullDocument("file:///other.md", "other"),
+    ).toBeUndefined();
+  });
+
+  it("returns nothing when the document is edited during the refresh", async () => {
+    const { service, stateService, transform } = createDocumentHarness(
+      undefined,
+      [],
+    );
+    transform.mockReset();
+    transform.mockResolvedValue(fragment);
+    // An earlier refresh leaves a result that must not be exported.
+    await service.refreshActiveDocument();
+    transform.mockImplementation(async () => {
+      stateService.updateMarkdown(URI, "# Edited");
+      return fragment;
+    });
+
+    expect(await service.transformFullDocument(URI, "doc")).toBeUndefined();
+  });
+
+  it("does not fall back to another theme when the refresh fails", async () => {
+    const { service, transform } = createDocumentHarness(
+      { diagnostics: [], html: "<!DOCTYPE html>" },
+      [
+        {
+          diagnostics: [{ message: "WASM failed" }],
+          html: "",
+          resolvedThemeId: "default",
+        },
+      ],
+    );
+
+    await expect(service.transformFullDocument(URI, "doc")).rejects.toThrow(
+      "WASM failed",
+    );
+    expect(transform).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a failed transform", async () => {
+    const { service } = createDocumentHarness(
+      { diagnostics: [{ message: "WASM failed" }], html: "" },
+      [fragment, fragment, fragment],
+    );
+
+    await expect(service.transformFullDocument(URI, "doc")).rejects.toThrow(
+      "WASM failed",
+    );
   });
 });

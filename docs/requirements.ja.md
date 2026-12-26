@@ -508,6 +508,7 @@ Markdown 本文の編集は VS Code 標準エディタに任せる。独自 Mark
 | `md-hinagata: Open Preview` | 現在の Markdown の Themed Preview を開く。 |
 | `md-hinagata: Copy Generated HTML` | 現在の生成 HTML fragment をコピーする。 |
 | `md-hinagata: Export Diagram Images` | `hinagata.diagrams: image` の文書の図をすべて画像に書き出し、使われなくなった画像を削除する。 |
+| `md-hinagata: Export Full HTML` | 現在の Markdown を完全な HTML page として保存する。 |
 | `md-hinagata: Select Theme` | 現在の Markdown の `hinagata.theme` を更新する。 |
 | `md-hinagata: Create Theme from Default` | bundled default theme を複製し、workspace theme を作成する。 |
 
@@ -587,6 +588,10 @@ Preview Webview は、active generated HTML に含まれる `<style>` tag と `s
 `cssMode: inline` で inline 化できない CSS rule や selector は silent drop せず warning diagnostic を返す。変換全体は失敗させず、inline 化できる declaration だけを適用する。
 `0.2.0` の inline 対応範囲は、type selector、class selector、id selector、compound selector、descendant selector、複数 selector group、既存 `style` 属性との merge に限定する。pseudo selector、attribute selector、child/sibling combinator、`@media`、`@supports`、`@keyframes`、external import、CSS variable 解決は warning 対象とする。`margin`、`padding`、`border` などの shorthand declaration は展開・正規化せず、そのまま `style` 属性へ保持する。CSS comments は diagnostic なしで無視する。
 inline declaration の衝突は specificity、同一 specificity の後勝ち、既存 `style` 属性優先、`!important` 優先で解決する。既存 `style` 属性の `!important` は theme CSS で上書きしない。
+
+`0.3.0` で `Export Full HTML` command を追加する。Preview と Copy の出力は fragment のまま変えない。
+完全な HTML page は Rust core が組み立て、extension は保存先の確認と書き込みだけを行う。page は 1 file で完結させるため、`cssMode: separate` の CSS も `<head>` に入れる。
+document template は必須にしない。untrusted workspace では書き出さない。
 
 `0.2.0` 以降で `Open Generated HTML` panel を追加する。
 
@@ -730,6 +735,8 @@ Disabled:
   custom template loading
   theme import
   raw HTML
+  diagram image export
+  full HTML export
 ```
 
 ### 9.3 Future security enhancements
@@ -949,7 +956,6 @@ project/
 - Theme package の拡張子を `.hinagata-theme` と `.md-hinagata-theme` のどちらにするか。
 - Template variable naming を snake_case に統一するか、camelCase を許容するか。
 - `inner_html` を使う template に対する safety warning をどう設計するか。
-- Full HTML export を `0.2.0` に入れるか。
 - `output: fragment` 以外の output mode をいつ追加するか。
 - syntax highlight を Rust core 側で行うか、Preview 側で行うか。
 

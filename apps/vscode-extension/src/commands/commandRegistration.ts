@@ -8,8 +8,10 @@ import {
 import type { DocumentTransformService } from "../services/documentTransformService.js";
 import type { ThemeResolver } from "../services/themeResolver.js";
 import type { WorkspaceTrustService } from "../services/workspaceTrustService.js";
+import { isRecord } from "../utils/errors.js";
 import { getFileUriDirectory } from "../utils/uri.js";
 import {
+  getCurrentMarkdownDocumentUri,
   hasCurrentMarkdownDocument,
   MARKDOWN_REQUIRED_MESSAGE,
   openCurrentMarkdownDocument,
@@ -19,6 +21,7 @@ import { COMMAND_IDS } from "./commandIds.js";
 import { copyGeneratedHtml } from "./copyGeneratedHtmlCommand.js";
 import { createThemeFromDefault } from "./createThemeFromDefaultCommand.js";
 import { exportDiagramImages } from "./exportDiagramImagesCommand.js";
+import { exportFullHtml } from "./exportFullHtmlCommand.js";
 import { openThemeFile } from "./openThemeFileCommand.js";
 import { selectTheme } from "./selectThemeCommand.js";
 
@@ -30,7 +33,7 @@ export interface CommandDependencies {
   documentStateService: DocumentStateService;
   documentTransformService: Pick<
     DocumentTransformService,
-    "refreshActiveDocument"
+    "refreshActiveDocument" | "transformFullDocument"
   >;
   previewPanel: Pick<PreviewPanel, "show">;
   themeResolver: Pick<
@@ -123,6 +126,57 @@ export function registerCommandsWithApi(
           dependencies.documentTransformService.refreshActiveDocument(),
       });
     }),
+    vscodeApi.commands.registerCommand(
+      COMMAND_IDS.exportFullHtml,
+      (args: unknown) => {
+        // Preview keeps its content while the dialog is open and on cancel.
+        const documentUri = getCurrentMarkdownDocumentUri(
+          vscodeApi.window,
+          dependencies.documentStateService,
+        );
+        if (documentUri === undefined) {
+          vscodeApi.window.showInformationMessage(MARKDOWN_REQUIRED_MESSAGE);
+          return undefined;
+        }
+
+        return exportFullHtml({
+          documentTransformService: {
+            transformFullDocument: (uri, fallbackTitle) => {
+              prepareCurrentMarkdownDocument(
+                vscodeApi.window,
+                dependencies.documentStateService,
+              );
+              return dependencies.documentTransformService.transformFullDocument(
+                uri,
+                fallbackTitle,
+              );
+            },
+          },
+          documentUri,
+          isTrusted: dependencies.workspaceTrustService.isTrusted,
+          notifier: vscodeApi.window,
+          pickTarget: async (defaultPath) => {
+            if (isRecord(args) && typeof args.targetUri === "string") {
+              return args.targetUri;
+            }
+
+            const target = await vscodeApi.window.showSaveDialog({
+              ...(defaultPath === undefined
+                ? {}
+                : { defaultUri: vscodeApi.Uri.file(defaultPath) }),
+              filters: { HTML: ["html", "htm"] },
+              title: "Export Full HTML",
+            });
+            return target?.toString();
+          },
+          writeFile: (targetUri, content) =>
+            vscodeApi.workspace.fs.writeFile(
+              vscodeApi.Uri.parse(targetUri),
+              new TextEncoder().encode(content),
+            ),
+        });
+      },
+    ),
     vscodeApi.commands.registerCommand(
       COMMAND_IDS.openThemeFile,
       (filePath: unknown) =>

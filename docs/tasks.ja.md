@@ -50,7 +50,7 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 
 - `Open Generated HTML` panel。
 - `Export HTML Fragment` command。
-- `Export Full HTML` command (document template を使う)。
+- `Export Full HTML` で使う、theme の任意の document template。
 
 ### 2.5 CLI
 
@@ -85,5 +85,4 @@ Issue 化した項目や実装済みの項目は、このドキュメントか�
 ## 3. 未決の判断
 
 - [ ] theme package の拡張子を `.md-hinagata-theme` にするか `.hinagata-theme` にするか。
-- [ ] full HTML export で document template を必須にするか。
 - [ ] CLI の command 名を `md-hinagata` にするか `hinagata` にするか。

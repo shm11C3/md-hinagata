@@ -111,8 +111,23 @@ hinagata:
 | `md-hinagata: Open Preview`              | Opens the themed HTML preview beside the current Markdown editor.                           |
 | `md-hinagata: Copy Generated HTML`       | Copies the generated HTML fragment for the current Markdown document.                       |
 | `md-hinagata: Export Diagram Images`     | Creates the diagram images of the current document and removes unused ones.                 |
+| `md-hinagata: Export Full HTML`          | Saves the current Markdown document as a complete HTML page.                                |
 | `md-hinagata: Select Theme`              | Updates the current Markdown document's `hinagata.theme` frontmatter.                       |
 | `md-hinagata: Create Theme from Default` | Copies the bundled default theme into the current workspace and opens the new `theme.json`. |
+
+### Full HTML Export
+
+`md-hinagata: Export Full HTML` asks where to save, then writes one HTML file
+that opens in a browser. It works in trusted workspaces.
+
+- The title is the first heading, or the file name when there is none.
+- CSS follows `hinagata.cssMode`. The theme CSS goes into `<head>` for
+  `style-tag` and also for `separate`, because the page is a single file.
+- Diagrams are exported as source unless the document sets
+  `hinagata.diagrams: image`, as in Preview and Copy.
+- Diagram images and other relative links stay relative. Save the page next to
+  the Markdown file to keep them working.
+- The page has no `lang` attribute. Add one if you publish the file as is.
 
 ## Workspace Themes
 

@@ -137,6 +137,7 @@ describe("extension manifest", () => {
       COMMAND_IDS.openPreview,
       COMMAND_IDS.copyGeneratedHtml,
       COMMAND_IDS.exportDiagramImages,
+      COMMAND_IDS.exportFullHtml,
       COMMAND_IDS.selectTheme,
       COMMAND_IDS.createThemeFromDefault,
     ]);

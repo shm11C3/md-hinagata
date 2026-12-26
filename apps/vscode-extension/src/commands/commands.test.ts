@@ -79,11 +79,78 @@ describe("extension commands", () => {
       copyGeneratedHtml: "md-hinagata.copyGeneratedHtml",
       createThemeFromDefault: "md-hinagata.createThemeFromDefault",
       exportDiagramImages: "md-hinagata.exportDiagramImages",
+      exportFullHtml: "md-hinagata.exportFullHtml",
       openThemeFile: "md-hinagata.openThemeFile",
       openPreview: "md-hinagata.openPreview",
       selectTheme: "md-hinagata.selectTheme",
     });
   });
+
+  it("registered Export Full HTML writes the page to the chosen file", async () => {
+    const markdown = createMutableDocument(
+      "file:///docs/article.md",
+      "markdown",
+      "# Title",
+    );
+    const runtime = createRegisteredCommandRuntime([markdown]);
+    registerCommandsWithApi(
+      runtime.vscode,
+      runtime.context,
+      createCommandDependencies(new DocumentStateService()).value,
+    );
+
+    await runtime.execute(COMMAND_IDS.exportFullHtml);
+    expect(runtime.messages).toEqual([`info:${MARKDOWN_REQUIRED_MESSAGE}`]);
+
+    runtime.setActiveDocument(markdown);
+    await runtime.execute(COMMAND_IDS.exportFullHtml);
+    await runtime.execute(COMMAND_IDS.exportFullHtml, {
+      targetUri: "file:///docs/given.html",
+    });
+
+    expect(runtime.saveDialogDefaults).toEqual(["file:///docs/article.html"]);
+    expect(runtime.writtenFiles).toEqual([
+      { content: "<!DOCTYPE html>", uri: "file:///docs/chosen.html" },
+      { content: "<!DOCTYPE html>", uri: "file:///docs/given.html" },
+    ]);
+  });
+
+  it.each([
+    ["is cancelled", true],
+    ["is refused in an untrusted workspace", false],
+  ])(
+    "registered Export Full HTML keeps the Preview content when it %s",
+    async (_case, isTrusted) => {
+      const markdown = createMutableDocument(
+        "file:///docs/article.md",
+        "markdown",
+        "# Title",
+      );
+      const documentStateService = new DocumentStateService();
+      const runtime = createRegisteredCommandRuntime([markdown]);
+      registerCommandsWithApi(runtime.vscode, runtime.context, {
+        ...createCommandDependencies(documentStateService).value,
+        workspaceTrustService: { isTrusted } as never,
+      });
+      runtime.setActiveDocument(markdown);
+      runtime.saveDialog.isCancelled = isTrusted;
+      await runtime.execute(COMMAND_IDS.openPreview);
+      const before = documentStateService.getState();
+      expect(before.generatedHtml).not.toBe("");
+      const states: unknown[] = [];
+      documentStateService.subscribe((state) => states.push(state));
+
+      expect(await runtime.execute(COMMAND_IDS.exportFullHtml)).toBe(false);
+
+      expect(states).toEqual([]);
+      expect(documentStateService.getState()).toEqual(before);
+      expect(runtime.writtenFiles).toEqual([]);
+      expect(runtime.saveDialogDefaults).toHaveLength(isTrusted ? 1 : 0);
+      expect(runtime.messages).toEqual(
+        isTrusted ? [] : ["error:Trust this workspace before exporting HTML."],
+      );
+    },
+  );
 
   it("registered Open Preview refreshes the single visible Markdown target", async () => {
     const documentStateService = new DocumentStateService();
@@ -1990,6 +2057,9 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
   const clipboardWrites: string[] = [];
   const messages: string[] = [];
   const openedUris: string[] = [];
+  const saveDialog = { isCancelled: false };
+  const saveDialogDefaults: (string | undefined)[] = [];
+  const writtenFiles: { content: string; uri: string }[] = [];
   const context = { subscriptions: [] };
   const windowApi = {
     activeTextEditor: undefined as { document: MutableDocument } | undefined,
@@ -2001,6 +2071,12 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     },
     showInputBox: async () => undefined,
     showQuickPick: async () => undefined,
+    showSaveDialog: async (options: { defaultUri?: MutableUri }) => {
+      saveDialogDefaults.push(options.defaultUri?.toString());
+      return saveDialog.isCancelled
+        ? undefined
+        : createMutableUri("file:///docs/chosen.html");
+    },
     showTextDocument: async () => undefined,
     showWarningMessage: (message: string) => {
       messages.push(`warning:${message}`);
@@ -2061,6 +2137,14 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
 
         return true;
       },
+      fs: {
+        writeFile: async (uri: MutableUri, content: Uint8Array) => {
+          writtenFiles.push({
+            content: new TextDecoder().decode(content),
+            uri: uri.toString(),
+          });
+        },
+      },
       openTextDocument: async (uri: MutableUri) => {
         const uriString = uri.toString();
         openedUris.push(uriString);
@@ -2089,6 +2173,9 @@ function createRegisteredCommandRuntime(documents: readonly MutableDocument[]) {
     },
     messages,
     openedUris,
+    saveDialog,
+    saveDialogDefaults,
+    writtenFiles,
     setActiveDocument: (document: MutableDocument | undefined) => {
       windowApi.activeTextEditor =
         document === undefined ? undefined : { document };
@@ -2134,6 +2221,10 @@ function createCommandDependencies(documentStateService: DocumentStateService) {
             resolvedThemeId: "default",
           });
         },
+        transformFullDocument: async () => ({
+          diagramMessages: [],
+          html: "<!DOCTYPE html>",
+        }),
       },
       diagramImageService: {
         clearFailures: () => {},
