@@ -1,6 +1,10 @@
 import { Buffer } from "node:buffer";
 
-import { CHANGELOG_SKIP_LABEL, mergeInferredLabels } from "./changelog-core.ts";
+import {
+  addTitleLabel,
+  CHANGELOG_SKIP_LABEL,
+  mergeInferredLabels,
+} from "./changelog-core.ts";
 import {
   createGitHubClientFromEnv,
   type GitHubClient,
@@ -153,12 +157,7 @@ async function inferLabels(
     return labels;
   }
 
-  if (!labels.has("area:release") && !labels.has("area:security")) {
-    const titleLabel = inferTitleTypeLabel(pullRequest.title);
-    if (titleLabel !== undefined) {
-      labels.add(titleLabel);
-    }
-  }
+  addTitleLabel(labels, pullRequest.title);
 
   if (
     labels.has("area:docs") &&
@@ -227,24 +226,6 @@ function inferPathLabels(filename: string): string[] {
   }
 
   return labels;
-}
-
-function inferTitleTypeLabel(title: string): string | undefined {
-  const prefix = title.match(/^([a-z]+)(\([^)]+\))?:/i)?.[1].toLowerCase();
-  switch (prefix) {
-    case "feat":
-      return "type:feature";
-    case "fix":
-      return "type:bug";
-    case "docs":
-      return "type:docs";
-    case "test":
-      return "type:test";
-    case "refactor":
-      return "type:refactor";
-    default:
-      return undefined;
-  }
 }
 
 function hasChangelogCategoryTypeLabel(labels: ReadonlySet<string>): boolean {
